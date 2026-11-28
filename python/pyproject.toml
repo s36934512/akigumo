@@ -10,6 +10,7 @@ dependencies = [
     "redis",
     "structlog",
     "rarfile",
+    "fractional-indexing>=0.1.3",
 ]
 
 [build-system]

@@ -11,10 +11,30 @@ from graph_refinement.operations import (
     ConceptCreateOperation,
     ConceptDeleteOperation,
     ConceptPairOperation,
+    ContainsPositionOperation,
     FileCreateDerivedOperation,
     FileRegistryOperation,
     WorkCreateOperation,
 )
+
+
+async def initialize_root(client: Neo4jClient) -> None:
+    await client.execute_write_query(
+        """
+        CREATE CONSTRAINT root_singleton_key IF NOT EXISTS
+        FOR (root:Root)
+        REQUIRE root.singletonKey IS UNIQUE
+        """
+    )
+
+    await client.execute_write_query(
+        """
+        MERGE (root:Root {singletonKey: $singletonKey})
+        ON CREATE SET
+            root.createdAt = datetime()
+        """,
+        {"singletonKey": "ROOT"},
+    )
 
 
 def create_pipeline(
@@ -30,6 +50,7 @@ def create_pipeline(
             ConceptCreateOperation(),
             ConceptDeleteOperation(),
             ConceptPairOperation(),
+            ContainsPositionOperation(),
             FileCreateDerivedOperation(),
             FileRegistryOperation(),
             WorkCreateOperation(),

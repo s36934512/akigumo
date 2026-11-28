@@ -49,13 +49,13 @@ export const machine = setup({
 
         prepareSyncTask: assign(({ context }) => {
             return {
-                nextIntent: createSyncIntentOutbox(
-                    "file-registry",
-                    context.fileList.map((id) => ({
+                nextIntent: createSyncIntentOutbox("file-registry", {
+                    parent: context.parent,
+                    fileList: context.fileList.map((id) => ({
                         fileId: id,
                         archiveId: id,
                     })),
-                ),
+                }),
             };
         }),
 
@@ -107,6 +107,7 @@ export const machine = setup({
         },
     },
     context: {
+        parent: null,
         fileList: [],
         error: null,
         nextIntent: null,

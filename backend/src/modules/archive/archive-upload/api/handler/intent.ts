@@ -16,7 +16,7 @@ import { route } from "../route.js";
 const app = new OpenAPIHono<{ Bindings: HttpBindings }>();
 
 export const handleArchiveIntent = app.openapi(route, async (c) => {
-    const { fileList } = c.req.valid("json");
+    const { parent, fileList } = c.req.valid("json");
 
     const totalSize = fileList.reduce(
         (acc, f) => acc + BigInt(f.size),
@@ -69,6 +69,7 @@ export const handleArchiveIntent = app.openapi(route, async (c) => {
                 workflowId,
                 operation: WORKFLOW_BOOTSTRAP,
                 payload: {
+                    parent,
                     fileIdList: fileList.map((f) => f.id),
                 },
             },

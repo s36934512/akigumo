@@ -7,20 +7,38 @@ import { buildGraphOperation } from "../core/operation.js";
 import { defineGraphSyncTask } from "../core/task.js";
 import { buildFileRegistryTask } from "../factory/file-registry.js";
 
-const PayloadSchema = z
-    .object({
-        fileId: z.uuid(),
-        archiveId: z.uuid(),
-    })
-    .array()
-    .min(1);
+export const ArchiveParentSchema = z.discriminatedUnion("type", [
+    z.object({
+        type: z.literal("ROOT"),
+    }),
+    z.object({
+        type: z.literal("ARCHIVE"),
+        id: z.uuid(),
+    }),
+]);
+
+const PayloadSchema = z.object({
+    parent: ArchiveParentSchema,
+    fileList: z
+        .object({
+            fileId: z.uuid(),
+            archiveId: z.uuid(),
+        })
+        .array()
+        .min(1),
+});
 
 type Payload = z.infer<typeof PayloadSchema>;
 
 async function fileRegistryHandler(payload: Payload) {
+    const { parent, fileList: payloadFileList } = payload;
+
     const uniquePayload = Array.from(
         new Map(
-            payload.map((item) => [`${item.fileId}:${item.archiveId}`, item]),
+            payloadFileList.map((item) => [
+                `${item.fileId}:${item.archiveId}`,
+                item,
+            ]),
         ).values(),
     );
 
@@ -92,6 +110,7 @@ async function fileRegistryHandler(payload: Payload) {
     );
 
     return buildGraphOperation("FILE_REGISTRY", {
+        parent,
         itemList: task,
     });
 }

@@ -24,7 +24,18 @@ export const IntentFileSchema = createFlexibleSchema(
 );
 export type IntentFile = InferFlexible<typeof IntentFileSchema>;
 
+export const ArchiveParentSchema = z.discriminatedUnion("type", [
+    z.object({
+        type: z.literal("ROOT"),
+    }),
+    z.object({
+        type: z.literal("ARCHIVE"),
+        id: z.uuid(),
+    }),
+]);
+
 export const RequestSchema = z.object({
+    parent: ArchiveParentSchema,
     fileList: IntentFileSchema.array,
 });
 

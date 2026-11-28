@@ -15,6 +15,7 @@ export const actions = {
         assertEvent(event, ArchiveIntentEvent.SUCCEEDED);
 
         return {
+            parent: event.data.parent,
             fileList: Array.from(new Set(event.data.fileIdList)),
         };
     },

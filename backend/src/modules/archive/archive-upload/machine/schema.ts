@@ -9,12 +9,14 @@ import { WORKFLOW_BOOTSTRAP } from "#app/modules/system/workflow-bootstrap/index
 import { MachineContextSchema } from "#app/workflow/index.js";
 
 import { ArchiveDispatchEvent } from "../../archive-integration/index.js";
+import { ArchiveParentSchema } from "../api/schema.js";
 import { ArchiveUploadFinishedEvent } from "../core/processor/upload-finished.js";
 
 export const ArchiveIntentEvent = defineEventContract(WORKFLOW_BOOTSTRAP, [
     {
         code: "SUCCEEDED",
         dataSchema: z.object({
+            parent: ArchiveParentSchema,
             fileIdList: z.uuid().array(),
         }),
     },
@@ -27,6 +29,7 @@ const ProcessingProgressSchema = z.object({
 });
 
 const ContextSchema = MachineContextSchema.extend({
+    parent: ArchiveParentSchema.nullable(),
     fileList: z.uuid().array(),
     graphSyncCompleted: z.boolean(),
     processingProgress: ProcessingProgressSchema,

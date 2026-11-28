@@ -10,8 +10,8 @@ const ConceptRegistryWithIdSchema = ConceptRegistrySchema.single.extend({
 type ConceptRegistryWithId = z.infer<typeof ConceptRegistryWithIdSchema>;
 
 const ConceptPairItemSchema = z.object({
-    statement: z.uuid(),
-    value: z.uuid().array(),
+    keyConceptId: z.uuid(),
+    valueConceptIdList: z.uuid().array(),
 });
 
 export const ConceptPairAssociationSchema = createFlexibleSchema(

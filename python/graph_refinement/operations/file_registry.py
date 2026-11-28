@@ -9,6 +9,7 @@ from graph_refinement.cypher import (
     merge_file,
     merge_file_container,
 )
+from graph_refinement.services.contains_position import append_contains_batch
 
 
 class FileRegistryOperation(BaseOperation):
@@ -18,8 +19,26 @@ class FileRegistryOperation(BaseOperation):
         "archiveId",
     )
 
-    def validate(self, payload):
+    def validate(self, payload: dict) -> None:
         self.validate_batch(payload)
+
+        parent = payload.get("parent")
+
+        if not isinstance(parent, dict):
+            raise TypeError("parent must be an object")
+
+        parent_type = parent.get("type")
+
+        if parent_type not in ("ROOT", "ARCHIVE"):
+            raise ValueError(f"Unsupported parent type: {parent_type}")
+
+        if parent_type == "ARCHIVE" and not parent.get("id"):
+            raise ValueError("parent.id is required for ARCHIVE")
+
+        item_list = payload.get("itemList")
+
+        if not isinstance(item_list, list) or not item_list:
+            raise ValueError("itemList must be a non-empty list")
 
     async def execute(
         self,
@@ -62,6 +81,7 @@ class FileRegistryOperation(BaseOperation):
             af.id AS archiveId
         """
 
+        parent = context.request.payload["parent"]
         item_list = context.request.payload["itemList"]
 
         result = await tx.run(
@@ -69,6 +89,13 @@ class FileRegistryOperation(BaseOperation):
             itemList=item_list,
         )
         records = await result.data()
+
+        await append_contains_batch(
+            tx=tx,
+            parent_type=parent["type"],
+            parent_id=parent.get("id"),
+            child_id_list=[item["archiveId"] for item in item_list],
+        )
 
         return OperationResult(
             records=records,

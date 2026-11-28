@@ -145,8 +145,8 @@ function assembleOutput(
             });
 
             return {
-                statement: statementId,
-                value: valueId,
+                keyConceptId: statementId,
+                valueConceptIdList: valueId,
             };
         });
 

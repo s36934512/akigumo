@@ -38,10 +38,8 @@ export const getChildrenCypher = `
 `;
 
 export const getRootArchiveListCypher = `
-    MATCH (i:Archive)
-    WHERE NOT (()-[:CONTAINS]->(i))
-        AND NOT (()-[:SOURCE_OF]->(i))
-        AND ($showDeleted = true OR NOT i:Delete)
+    MATCH (:Root)-[r:CONTAINS]->(i:Archive)
+    WHERE $showDeleted = true OR NOT i:Delete
 
     OPTIONAL MATCH (i)-[:DISPLAY_AS]->(f:File)
 
@@ -49,7 +47,7 @@ export const getRootArchiveListCypher = `
     WHERE $showDeleted = true
         OR (NOT s:Delete AND NOT cp:Delete)
 
-    WITH i, f,
+    WITH i, f, r.position AS position,
         collect(DISTINCT
             CASE
                 WHEN cp IS NOT NULL
@@ -60,7 +58,7 @@ export const getRootArchiveListCypher = `
     OPTIONAL MATCH (i)-[:HAS_CONCEPT]->(c:Concept)
     WHERE $showDeleted = true OR NOT c:Delete
 
-    WITH i, f, withConceptList,
+    WITH i, f, position, withConceptList,
         collect(DISTINCT
             CASE
                 WHEN c IS NOT NULL
@@ -75,4 +73,5 @@ export const getRootArchiveListCypher = `
             item IN withConceptList + hasConceptList
             WHERE item IS NOT NULL
         ] AS conceptList
+    ORDER BY position ASC, archiveId ASC
 `;

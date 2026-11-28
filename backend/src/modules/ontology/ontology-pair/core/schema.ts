@@ -4,8 +4,8 @@ import { ConceptRegistrySchema } from "#app/contracts/index.js";
 import { createFlexibleSchema } from "#app/schema/index.js";
 
 const ConceptPairItemSchema = z.object({
-    statement: z.uuid(),
-    value: z.uuid().array(),
+    keyConceptId: z.uuid(),
+    valueConceptIdList: z.uuid().array(),
 });
 
 export const ConceptPairAssociationSchema = createFlexibleSchema(

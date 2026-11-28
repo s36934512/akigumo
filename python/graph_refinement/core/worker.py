@@ -8,7 +8,10 @@ from infrastructure.message_queue.redis import RedisConnection
 from infrastructure.message_queue.worker import BatchWorker
 
 from graph_refinement.batch_processor import BatchProcessor
-from graph_refinement.bootstrap import create_pipeline
+from graph_refinement.bootstrap import (
+    create_pipeline,
+    initialize_root,
+)
 from graph_refinement.core.config import config
 
 
@@ -63,6 +66,8 @@ class GraphRefinementWorker:
 
         try:
             await self.neo4j_client.connect()
+
+            await initialize_root(self.neo4j_client)
 
             await self.stream_worker.run(
                 self.batch_processor.process_batch,

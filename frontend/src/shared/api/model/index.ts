@@ -45,6 +45,7 @@ export * from './postApiV1ArchiveIntent200';
 export * from './postApiV1ArchiveIntentBody';
 export * from './postApiV1ArchiveIntentBodyFileListItem';
 export * from './postApiV1ArchiveIntentBodyFileListItemMetadata';
+export * from './postApiV1ArchiveIntentBodyParent';
 export * from './postApiV1ArchiveRestore202';
 export * from './postApiV1ArchiveRestoreBody';
 export * from './postApiV1ArchiveStructure200Item';

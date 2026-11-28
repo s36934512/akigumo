@@ -5,7 +5,9 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { PostApiV1ArchiveIntentBodyFileListItem } from './postApiV1ArchiveIntentBodyFileListItem';
+import type { PostApiV1ArchiveIntentBodyParent } from './postApiV1ArchiveIntentBodyParent';
 
 export type PostApiV1ArchiveIntentBody = {
+  parent: PostApiV1ArchiveIntentBodyParent;
   fileList: PostApiV1ArchiveIntentBodyFileListItem[];
 };

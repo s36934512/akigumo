@@ -76,6 +76,9 @@ export class UploadService {
 
         try {
             await this.uploadApi.intent({
+                parent: {
+                    type: "ROOT",
+                },
                 fileList: scannedFiles,
             });
 
@@ -134,6 +137,9 @@ export class UploadService {
 
         try {
             await this.uploadApi.intent({
+                parent: {
+                    type: "ROOT",
+                },
                 fileList: scannedFiles,
             });
 
