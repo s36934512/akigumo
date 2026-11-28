@@ -1,8 +1,13 @@
+from collections.abc import Awaitable, Callable
 from typing import Any, LiteralString, cast
 
 import structlog
 from graph_refinement.core.config import config
-from neo4j import AsyncDriver, AsyncGraphDatabase
+from neo4j import (
+    AsyncDriver,
+    AsyncGraphDatabase,
+    AsyncManagedTransaction,
+)
 
 
 class Neo4jClient:
@@ -91,5 +96,25 @@ class Neo4jClient:
             self.logger.exception(
                 "Neo4j write query failed",
                 query=query,
+            )
+            raise
+
+    async def execute_write_transaction(
+        self,
+        callback: Callable[[AsyncManagedTransaction], Awaitable[Any]],
+    ) -> Any:
+        if self.driver is None:
+            await self.connect()
+
+        if self.driver is None:
+            raise RuntimeError("Neo4j driver is not initialized")
+
+        try:
+            async with self.driver.session() as session:
+                return await session.execute_write(callback)
+
+        except Exception:
+            self.logger.exception(
+                "Neo4j write transaction failed",
             )
             raise

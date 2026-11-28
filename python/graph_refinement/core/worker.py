@@ -8,6 +8,7 @@ from infrastructure.message_queue.redis import RedisConnection
 from infrastructure.message_queue.worker import BatchWorker
 
 from graph_refinement.batch_processor import BatchProcessor
+from graph_refinement.bootstrap import create_pipeline
 from graph_refinement.core.config import config
 
 
@@ -41,7 +42,12 @@ class GraphRefinementWorker:
             stream_name=config.redis_result_stream,
         )
 
-        self.batch_processor = BatchProcessor(self.neo4j_client, self.result_publisher)
+        self.pipeline = create_pipeline(self.neo4j_client)
+
+        self.batch_processor = BatchProcessor(
+            self.pipeline,
+            self.result_publisher,
+        )
 
     async def start(self) -> int:
         """Start the graph refinement worker."""

@@ -1,0 +1,42 @@
+from infrastructure.database.neo4j import Neo4jClient
+
+from graph_refinement.core.pipeline import Pipeline
+from graph_refinement.core.registry import OperationRegistry
+from graph_refinement.operations import (
+    ArchiveDeleteOperation,
+    ArchiveRestoreOperation,
+    ArchiveUncompressOperation,
+    ConceptAssociationOperation,
+    ConceptAssociationRemoveOperation,
+    ConceptCreateOperation,
+    ConceptDeleteOperation,
+    ConceptPairOperation,
+    FileCreateDerivedOperation,
+    FileRegistryOperation,
+    WorkCreateOperation,
+)
+
+
+def create_pipeline(
+    neo4j_client: Neo4jClient,
+) -> Pipeline:
+    operation_registry = OperationRegistry(
+        operation_list=[
+            ArchiveDeleteOperation(),
+            ArchiveRestoreOperation(),
+            ArchiveUncompressOperation(),
+            ConceptAssociationOperation(),
+            ConceptAssociationRemoveOperation(),
+            ConceptCreateOperation(),
+            ConceptDeleteOperation(),
+            ConceptPairOperation(),
+            FileCreateDerivedOperation(),
+            FileRegistryOperation(),
+            WorkCreateOperation(),
+        ]
+    )
+
+    return Pipeline(
+        neo4j_client=neo4j_client,
+        operation_registry=operation_registry,
+    )
