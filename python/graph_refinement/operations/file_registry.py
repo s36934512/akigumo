@@ -18,13 +18,16 @@ class FileRegistryOperation(BaseOperation):
         "archiveId",
     )
 
+    def validate(self, payload):
+        self.validate_batch(payload)
+
     async def execute(
         self,
         context: ExecutionContext,
         tx: AsyncManagedTransaction,
     ) -> OperationResult:
         query = f"""
-        WITH $payload AS data
+        UNWIND $itemList AS data
 
         {merge_file()}
         {merge_file_container()}
@@ -59,12 +62,14 @@ class FileRegistryOperation(BaseOperation):
             af.id AS archiveId
         """
 
+        item_list = context.request.payload["itemList"]
+
         result = await tx.run(
             query,
-            payload=context.request.payload,
+            itemList=item_list,
         )
-        record = await result.single()
+        records = await result.data()
 
         return OperationResult(
-            records=[record.data()] if record else [],
+            records=records,
         )

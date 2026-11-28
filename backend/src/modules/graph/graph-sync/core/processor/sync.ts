@@ -29,6 +29,7 @@ export const createProcessor = (
                 workflowId: input.context.workflowId,
                 intentOutboxId: input.metadata.outboxId,
                 operation: task.taskType,
+                operationVersion: task.operationVersion,
                 payload: task.payload,
             });
 

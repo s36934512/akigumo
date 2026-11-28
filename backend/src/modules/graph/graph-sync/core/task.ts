@@ -2,6 +2,7 @@ import type { z } from "zod";
 
 export interface BaseTask {
     taskType: string;
+    operationVersion: string;
     payload: unknown;
 }
 

@@ -11,25 +11,30 @@ class ConceptCreateOperation(BaseOperation):
     operation: ClassVar[str] = "CONCEPT_CREATE"
     REQUIRED_FIELDS: ClassVar[tuple[str, ...]] = ("conceptId",)
 
+    def validate(self, payload):
+        self.validate_batch(payload)
+
     async def execute(
         self,
         context: ExecutionContext,
         tx: AsyncManagedTransaction,
     ) -> OperationResult:
         query = f"""
-        WITH $payload AS data
+        UNWIND $itemList AS data
+
         {merge_concept()}
+
         RETURN c.id AS conceptId
         """
 
         result = await tx.run(
             query,
-            payload=context.request.payload,
+            itemList=context.request.payload["itemList"],
         )
-        record = await result.single()
+        records = await result.data()
 
         return OperationResult(
-            records=[record.data()] if record else [],
+            records=records,
         )
 
 
@@ -37,26 +42,31 @@ class ConceptDeleteOperation(BaseOperation):
     operation: ClassVar[str] = "CONCEPT_DELETE"
     REQUIRED_FIELDS: ClassVar[tuple[str, ...]] = ("conceptId",)
 
+    def validate(self, payload: dict[str, Any]) -> None:
+        self.validate_batch(payload)
+
     async def execute(
         self,
         context: ExecutionContext,
         tx: AsyncManagedTransaction,
     ) -> OperationResult:
         query = """
-        MATCH (concept:Concept {id: $conceptId})
+        UNWIND $itemList AS data
+
+        MATCH (concept:Concept {id: data.conceptId})
         SET concept:Delete
+
         RETURN concept.id AS conceptId
         """
 
         result = await tx.run(
             query,
-            conceptId=context.request.payload["conceptId"],
+            itemList=context.request.payload["itemList"],
         )
-        record = await result.single()
 
-        return OperationResult(
-            records=[record.data()] if record else [],
-        )
+        records = await result.data()
+
+        return OperationResult(records=records)
 
 
 class ConceptAssociationOperation(BaseOperation):
@@ -118,9 +128,11 @@ class ConceptAssociationRemoveOperation(BaseOperation):
         tx: AsyncManagedTransaction,
     ) -> OperationResult:
         query = """
-        MATCH (target:Archive {id: $targetId})
+        UNWIND $itemList AS data
+
+        MATCH (target:Archive {id: data.targetId})
         
-        UNWIND $conceptIdList AS conceptId
+        UNWIND data.conceptIdList AS conceptId
         MATCH (concept:Concept {id: conceptId})
         MATCH (target)-[relationship:HAS_CONCEPT]->(concept)
         DELETE relationship
@@ -130,14 +142,12 @@ class ConceptAssociationRemoveOperation(BaseOperation):
 
         result = await tx.run(
             query,
-            targetId=context.request.payload["targetId"],
-            conceptIdList=context.request.payload["conceptIdList"],
+            itemList=context.request.payload["itemList"],
         )
-        record = await result.single()
 
-        return OperationResult(
-            records=[record.data()] if record else [],
-        )
+        records = await result.data()
+
+        return OperationResult(records=records)
 
 
 class ConceptPairOperation(BaseOperation):

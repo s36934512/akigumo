@@ -1,3 +1,4 @@
+import { buildGraphOperation } from "../core/operation.js";
 import { defineGraphSyncTask } from "../core/task.js";
 import {
     buildConceptPoolTask,
@@ -12,16 +13,9 @@ export const conceptAssociationTask = defineGraphSyncTask({
     execute: async (payload) => {
         const { conceptPool, associationList } = payload;
 
-        return {
-            taskType: "ConceptAssociationExecutor",
-            payload: [
-                {
-                    conceptPool: conceptPool.map((task) =>
-                        buildConceptPoolTask(task),
-                    ),
-                    taskList: associationList,
-                },
-            ],
-        };
+        return buildGraphOperation("CONCEPT_ASSOCIATION", {
+            conceptPool: conceptPool.map((task) => buildConceptPoolTask(task)),
+            taskList: associationList,
+        });
     },
 });

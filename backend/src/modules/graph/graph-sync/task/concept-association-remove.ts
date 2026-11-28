@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { buildGraphOperation } from "../core/operation.js";
 import { defineGraphSyncTask } from "../core/task.js";
 
 const payloadSchema = z.object({
@@ -8,7 +9,8 @@ const payloadSchema = z.object({
             targetId: z.uuid(),
             conceptIdList: z.uuid().array(),
         })
-        .array(),
+        .array()
+        .min(1),
 });
 
 export const conceptAssociationRemoveTask = defineGraphSyncTask({
@@ -17,9 +19,8 @@ export const conceptAssociationRemoveTask = defineGraphSyncTask({
     execute: async (payload) => {
         const { request } = payload;
 
-        return {
-            taskType: "ConceptAssociationRemoveExecutor",
-            payload: request,
-        };
+        return buildGraphOperation("CONCEPT_ASSOCIATION_REMOVE", {
+            itemList: request,
+        });
     },
 });

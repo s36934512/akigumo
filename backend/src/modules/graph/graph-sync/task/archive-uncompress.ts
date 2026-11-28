@@ -7,6 +7,7 @@ import * as Paths from "#app/infrastructure/storage/paths.js";
 import { NonRetryableError } from "#app/kernel/index.js";
 import { ArchiveStatus, ArchiveType } from "#generated/prisma/enums.js";
 
+import { buildGraphOperation } from "../core/operation.js";
 import { defineGraphSyncTask } from "../core/task.js";
 import { buildArchiveUncompressTask } from "../factory/archive-uncompress.js";
 
@@ -90,9 +91,6 @@ export const archiveUncompressTask = defineGraphSyncTask({
             fileExtensionCode: file.extensionCode,
         });
 
-        return {
-            taskType: "ArchiveUncompressExecutor",
-            payload: [task],
-        };
+        return buildGraphOperation("ARCHIVE_UNCOMPRESS", task);
     },
 });

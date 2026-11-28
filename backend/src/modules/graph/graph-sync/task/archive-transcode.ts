@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { prisma } from "#app/infrastructure/database/prisma.js";
 
+import { buildGraphOperation } from "../core/operation.js";
 import { defineGraphSyncTask } from "../core/task.js";
 import { buildArchiveTranscodeTask } from "../factory/archive-transcode.js";
 
@@ -46,21 +47,19 @@ export const archiveTranscodeTask = defineGraphSyncTask({
         const fileMeta = getDimensions(file.metadata);
         const derivedMeta = getDimensions(derivedFile.metadata);
 
-        return {
-            taskType: "CreateDerivedFileExecutor",
-            payload: [
-                buildArchiveTranscodeTask({
-                    fileId: derivedFile.id,
-                    fileExtensionCode: derivedFile.extensionCode,
-                    width: derivedMeta?.width,
-                    height: derivedMeta?.height,
+        return buildGraphOperation(
+            "FILE_CREATE_DERIVED",
+            buildArchiveTranscodeTask({
+                fileId: derivedFile.id,
+                fileExtensionCode: derivedFile.extensionCode,
+                width: derivedMeta?.width,
+                height: derivedMeta?.height,
 
-                    originalFileId: file.id,
-                    originalFileExtensionCode: file.extensionCode,
-                    originalFileWidth: fileMeta?.width,
-                    originalFileHeight: fileMeta?.height,
-                }),
-            ],
-        };
+                originalFileId: file.id,
+                originalFileExtensionCode: file.extensionCode,
+                originalFileWidth: fileMeta?.width,
+                originalFileHeight: fileMeta?.height,
+            }),
+        );
     },
 });

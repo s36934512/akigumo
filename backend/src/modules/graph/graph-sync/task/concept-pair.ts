@@ -1,3 +1,4 @@
+import { buildGraphOperation } from "../core/operation.js";
 import { defineGraphSyncTask } from "../core/task.js";
 import { buildConceptPoolTask, EntrySchema } from "../factory/concept-pair.js";
 
@@ -9,16 +10,9 @@ export const conceptPairTask = defineGraphSyncTask({
     execute: async (payload) => {
         const { conceptPool, pairAssociationList } = payload;
 
-        return {
-            taskType: "ConceptPairExecutor",
-            payload: [
-                {
-                    conceptPool: conceptPool.map((task) =>
-                        buildConceptPoolTask(task),
-                    ),
-                    taskList: pairAssociationList,
-                },
-            ],
-        };
+        return buildGraphOperation("CONCEPT_PAIR", {
+            conceptPool: conceptPool.map((task) => buildConceptPoolTask(task)),
+            taskList: pairAssociationList,
+        });
     },
 });

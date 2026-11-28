@@ -2,7 +2,8 @@ import { z } from "zod";
 
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { NonRetryableError } from "#app/kernel/index.js";
-
+import { uniqueArray } from "#app/utils/array.js";
+import { buildGraphOperation } from "../core/operation.js";
 import { defineGraphSyncTask } from "../core/task.js";
 import { buildFileRegistryTask } from "../factory/file-registry.js";
 
@@ -11,15 +12,22 @@ const PayloadSchema = z
         fileId: z.uuid(),
         archiveId: z.uuid(),
     })
-    .array();
+    .array()
+    .min(1);
 
 type Payload = z.infer<typeof PayloadSchema>;
 
 async function fileRegistryHandler(payload: Payload) {
-    const fileIdList = Array.from(new Set(payload.map((item) => item.fileId)));
+    const uniquePayload = Array.from(
+        new Map(
+            payload.map((item) => [`${item.fileId}:${item.archiveId}`, item]),
+        ).values(),
+    );
 
-    const archiveIdList = Array.from(
-        new Set(payload.map((item) => item.archiveId)),
+    const fileIdList = uniqueArray(uniquePayload.map((item) => item.fileId));
+
+    const archiveIdList = uniqueArray(
+        uniquePayload.map((item) => item.archiveId),
     );
 
     const [fileList, archiveList] = await Promise.all([
@@ -52,7 +60,7 @@ async function fileRegistryHandler(payload: Payload) {
     const validPairList = [];
     const missingPairList = [];
 
-    for (const pair of payload) {
+    for (const pair of uniquePayload) {
         const file = fileMap.get(pair.fileId);
         const archive = archiveMap.get(pair.archiveId);
 
@@ -83,10 +91,9 @@ async function fileRegistryHandler(payload: Payload) {
         }),
     );
 
-    return {
-        taskType: "FileRegistryExecutor",
-        payload: task,
-    };
+    return buildGraphOperation("FILE_REGISTRY", {
+        itemList: task,
+    });
 }
 
 export const fileRegistryTask = defineGraphSyncTask({

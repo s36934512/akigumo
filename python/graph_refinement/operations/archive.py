@@ -1,4 +1,4 @@
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from neo4j import AsyncManagedTransaction
 
@@ -47,52 +47,62 @@ class ArchiveDeleteOperation(BaseOperation):
     operation: ClassVar[str] = "ARCHIVE_DELETE"
     REQUIRED_FIELDS: ClassVar[tuple[str, ...]] = ("archiveId",)
 
+    def validate(self, payload: dict[str, Any]) -> None:
+        self.validate_batch(payload)
+
     async def execute(
         self,
         context: ExecutionContext,
         tx: AsyncManagedTransaction,
     ) -> OperationResult:
         query = """
-        MATCH (archive:Archive {id: $archiveId})
+        UNWIND $itemList AS data
+
+        MATCH (archive:Archive {id: data.archiveId})
         SET archive:Delete
+
         RETURN archive.id AS archiveId
         """
 
         result = await tx.run(
             query,
-            archiveId=context.request.payload["archiveId"],
+            itemList=context.request.payload["itemList"],
         )
-        record = await result.single()
 
-        return OperationResult(
-            records=[record.data()] if record else [],
-        )
+        records = await result.data()
+
+        return OperationResult(records=records)
 
 
 class ArchiveRestoreOperation(BaseOperation):
     operation: ClassVar[str] = "ARCHIVE_RESTORE"
     REQUIRED_FIELDS: ClassVar[tuple[str, ...]] = ("archiveId",)
 
+    def validate(self, payload: dict[str, Any]) -> None:
+        self.validate_batch(payload)
+
     async def execute(
         self,
         context: ExecutionContext,
         tx: AsyncManagedTransaction,
     ) -> OperationResult:
         query = """
-        MATCH (archive:Archive:Delete {id: $archiveId})
+        UNWIND $itemList AS data
+
+        MATCH (archive:Archive:Delete {id: data.archiveId})
         REMOVE archive:Delete
+
         RETURN archive.id AS archiveId
         """
 
         result = await tx.run(
             query,
-            archiveId=context.request.payload["archiveId"],
+            itemList=context.request.payload["itemList"],
         )
-        record = await result.single()
 
-        return OperationResult(
-            records=[record.data()] if record else [],
-        )
+        records = await result.data()
+
+        return OperationResult(records=records)
 
 
 class ArchiveUncompressOperation(BaseOperation):

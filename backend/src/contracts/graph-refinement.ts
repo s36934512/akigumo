@@ -26,6 +26,7 @@ export const GraphRefinementRequestSchema = z.object({
     workflowId: z.uuid(),
     intentOutboxId: z.coerce.bigint(),
     operation: z.string(),
+    operationVersion: z.string(),
     payload: z.unknown(),
 });
 
