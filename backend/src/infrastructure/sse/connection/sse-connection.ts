@@ -1,9 +1,9 @@
 export interface SseConnection {
-	send(input: { id?: string; event?: string; data: string }): Promise<void>;
+    send(input: { id?: string; event?: string; data: string }): Promise<void>;
 
-	heartbeat(): Promise<void>;
+    heartbeat(): Promise<void>;
 
-	isClosed(): boolean;
+    isClosed(): boolean;
 
-	close(): void;
+    close(): void;
 }
