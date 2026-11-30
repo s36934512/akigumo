@@ -31,6 +31,8 @@ import type {
   PostApiV1ArchiveConceptRemoveBodyItem,
   PostApiV1ArchiveIntent200,
   PostApiV1ArchiveIntentBody,
+  PostApiV1ArchiveQuery200,
+  PostApiV1ArchiveQueryBody,
   PostApiV1ArchiveRestore202,
   PostApiV1ArchiveRestoreBody,
   PostApiV1ArchiveStructure200Item,
@@ -140,6 +142,17 @@ export class DefaultService {
       {url: `/api/v1/archive`, method: 'DELETE',
       headers: {'Content-Type': 'application/json', },
       data: deleteApiV1ArchiveBody
+    },
+      this.http,
+      );
+    }
+   postApiV1ArchiveQuery<TData = PostApiV1ArchiveQuery200>(
+    postApiV1ArchiveQueryBody?: PostApiV1ArchiveQueryBody,
+ ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/query`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ArchiveQueryBody
     },
       this.http,
       );
@@ -394,6 +407,7 @@ export type PostApiV1ArchiveConceptClientResult = NonNullable<PostApiV1ArchiveCo
 export type PostApiV1ArchiveConceptPairClientResult = NonNullable<PostApiV1ArchiveConceptPair202>
 export type PostApiV1ArchiveConceptRemoveClientResult = NonNullable<PostApiV1ArchiveConceptRemove202>
 export type DeleteApiV1ArchiveClientResult = NonNullable<DeleteApiV1Archive202>
+export type PostApiV1ArchiveQueryClientResult = NonNullable<PostApiV1ArchiveQuery200>
 export type PostApiV1ArchiveRestoreClientResult = NonNullable<PostApiV1ArchiveRestore202>
 export type PostApiV1ArchiveStructureClientResult = NonNullable<PostApiV1ArchiveStructure200Item[]>
 export type GetApiV1ArchiveTrashClientResult = NonNullable<GetApiV1ArchiveTrash200>
