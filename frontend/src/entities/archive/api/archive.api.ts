@@ -6,14 +6,30 @@ import { DefaultService } from "#app/shared/api";
 export class ArchiveApi {
     private readonly defaultService = inject(DefaultService);
 
-    public getList() {
-        return this.defaultService.postApiV1ArchiveStructure({});
+    public getList(page = 1, pageSize = 100) {
+        return this.defaultService.postApiV1ArchiveQuery({
+            scope: { type: "ROOT" },
+            page,
+            pageSize,
+            include: {
+                currentFile: true,
+                conceptList: true,
+            },
+        });
     }
 
-    public getChildren(archiveId: string) {
-        return this.defaultService.postApiV1ArchiveStructure({
-            parentId: archiveId,
-            showDeleted: false,
+    public getChildren(archiveId: string, page = 1, pageSize = 100) {
+        return this.defaultService.postApiV1ArchiveQuery({
+            scope: {
+                type: "PARENT",
+                parentId: archiveId,
+            },
+            page,
+            pageSize,
+            include: {
+                currentFile: true,
+                conceptList: true,
+            },
         });
     }
 

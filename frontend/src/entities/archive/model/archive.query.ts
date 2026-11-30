@@ -35,7 +35,7 @@ export class ArchiveQuery {
 
                 const archiveList: Archive[] = [];
 
-                for (const item of response) {
+                for (const item of response.archiveList) {
                     const result = ArchiveSchema.safeParse(item);
 
                     if (!result.success) {
@@ -58,7 +58,7 @@ export class ArchiveQuery {
 
                 const archiveList: Archive[] = [];
 
-                for (const item of response) {
+                for (const item of response.archiveList) {
                     const result = ArchiveSchema.safeParse(item);
 
                     if (!result.success) {

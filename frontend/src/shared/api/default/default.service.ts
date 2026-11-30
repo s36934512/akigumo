@@ -35,8 +35,6 @@ import type {
   PostApiV1ArchiveQueryBody,
   PostApiV1ArchiveRestore202,
   PostApiV1ArchiveRestoreBody,
-  PostApiV1ArchiveStructure200Item,
-  PostApiV1ArchiveStructureBody,
   PostApiV1OntologyEditor202,
   PostApiV1OntologyEditorBody,
   PostApiV1OntologyPair202,
@@ -164,20 +162,6 @@ export class DefaultService {
       {url: `/api/v1/archive/restore`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: postApiV1ArchiveRestoreBody
-    },
-      this.http,
-      );
-    }
-  /**
- * @summary 瀏覽 檔案 結構
- */
- postApiV1ArchiveStructure<TData = PostApiV1ArchiveStructure200Item[]>(
-    postApiV1ArchiveStructureBody?: PostApiV1ArchiveStructureBody,
- ) {
-      return angularHttp<TData>(
-      {url: `/api/v1/archive/structure`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: postApiV1ArchiveStructureBody
     },
       this.http,
       );
@@ -409,7 +393,6 @@ export type PostApiV1ArchiveConceptRemoveClientResult = NonNullable<PostApiV1Arc
 export type DeleteApiV1ArchiveClientResult = NonNullable<DeleteApiV1Archive202>
 export type PostApiV1ArchiveQueryClientResult = NonNullable<PostApiV1ArchiveQuery200>
 export type PostApiV1ArchiveRestoreClientResult = NonNullable<PostApiV1ArchiveRestore202>
-export type PostApiV1ArchiveStructureClientResult = NonNullable<PostApiV1ArchiveStructure200Item[]>
 export type GetApiV1ArchiveTrashClientResult = NonNullable<GetApiV1ArchiveTrash200>
 export type PostApiV1ArchiveIntentClientResult = NonNullable<PostApiV1ArchiveIntent200>
 export type DeleteApiV1OntologyClientResult = NonNullable<DeleteApiV1Ontology202>

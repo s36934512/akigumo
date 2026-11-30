@@ -16,15 +16,11 @@ export type GetApiV1ArchiveTrash200 = {
   id: string;
   name: string;
   /** @nullable */
-  description: string | null;
-  metadata?: unknown;
-  status: 'ONGOING' | 'COMPLETED' | 'HIATUS' | 'UPCOMING' | 'DRAFT' | 'PRIVATE' | 'ACTIVE' | 'ARCHIVED' | 'LOCKED' | 'HIDDEN' | 'PROCESSING' | 'DELETED' | 'FAILED';
-  /** @nullable */
   publishedDate: string | null;
-  createdAt: string;
-  updatedAt: string;
   /** @nullable */
-  deletedAt: string | null;
+  createdAt: string | null;
+  /** @nullable */
+  updatedAt: string | null;
   /** @nullable */
   currentFileId: string | null;
   conceptList: ({
@@ -37,15 +33,11 @@ export type GetApiV1ArchiveTrash200 = {
   id: string;
   name: string;
   /** @nullable */
-  description: string | null;
-  metadata?: unknown;
-  status: 'ONGOING' | 'COMPLETED' | 'HIATUS' | 'UPCOMING' | 'DRAFT' | 'PRIVATE' | 'ACTIVE' | 'ARCHIVED' | 'LOCKED' | 'HIDDEN' | 'PROCESSING' | 'DELETED' | 'FAILED';
-  /** @nullable */
   publishedDate: string | null;
-  createdAt: string;
-  updatedAt: string;
   /** @nullable */
-  deletedAt: string | null;
+  createdAt: string | null;
+  /** @nullable */
+  updatedAt: string | null;
   /** @nullable */
   currentFileId: string | null;
   conceptList: ({
@@ -59,15 +51,11 @@ export type GetApiV1ArchiveTrash200 = {
   id: string;
   name: string;
   /** @nullable */
-  description: string | null;
-  metadata?: unknown;
-  status: 'ONGOING' | 'COMPLETED' | 'HIATUS' | 'UPCOMING' | 'DRAFT' | 'PRIVATE' | 'ACTIVE' | 'ARCHIVED' | 'LOCKED' | 'HIDDEN' | 'PROCESSING' | 'DELETED' | 'FAILED';
-  /** @nullable */
   publishedDate: string | null;
-  createdAt: string;
-  updatedAt: string;
   /** @nullable */
-  deletedAt: string | null;
+  createdAt: string | null;
+  /** @nullable */
+  updatedAt: string | null;
   /** @nullable */
   currentFileId: string | null;
   conceptList: ({
@@ -81,15 +69,11 @@ export type GetApiV1ArchiveTrash200 = {
   id: string;
   name: string;
   /** @nullable */
-  description: string | null;
-  metadata?: unknown;
-  status: 'ONGOING' | 'COMPLETED' | 'HIATUS' | 'UPCOMING' | 'DRAFT' | 'PRIVATE' | 'ACTIVE' | 'ARCHIVED' | 'LOCKED' | 'HIDDEN' | 'PROCESSING' | 'DELETED' | 'FAILED';
-  /** @nullable */
   publishedDate: string | null;
-  createdAt: string;
-  updatedAt: string;
   /** @nullable */
-  deletedAt: string | null;
+  createdAt: string | null;
+  /** @nullable */
+  updatedAt: string | null;
   /** @nullable */
   currentFileId: string | null;
   conceptList: ({
@@ -108,15 +92,11 @@ export type GetApiV1ArchiveTrash200 = {
   id: string;
   name: string;
   /** @nullable */
-  description: string | null;
-  metadata?: unknown;
-  status: 'ONGOING' | 'COMPLETED' | 'HIATUS' | 'UPCOMING' | 'DRAFT' | 'PRIVATE' | 'ACTIVE' | 'ARCHIVED' | 'LOCKED' | 'HIDDEN' | 'PROCESSING' | 'DELETED' | 'FAILED';
-  /** @nullable */
   publishedDate: string | null;
-  createdAt: string;
-  updatedAt: string;
   /** @nullable */
-  deletedAt: string | null;
+  createdAt: string | null;
+  /** @nullable */
+  updatedAt: string | null;
   /** @nullable */
   currentFileId: string | null;
   conceptList: ({
@@ -129,15 +109,11 @@ export type GetApiV1ArchiveTrash200 = {
   id: string;
   name: string;
   /** @nullable */
-  description: string | null;
-  metadata?: unknown;
-  status: 'ONGOING' | 'COMPLETED' | 'HIATUS' | 'UPCOMING' | 'DRAFT' | 'PRIVATE' | 'ACTIVE' | 'ARCHIVED' | 'LOCKED' | 'HIDDEN' | 'PROCESSING' | 'DELETED' | 'FAILED';
-  /** @nullable */
   publishedDate: string | null;
-  createdAt: string;
-  updatedAt: string;
   /** @nullable */
-  deletedAt: string | null;
+  createdAt: string | null;
+  /** @nullable */
+  updatedAt: string | null;
   /** @nullable */
   currentFileId: string | null;
   conceptList: ({
@@ -151,15 +127,11 @@ export type GetApiV1ArchiveTrash200 = {
   id: string;
   name: string;
   /** @nullable */
-  description: string | null;
-  metadata?: unknown;
-  status: 'ONGOING' | 'COMPLETED' | 'HIATUS' | 'UPCOMING' | 'DRAFT' | 'PRIVATE' | 'ACTIVE' | 'ARCHIVED' | 'LOCKED' | 'HIDDEN' | 'PROCESSING' | 'DELETED' | 'FAILED';
-  /** @nullable */
   publishedDate: string | null;
-  createdAt: string;
-  updatedAt: string;
   /** @nullable */
-  deletedAt: string | null;
+  createdAt: string | null;
+  /** @nullable */
+  updatedAt: string | null;
   /** @nullable */
   currentFileId: string | null;
   conceptList: ({
@@ -173,15 +145,11 @@ export type GetApiV1ArchiveTrash200 = {
   id: string;
   name: string;
   /** @nullable */
-  description: string | null;
-  metadata?: unknown;
-  status: 'ONGOING' | 'COMPLETED' | 'HIATUS' | 'UPCOMING' | 'DRAFT' | 'PRIVATE' | 'ACTIVE' | 'ARCHIVED' | 'LOCKED' | 'HIDDEN' | 'PROCESSING' | 'DELETED' | 'FAILED';
-  /** @nullable */
   publishedDate: string | null;
-  createdAt: string;
-  updatedAt: string;
   /** @nullable */
-  deletedAt: string | null;
+  createdAt: string | null;
+  /** @nullable */
+  updatedAt: string | null;
   /** @nullable */
   currentFileId: string | null;
   conceptList: ({
