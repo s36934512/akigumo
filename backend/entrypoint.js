@@ -1,6 +1,10 @@
 import { spawn } from "node:child_process";
 
-const required = ["POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB"];
+const required = [
+    "POSTGRES_USER",
+    "POSTGRES_PASSWORD",
+    "POSTGRES_DB",
+];
 
 for (const key of required) {
     if (!process.env[key]) {
@@ -12,7 +16,11 @@ const username = encodeURIComponent(process.env.POSTGRES_USER);
 const password = encodeURIComponent(process.env.POSTGRES_PASSWORD);
 const database = encodeURIComponent(process.env.POSTGRES_DB);
 
-process.env.DATABASE_URL = `postgresql://${username}:${password}@postgres:5432/${database}`;
+const host = process.env.POSTGRES_HOST || "postgres";
+const port = process.env.POSTGRES_PORT || "5432";
+
+process.env.DATABASE_URL =
+    `postgresql://${username}:${password}@${host}:${port}/${database}?schema=public`;
 
 const [command, ...args] = process.argv.slice(2);
 
@@ -25,20 +33,34 @@ const child = spawn(command, args, {
     env: process.env,
 });
 
+const signalHandler = new Map();
+
 for (const signal of ["SIGTERM", "SIGINT"]) {
-    process.on(signal, () => child.kill(signal));
+    const handler = () => {
+        if (child.exitCode === null && child.signalCode === null) {
+            child.kill(signal);
+        }
+    };
+
+    signalHandler.set(signal, handler);
+    process.on(signal, handler);
 }
 
 child.on("error", (error) => {
     console.error("Failed to start process:", error);
-    process.exit(1);
+    process.exitCode = 1;
 });
 
-child.on("exit", (code, signal) => {
+child.on("close", (code, signal) => {
     if (signal) {
+        // Restore the default signal behavior before forwarding it.
+        for (const [name, handler] of signalHandler) {
+            process.removeListener(name, handler);
+        }
+
         process.kill(process.pid, signal);
         return;
     }
 
-    process.exit(code ?? 1);
+    process.exitCode = code ?? 1;
 });

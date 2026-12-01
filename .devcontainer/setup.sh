@@ -5,26 +5,25 @@ set -e
 echo "==> Setting up Node.js environment"
 
 npm install -g npm@12.0.2
+hash -r
 
-if [ -f "/workspace/package-lock.json" ]; then
-    cd /workspace
-    npm ci
-fi
+echo "==> Checking Node.js environment"
+node --version
+npm --version
 
-# Frontend
-echo "==> Installing Frontend dependencies"
 
-cd /workspace/frontend
+
+# Node.js Workspaces
+echo "==> Installing Node.js dependencies"
+
+cd /workspace
 npm ci
 
 # Backend
-echo "==> Installing Backend dependencies"
+echo "==> Setting up Backend"
 
-cd /workspace/backend
-npm ci
-
-npm run prisma:generate
-npm run prisma:migrate
+node backend/entrypoint.js npm run prisma:generate --workspace backend
+node backend/entrypoint.js npm run prisma:migrate --workspace backend
 
 # Python
 echo "==> Setting up Python environment"

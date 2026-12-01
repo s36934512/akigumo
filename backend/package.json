@@ -20,7 +20,9 @@
     "author": "",
     "license": "ISC",
     "dependencies": {
+        "@akigumo/contracts": "*",
         "@hono/node-server": "^2.1.1",
+        "@hono/swagger-ui": "^0.6.2",
         "@hono/zod-openapi": "^1.6.3",
         "@keyv/redis": "^5.1.6",
         "@prisma/adapter-pg": "^7.10.0",

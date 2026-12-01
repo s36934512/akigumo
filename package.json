@@ -1,11 +1,17 @@
 {
     "name": "workspace",
     "version": "1.0.0",
+    "private": true,
+    "workspaces": [
+        "frontend",
+        "backend",
+        "packages/*"
+    ],
     "description": "",
-    "main": "index.js",
     "scripts": {
+        "build:contracts": "npm run build --workspace @akigumo/contracts",
         "dev": "sh scripts/dev.sh",
-        "dev:backend": "npm run dev --prefix backend",
+        "dev:backend": "node backend/entrypoint.js npm run dev --prefix backend",
         "dev:frontend": "npm run start --prefix frontend",
         "dev:worker": "python/.venv/bin/python python/main.py"
     },
