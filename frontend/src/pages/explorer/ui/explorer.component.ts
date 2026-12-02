@@ -1,11 +1,8 @@
-import { Component, computed, inject, signal } from "@angular/core";
+import { Component, inject, signal } from "@angular/core";
 import { Router } from "@angular/router";
 import { DrawerModule } from "@openng/optimus-ui/drawer";
-import { injectQuery } from "@tanstack/angular-query-experimental";
 
-import { ArchiveQuery } from "#app/entities/archive";
-import { SelectionStore } from "#app/shared/model/selection-store";
-import { ArchiveBrowserComponent } from "#app/widgets/archive-browser";
+import { ArchiveCollectionComponent } from "#app/widgets/archive-collection";
 import { ArchiveDetailPanelComponent } from "#app/widgets/archive-detail-panel";
 
 type DetailPanelMode = "inline" | "overlay";
@@ -14,34 +11,17 @@ type DetailPanelMode = "inline" | "overlay";
     selector: "page-explorer",
     standalone: true,
     imports: [
-        ArchiveBrowserComponent,
+        ArchiveCollectionComponent,
         ArchiveDetailPanelComponent,
         DrawerModule,
     ],
     templateUrl: "./explorer.component.html",
     styleUrl: "./explorer.component.scss",
-    providers: [SelectionStore],
 })
 export class ExplorerPageComponent {
-    private readonly archiveQuery = inject(ArchiveQuery);
     private readonly router = inject(Router);
 
-    readonly archiveListQuery = injectQuery(() => this.archiveQuery.list());
-
     readonly openedArchiveId = signal<string | null>(null);
-
-    readonly openedArchive = computed(() => {
-        const archiveId = this.openedArchiveId();
-
-        if (!archiveId) {
-            return null;
-        }
-
-        const archiveList = this.archiveListQuery.data() ?? [];
-
-        return archiveList.find((archive) => archive.id === archiveId) ?? null;
-    });
-
     readonly detailPanelMode = signal<DetailPanelMode>("inline");
 
     protected onArchiveOpen(archiveId: string): void {

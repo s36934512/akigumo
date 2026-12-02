@@ -1,0 +1,174 @@
+<section
+    class="relative w-full min-w-0"
+    featuresUploadDrop
+    (draggingChange)="isDraggingFiles.set($event)"
+>
+    <div class="mb-4 flex items-center justify-end gap-2">
+        <input
+            type="search"
+            class="archive-collection__search"
+            placeholder="搜尋 Archive..."
+            [value]="searchQuery()"
+            (input)="setSearchQuery($any($event.target).value)"
+        />
+
+        <select [value]="sort()[0].field" (change)="setSortField($any($event.target).value)">
+            <option value="name">名稱</option>
+            <option value="createdAt">建立時間</option>
+            <option value="updatedAt">更新時間</option>
+            <option value="position">位置</option>
+        </select>
+
+        <button
+            type="button"
+            class="archive-collection__sort-button"
+            (click)="toggleSortDirection()"
+        >
+            {{ sort()[0].direction === "asc" ? "升冪" : "降冪" }}
+        </button>
+
+        <select
+            [value]="columnCount()"
+            (change)="columnCount.set(+$any($event.target).value)"
+            aria-label="Grid 欄數"
+        >
+            @for (count of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]; track count) {
+                <option [value]="count">{{ count }} 欄</option>
+            }
+        </select>
+
+        <button
+            type="button"
+            class="archive-collection__view-button"
+            [class.archive-collection__view-button--active]="viewMode() === 'grid'"
+            [attr.aria-pressed]="viewMode() === 'grid'"
+            (click)="setViewMode('grid')"
+        >
+            <i class="icon-grid"></i>
+            Grid
+        </button>
+
+        <button
+            type="button"
+            class="archive-collection__view-button"
+            [class.archive-collection__view-button--active]="viewMode() === 'list'"
+            [attr.aria-pressed]="viewMode() === 'list'"
+            (click)="setViewMode('list')"
+        >
+            <i class="icon-list"></i>
+            List
+        </button>
+
+        <select
+            [value]="loadMode()"
+            (change)="setLoadMode($any($event.target).value)"
+            aria-label="載入模式"
+        >
+            <option value="pagination">分頁</option>
+            <option value="infinite">無限載入</option>
+        </select>
+    </div>
+
+    @if (isInitialLoading()) {
+        <div class="grid min-h-40 place-items-center text-zinc-400">
+            <p>載入 Archive 中...</p>
+        </div>
+    } @else if (isInitialError()) {
+        <div class="grid min-h-40 place-items-center text-center text-red-400">
+            <p>載入 Archive 失敗</p>
+            <button type="button" (click)="loadRetry()">重試</button>
+        </div>
+    } @else if (isEmpty()) {
+        <div class="grid min-h-40 place-items-center text-center text-zinc-400">
+            <p>目前沒有 Archive</p>
+        </div>
+    } @else {
+        @switch (viewMode()) {
+            @case ("grid") {
+                <div
+                    class="archive-collection__grid"
+                    [style.--archive-grid-column-count]="columnCount()"
+                >
+                    @for (item of archiveList(); track item.archive.id) {
+                        <entity-archive-card
+                            [item]="item"
+                            [selected]="isSelected(item.archive.id)"
+                            (archiveClick)="onArchiveClick($event)"
+                            (archiveDoubleClick)="onArchiveDoubleClick($event)"
+                            (archiveMiddleClick)="onArchiveMiddleClick($event)"
+                        />
+                    }
+                </div>
+            }
+
+            @case ("list") {
+                <div class="archive-collection__list">
+                    @for (item of archiveList(); track item.archive.id) {
+                        <entity-archive-list-item
+                            [item]="item"
+                            [selected]="isSelected(item.archive.id)"
+                            (archiveClick)="onArchiveClick($event)"
+                            (archiveDoubleClick)="onArchiveDoubleClick($event)"
+                            (archiveMiddleClick)="onArchiveMiddleClick($event)"
+                        />
+                    }
+                </div>
+            }
+        }
+
+        @if (loadMode() === "pagination") {
+            <div class="mt-4 flex items-center justify-center gap-4">
+                <button
+                    type="button"
+                    (click)="previousPage()"
+                    [disabled]="page() <= 1 || isLoading()"
+                >
+                    上一頁
+                </button>
+
+                <span> 第 {{ page() }} / {{ totalPage() }} 頁 </span>
+
+                <button
+                    type="button"
+                    (click)="loadNextPage()"
+                    [disabled]="!hasNextPage() || isLoading()"
+                >
+                    下一頁
+                </button>
+            </div>
+        } @else {
+            <div class="mt-4 flex flex-col items-center gap-2">
+                @if (isFetchNextPageError()) {
+                    <p class="text-sm text-red-400">載入下一頁失敗</p>
+                    <button type="button" (click)="retryNextPage()">重試</button>
+                } @else if (hasNextPage()) {
+                    <button
+                        type="button"
+                        (click)="loadNextPage()"
+                        [disabled]="isFetchingNextPage()"
+                    >
+                        {{ isFetchingNextPage() ? "載入中..." : "載入更多" }}
+                    </button>
+                } @else if (!isEmpty()) {
+                    <p class="text-sm text-zinc-400">已經到底了</p>
+                }
+            </div>
+        }
+    }
+
+    @if (isDraggingFiles()) {
+        <div class="archive-collection__drop-overlay absolute inset-0 z-10 grid place-items-center">
+            <div
+                class="archive-collection__drop-content flex flex-col items-center gap-3 p-8 text-center"
+            >
+                <div class="archive-collection__drop-icon grid place-items-center">
+                    <i class="icon-upload"></i>
+                </div>
+
+                <p class="archive-collection__drop-title">放開滑鼠以上傳檔案</p>
+
+                <p class="archive-collection__drop-description">每個檔案都會建立為新的 Archive</p>
+            </div>
+        </div>
+    }
+</section>

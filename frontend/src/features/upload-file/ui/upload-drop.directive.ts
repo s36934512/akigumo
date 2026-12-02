@@ -19,7 +19,7 @@ export class UploadDropDirective {
 
     private dragDepth = 0;
 
-    @HostBinding("class.archive-browser--dragging")
+    @HostBinding("class.upload-drop--dragging")
     protected isDragging = false;
 
     @HostListener("dragenter", ["$event"])
