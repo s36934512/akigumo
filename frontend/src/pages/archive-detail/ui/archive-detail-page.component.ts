@@ -1,10 +1,8 @@
 import { Component, computed, inject } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, Router } from "@angular/router";
-import { injectQuery } from "@tanstack/angular-query-experimental";
 import { map } from "rxjs";
 
-import { ArchiveQuery } from "#app/entities/archive";
 import { ArchiveDetailComponent } from "#app/widgets/archive-detail";
 
 @Component({
@@ -17,7 +15,6 @@ import { ArchiveDetailComponent } from "#app/widgets/archive-detail";
 export class ArchiveDetailPageComponent {
     private readonly activatedRoute = inject(ActivatedRoute);
     private readonly router = inject(Router);
-    private readonly archiveQuery = inject(ArchiveQuery);
 
     readonly archiveId = toSignal(
         this.activatedRoute.paramMap.pipe(
@@ -29,22 +26,17 @@ export class ArchiveDetailPageComponent {
         },
     );
 
-    readonly archiveDetailQuery = injectQuery(() => {
+    readonly requiredArchiveId = computed(() => {
         const archiveId = this.archiveId();
 
-        return {
-            ...this.archiveQuery.detail(archiveId ?? ""),
-            enabled: !!archiveId,
-        };
-    });
+        if (!archiveId) {
+            throw new Error("Missing archiveId route parameter");
+        }
 
-    readonly archive = computed(() => this.archiveDetailQuery.data());
+        return archiveId;
+    });
 
     protected onBack(): void {
         void this.router.navigate(["/explorer"]);
-    }
-
-    protected onRetry(): void {
-        void this.archiveDetailQuery.refetch();
     }
 }

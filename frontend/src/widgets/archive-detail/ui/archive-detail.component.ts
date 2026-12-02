@@ -13,8 +13,9 @@ import {
     type PanzoomInstance,
 } from "@fancyapps/ui/dist/panzoom";
 import { DialogService } from "@openng/optimus-ui/dynamicdialog";
+import { injectQuery } from "@tanstack/angular-query-experimental";
 
-import type { Archive } from "#app/entities/archive";
+import { ArchiveQuery } from "#app/entities/archive/model/archive.query";
 import { AddArchiveConceptComponent } from "#app/features/archive-concept";
 import { AddArchiveConceptPairComponent } from "#app/features/archive-concept-pair";
 import { ArchiveInfoComponent } from "#app/features/archive-info";
@@ -32,8 +33,9 @@ type ArchiveDetailSection = "info" | "content";
 })
 export class ArchiveDetailComponent {
     private readonly dialogService = inject(DialogService);
+    private readonly archiveQuery = inject(ArchiveQuery);
 
-    readonly archive = input.required<Archive>();
+    readonly archiveId = input.required<string>();
     readonly back = output<void>();
 
     readonly activeSection = signal<ArchiveDetailSection>("info");
@@ -56,8 +58,20 @@ export class ArchiveDetailComponent {
     private readonly minimapBox =
         viewChild<ElementRef<HTMLDivElement>>("minimapBox");
 
-    readonly fileUrl = computed(() => {
-        const fileId = this.archive().currentFileId;
+    protected readonly detailQuery = injectQuery(() =>
+        this.archiveQuery.detail(this.archiveId()),
+    );
+
+    protected readonly archiveDetail = computed(
+        () => this.detailQuery.data() ?? null,
+    );
+
+    protected readonly archive = computed(
+        () => this.archiveDetail()?.archive ?? null,
+    );
+
+    protected readonly fileUrl = computed(() => {
+        const fileId = this.archiveDetail()?.currentFileId;
 
         return fileId ? `/api/v1/raw/${encodeURIComponent(fileId)}` : null;
     });
@@ -86,7 +100,7 @@ export class ArchiveDetailComponent {
             width: "40rem",
             modal: true,
             inputValues: {
-                archiveId: this.archive().id,
+                archiveId: this.archiveId(),
             },
         });
     }
@@ -97,7 +111,7 @@ export class ArchiveDetailComponent {
             width: "40rem",
             modal: true,
             inputValues: {
-                archiveId: this.archive().id,
+                archiveId: this.archiveId(),
             },
         });
     }

@@ -11,142 +11,162 @@
         </button>
 
         <div class="min-w-0 flex-1">
-            <h1 class="m-0 truncate text-lg font-semibold">
-                {{ archive().name }}
-            </h1>
+            @if (archive(); as currentArchive) {
+                <h1 class="m-0 truncate text-lg font-semibold">
+                    {{ currentArchive.name }}
+                </h1>
 
-            <p class="archive-detail__subtitle m-0 mt-1 text-xs">
-                {{ archive().type }}
-            </p>
+                <p class="archive-detail__subtitle m-0 mt-1 text-xs">
+                    {{ currentArchive.type }}
+                </p>
+            } @else {
+                <h1 class="m-0 text-lg font-semibold">Archive 詳細資訊</h1>
+            }
         </div>
     </header>
 
-    <nav
-        class="archive-detail__tabs flex shrink-0 items-center gap-1 border-b px-4"
-        aria-label="Archive 詳細資訊"
-    >
-        <button
-            type="button"
-            class="archive-detail__tab px-3 py-3 text-sm font-medium"
-            [class.archive-detail__tab--active]="activeSection() === 'info'"
-            [attr.aria-current]="activeSection() === 'info' ? 'page' : null"
-            (click)="setSection('info')"
-        >
-            基本資訊
-        </button>
-
-        <button
-            type="button"
-            class="archive-detail__tab px-3 py-3 text-sm font-medium"
-            [class.archive-detail__tab--active]="activeSection() === 'content'"
-            [attr.aria-current]="activeSection() === 'content' ? 'page' : null"
-            (click)="setSection('content')"
-        >
-            檔案內容
-        </button>
-    </nav>
-
     <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        @if (activeSection() === "info") {
-            <feature-archive-info
-                class="block min-h-0 min-w-0 flex-1 overflow-hidden"
-                [archive]="archive()"
-            />
-        } @else {
-            <section
-                class="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto p-4"
-                aria-label="檔案內容"
+        @if (detailQuery.isPending()) {
+            <div class="flex flex-1 items-center justify-center">載入中……</div>
+        } @else if (detailQuery.isError()) {
+            <div class="flex flex-1 flex-col items-center justify-center gap-3">
+                <p>無法載入 Archive 資料</p>
+                <button type="button" (click)="detailQuery.refetch()">重試</button>
+            </div>
+        } @else if (archive(); as currentArchive) {
+            <nav
+                class="archive-detail__tabs flex shrink-0 items-center gap-1 border-b px-4"
+                aria-label="Archive 詳細資訊"
             >
-                @if (fileUrl(); as url) {
-                    @if (imageError()) {
-                        <div class="flex h-full items-center justify-center">
-                            此檔案無法作為圖片預覽
-                        </div>
-                    } @else {
-                        <div class="relative min-h-[400px] flex-1 overflow-hidden bg-slate-950">
-                            <div
-                                class="f-panzoom h-full w-full"
-                                sharedpanzoom
-                                [enabled]="imageLoaded()"
-                                [options]="{ minScale: 0.2 }"
-                                (panzoomChange)="onPanzoomChange($event)"
-                            >
-                                <img
-                                    class="f-panzoom__content"
-                                    [src]="url"
-                                    alt="Archive preview"
-                                    (load)="onImageLoad()"
-                                    (error)="onImageError()"
-                                />
-                            </div>
+                <button
+                    type="button"
+                    class="archive-detail__tab px-3 py-3 text-sm font-medium"
+                    [class.archive-detail__tab--active]="activeSection() === 'info'"
+                    [attr.aria-current]="activeSection() === 'info' ? 'page' : null"
+                    (click)="setSection('info')"
+                >
+                    基本資訊
+                </button>
 
-                            @if (!imageLoaded()) {
-                                <div
-                                    class="absolute inset-0 z-10 flex items-center justify-center text-white"
-                                >
-                                    載入中……
+                <button
+                    type="button"
+                    class="archive-detail__tab px-3 py-3 text-sm font-medium"
+                    [class.archive-detail__tab--active]="activeSection() === 'content'"
+                    [attr.aria-current]="activeSection() === 'content' ? 'page' : null"
+                    (click)="setSection('content')"
+                >
+                    檔案內容
+                </button>
+            </nav>
+
+            <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+                @if (activeSection() === "info") {
+                    <feature-archive-info
+                        class="block min-h-0 min-w-0 flex-1 overflow-hidden"
+                        [archive]="currentArchive"
+                        [conceptList]="archiveDetail()?.conceptList ?? []"
+                    />
+                } @else {
+                    <section
+                        class="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto p-4"
+                        aria-label="檔案內容"
+                    >
+                        @if (fileUrl(); as url) {
+                            @if (imageError()) {
+                                <div class="flex h-full items-center justify-center">
+                                    此檔案無法作為圖片預覽
                                 </div>
                             } @else {
                                 <div
-                                    class="minimap-container"
-                                    #minimapContainer
-                                    (pointerdown)="onMinimapPointerDown($event)"
-                                    (pointermove)="onMinimapPointerMove($event)"
-                                    (pointerup)="onMinimapPointerUp($event)"
-                                    (pointercancel)="onMinimapPointerUp($event)"
+                                    class="relative min-h-[400px] flex-1 overflow-hidden bg-slate-950"
                                 >
-                                    <img
-                                        #minimapImage
-                                        class="minimap-bg"
-                                        [src]="url"
-                                        alt=""
-                                        draggable="false"
-                                    />
-                                    <div class="minimap-box" #minimapBox></div>
+                                    <div
+                                        class="f-panzoom h-full w-full"
+                                        sharedpanzoom
+                                        [enabled]="imageLoaded()"
+                                        [options]="{ minScale: 0.2 }"
+                                        (panzoomChange)="onPanzoomChange($event)"
+                                    >
+                                        <img
+                                            class="f-panzoom__content"
+                                            [src]="url"
+                                            alt="Archive preview"
+                                            (load)="onImageLoad()"
+                                            (error)="onImageError()"
+                                        />
+                                    </div>
+
+                                    @if (!imageLoaded()) {
+                                        <div
+                                            class="absolute inset-0 z-10 flex items-center justify-center text-white"
+                                        >
+                                            載入中……
+                                        </div>
+                                    } @else {
+                                        <div
+                                            class="minimap-container"
+                                            #minimapContainer
+                                            (pointerdown)="onMinimapPointerDown($event)"
+                                            (pointermove)="onMinimapPointerMove($event)"
+                                            (pointerup)="onMinimapPointerUp($event)"
+                                            (pointercancel)="onMinimapPointerUp($event)"
+                                        >
+                                            <img
+                                                #minimapImage
+                                                class="minimap-bg"
+                                                [src]="url"
+                                                alt=""
+                                                draggable="false"
+                                            />
+                                            <div class="minimap-box" #minimapBox></div>
+                                        </div>
+                                    }
                                 </div>
                             }
-                        </div>
-                    }
-                } @else {
-                    <div
-                        class="archive-detail__empty flex min-h-64 flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-dashed p-6 text-center"
-                    >
-                        <span class="material-symbols-outlined text-4xl" aria-hidden="true">
-                            draft
-                        </span>
+                        } @else {
+                            <div
+                                class="archive-detail__empty flex min-h-64 flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-dashed p-6 text-center"
+                            >
+                                <span class="material-symbols-outlined text-4xl" aria-hidden="true">
+                                    draft
+                                </span>
 
-                        <p class="m-0 text-sm">
-                            {{
-                                archive().currentFileId
-                                    ? "目前無法預覽此檔案"
-                                    : "此 Archive 尚無檔案"
-                            }}
-                        </p>
-                    </div>
+                                <p class="m-0 text-sm">
+                                    {{
+                                        archiveDetail()?.currentFileId
+                                            ? "目前無法預覽此檔案"
+                                            : "此 Archive 尚無檔案"
+                                    }}
+                                </p>
+                            </div>
+                        }
+                    </section>
                 }
-            </section>
+            </div>
         }
     </div>
 
-    <footer
-        class="archive-detail__footer flex shrink-0 flex-wrap items-center gap-2 border-t px-4 py-3"
-    >
-        <button
-            type="button"
-            class="archive-detail__action inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm"
-            (click)="onAddConcept()"
+    @if (archive(); as currentArchive) {
+        <footer
+            class="archive-detail__footer flex shrink-0 flex-wrap items-center gap-2 border-t px-4 py-3"
         >
-            <span class="material-symbols-outlined" aria-hidden="true"> add </span>
-            新增 Concept
-        </button>
+            <button
+                type="button"
+                class="archive-detail__action inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm"
+                (click)="onAddConcept()"
+            >
+                <span class="material-symbols-outlined" aria-hidden="true"> add </span>
+                新增 Concept
+            </button>
 
-        <button
-            type="button"
-            class="archive-detail__action inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm"
-            (click)="onAddConceptPair()"
-        >
-            <span class="material-symbols-outlined" aria-hidden="true"> add </span>
-            新增 Concept Pair
-        </button>
-    </footer>
+            <button
+                type="button"
+                class="archive-detail__action inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm"
+                (click)="onAddConceptPair()"
+            >
+                <span class="material-symbols-outlined" aria-hidden="true"> add </span>
+                新增 Concept Pair
+            </button>
+        </footer>
+    }
 </section>
