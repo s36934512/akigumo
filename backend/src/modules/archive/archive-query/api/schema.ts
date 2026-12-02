@@ -1,4 +1,8 @@
-import { ArchiveCollectionItemSchema, ArchiveSchema } from "@akigumo/contracts";
+import {
+    ArchiveCollectionItemSchema,
+    ArchiveQueryResponseSchema,
+    ArchiveSchema,
+} from "@akigumo/contracts";
 
 import { z } from "zod";
 
@@ -61,15 +65,8 @@ const ArchiveCollectionItemOpenAPISchema = ArchiveCollectionItemSchema.extend({
     }),
 });
 
-export const ResponseSchema = z.object({
+export const ResponseSchema = ArchiveQueryResponseSchema.extend({
     archiveList: ArchiveCollectionItemOpenAPISchema.array(),
-    pagination: z.object({
-        page: z.int(),
-        pageSize: z.int(),
-        total: z.int(),
-        totalPage: z.int(),
-        hasNextPage: z.boolean(),
-    }),
 });
 
 export type ArchiveQueryResponse = z.infer<typeof ResponseSchema>;
