@@ -17,7 +17,6 @@ export async function getArchiveById(archiveId: string) {
     if (!record) return null;
 
     const structure = {
-        id: z.uuid().parse(record.get("archiveId")),
         currentFileId: z.uuid().nullable().parse(record.get("currentFileId")),
         conceptList: record.get("conceptList"),
     };
@@ -31,7 +30,7 @@ export async function getArchiveById(archiveId: string) {
     if (!archive) return null;
 
     return {
-        ...archive,
+        archive,
         ...structure,
     };
 }

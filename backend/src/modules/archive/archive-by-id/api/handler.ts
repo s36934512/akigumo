@@ -9,11 +9,11 @@ const app = new OpenAPIHono<{ Bindings: HttpBindings }>();
 export const handleArchiveById = app.openapi(route, async (c) => {
     const { archiveId } = c.req.valid("param");
 
-    const archive = await getArchiveById(archiveId);
+    const archiveDetail = await getArchiveById(archiveId);
 
-    if (!archive) {
+    if (!archiveDetail) {
         return c.body(null, 404);
     }
 
-    return c.json(archive, 200);
+    return c.json(archiveDetail, 200);
 });
