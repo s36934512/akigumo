@@ -1,2 +1,5 @@
 export * from "./archive.js";
-export * from "./archive-composite.js";
+export * from "./archive-placement.js";
+export * from "./derived/archive-collection-item.js";
+export * from "./derived/archive-composite.js";
+export * from "./derived/archive-deletion.js";

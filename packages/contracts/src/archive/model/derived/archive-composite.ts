@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { ArchiveTypeSchema } from "../archive-enum.js";
-import { ArchiveSchema } from "./archive.js";
+import { ArchiveTypeSchema } from "../../archive-enum.js";
+import { ArchiveSchema } from "../archive.js";
 
 export const CompositeArchiveSchema = ArchiveSchema.extend({
     childArchiveCount: z.number().int().nonnegative(),
