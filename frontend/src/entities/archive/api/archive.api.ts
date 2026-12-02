@@ -1,37 +1,11 @@
 import { inject, Service } from "@angular/core";
 
 import { DefaultService } from "#app/shared/api";
+import type { PostApiV1ArchiveQueryBody } from "#app/shared/api/model";
 
 @Service()
 export class ArchiveApi {
     private readonly defaultService = inject(DefaultService);
-
-    public getList(page = 1, pageSize = 100) {
-        return this.defaultService.postApiV1ArchiveQuery({
-            scope: { type: "ROOT" },
-            page,
-            pageSize,
-            include: {
-                currentFile: true,
-                conceptList: true,
-            },
-        });
-    }
-
-    public getChildren(archiveId: string, page = 1, pageSize = 100) {
-        return this.defaultService.postApiV1ArchiveQuery({
-            scope: {
-                type: "PARENT",
-                parentId: archiveId,
-            },
-            page,
-            pageSize,
-            include: {
-                currentFile: true,
-                conceptList: true,
-            },
-        });
-    }
 
     public getReferenceByConcept(conceptId: string) {
         return this.defaultService.getApiV1ArchiveReferenceConceptId(conceptId);
@@ -45,5 +19,9 @@ export class ArchiveApi {
         return this.defaultService.getApiV1ArchiveTrash({
             parentId,
         });
+    }
+
+    public query(query: PostApiV1ArchiveQueryBody) {
+        return this.defaultService.postApiV1ArchiveQuery(query);
     }
 }

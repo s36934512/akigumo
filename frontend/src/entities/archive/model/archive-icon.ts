@@ -1,4 +1,4 @@
-import type { Archive } from "./types";
+import type { Archive } from "@akigumo/contracts";
 
 const archiveIconPathMap = {
     WORK: "M7 7V6a5 5 0 0 1 10 0v1h3a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-3v1a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-1H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3Zm2 0h6V6a3 3 0 1 0-6 0v1Zm0 8v3h6v-3H9Z",

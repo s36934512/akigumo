@@ -1,13 +1,23 @@
+import {
+    ArchiveCollectionItemSchema,
+    ArchiveDeletionSummarySchema,
+    type ArchiveDetail,
+    ArchiveDetailSchema,
+    ArchiveSchema,
+} from "@akigumo/contracts";
+
 import { inject, Service } from "@angular/core";
-import { queryOptions } from "@tanstack/angular-query-experimental";
+import {
+    infiniteQueryOptions,
+    queryOptions,
+    skipToken,
+} from "@tanstack/angular-query-experimental";
+
+import type { PostApiV1ArchiveQueryBody } from "#app/shared/api/model";
 
 import { ArchiveApi } from "../api/archive.api";
-import { ArchiveDeletionSummarySchema } from "./archive-deletion";
-import { type Archive, ArchiveSchema } from "./types";
 
 export const archiveQueryKey = ["archive"] as const;
-
-export const archiveListQueryKey = [...archiveQueryKey, "list"] as const;
 
 export const archiveReferenceQueryKey = (conceptId: string) =>
     [...archiveQueryKey, "reference", conceptId] as const;
@@ -15,63 +25,21 @@ export const archiveReferenceQueryKey = (conceptId: string) =>
 export const archiveDetailQueryKey = (archiveId: string) =>
     [...archiveQueryKey, "detail", archiveId] as const;
 
-export const archiveChildrenQueryKey = (archiveId: string) =>
-    [...archiveQueryKey, "children", archiveId] as const;
-
 export const archiveTrashQueryKey = (parentId?: string) =>
     parentId
         ? ([...archiveQueryKey, "trash", parentId] as const)
         : ([...archiveQueryKey, "trash"] as const);
 
+export const archiveCollectionQueryKey = (query: PostApiV1ArchiveQueryBody) =>
+    [...archiveQueryKey, "collection", query] as const;
+
+export const archiveInfiniteCollectionQueryKey = (
+    query: Omit<PostApiV1ArchiveQueryBody, "page">,
+) => [...archiveQueryKey, "infinite-collection", query] as const;
+
 @Service()
 export class ArchiveQuery {
     private readonly archiveApi = inject(ArchiveApi);
-
-    public list() {
-        return queryOptions({
-            queryKey: archiveListQueryKey,
-            queryFn: async (): Promise<Archive[]> => {
-                const response = await this.archiveApi.getList();
-
-                const archiveList: Archive[] = [];
-
-                for (const item of response.archiveList) {
-                    const result = ArchiveSchema.safeParse(item);
-
-                    if (!result.success) {
-                        continue;
-                    }
-
-                    archiveList.push(result.data);
-                }
-
-                return archiveList;
-            },
-        });
-    }
-
-    public children(archiveId: string) {
-        return queryOptions({
-            queryKey: archiveChildrenQueryKey(archiveId),
-            queryFn: async (): Promise<Archive[]> => {
-                const response = await this.archiveApi.getChildren(archiveId);
-
-                const archiveList: Archive[] = [];
-
-                for (const item of response.archiveList) {
-                    const result = ArchiveSchema.safeParse(item);
-
-                    if (!result.success) {
-                        continue;
-                    }
-
-                    archiveList.push(result.data);
-                }
-
-                return archiveList;
-            },
-        });
-    }
 
     public referenceByConcept(conceptId: string) {
         return queryOptions({
@@ -80,14 +48,18 @@ export class ArchiveQuery {
         });
     }
 
-    public detail(archiveId: string) {
+    public detail(archiveId: string | null) {
         return queryOptions({
-            queryKey: archiveDetailQueryKey(archiveId),
-            queryFn: async (): Promise<Archive> => {
-                const response = await this.archiveApi.getById(archiveId);
+            queryKey: archiveId
+                ? archiveDetailQueryKey(archiveId)
+                : [...archiveQueryKey, "detail", "disabled"],
+            queryFn: archiveId
+                ? async (): Promise<ArchiveDetail> => {
+                      const response = await this.archiveApi.getById(archiveId);
 
-                return ArchiveSchema.parse(response);
-            },
+                      return ArchiveDetailSchema.parse(response);
+                  }
+                : skipToken,
         });
     }
 
@@ -114,5 +86,39 @@ export class ArchiveQuery {
                 };
             },
         });
+    }
+
+    public collection(query: PostApiV1ArchiveQueryBody) {
+        return queryOptions({
+            queryKey: archiveCollectionQueryKey(query),
+            queryFn: () => this.fetchCollection(query),
+        });
+    }
+
+    public infiniteCollection(query: Omit<PostApiV1ArchiveQueryBody, "page">) {
+        return infiniteQueryOptions({
+            queryKey: archiveInfiniteCollectionQueryKey(query),
+            queryFn: ({ pageParam }) =>
+                this.fetchCollection({
+                    ...query,
+                    page: pageParam,
+                }),
+            initialPageParam: 1,
+            getNextPageParam: (lastPage) =>
+                lastPage.pagination.hasNextPage
+                    ? lastPage.pagination.page + 1
+                    : undefined,
+        });
+    }
+
+    public async fetchCollection(query: PostApiV1ArchiveQueryBody) {
+        const response = await this.archiveApi.query(query);
+
+        return {
+            archiveList: response.archiveList.map((item) =>
+                ArchiveCollectionItemSchema.parse(item),
+            ),
+            pagination: response.pagination,
+        };
     }
 }
