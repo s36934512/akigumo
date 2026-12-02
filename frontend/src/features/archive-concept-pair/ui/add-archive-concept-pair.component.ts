@@ -74,17 +74,17 @@ export class AddArchiveConceptPairComponent {
     // 尚未提交的 Pair 草稿
     readonly pairList = signal<PairDraft[]>([]);
 
-    readonly archiveListQuery = injectQuery(() => this.archiveQuery.list());
+    readonly archiveDetailQuery = injectQuery(() =>
+        this.archiveQuery.detail(this.archiveId()),
+    );
 
-    readonly currentArchive = computed(() => {
-        const archiveId = this.archiveId();
+    readonly currentArchive = computed(
+        () => this.archiveDetailQuery.data()?.archive ?? null,
+    );
 
-        return (
-            this.archiveListQuery
-                .data()
-                ?.find((archive) => archive.id === archiveId) ?? null
-        );
-    });
+    readonly currentConceptList = computed(
+        () => this.archiveDetailQuery.data()?.conceptList ?? [],
+    );
 
     readonly conceptListQuery = injectQuery(() => this.conceptQuery.list());
 
@@ -108,6 +108,9 @@ export class AddArchiveConceptPairComponent {
     readonly canAddPair = computed(() => {
         if (
             this.isPending() ||
+            this.archiveDetailQuery.isPending() ||
+            this.archiveDetailQuery.isError() ||
+            !this.currentArchive() ||
             this.conceptListQuery.isPending() ||
             this.conceptListQuery.isError()
         ) {
@@ -128,15 +131,16 @@ export class AddArchiveConceptPairComponent {
         return hasStatement && hasValue;
     });
 
-    readonly canSubmit = computed(() => {
-        return (
+    readonly canSubmit = computed(
+        () =>
             !this.isPending() &&
             !!this.currentArchive() &&
+            !this.archiveDetailQuery.isPending() &&
+            !this.archiveDetailQuery.isError() &&
             !this.conceptListQuery.isPending() &&
             !this.conceptListQuery.isError() &&
-            this.pairList().length > 0
-        );
-    });
+            this.pairList().length > 0,
+    );
 
     setStatementSearchKeyword(keyword: string): void {
         this.store.setStatementSearchKeyword(keyword);

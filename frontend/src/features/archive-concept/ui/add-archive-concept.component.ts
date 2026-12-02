@@ -44,7 +44,6 @@ export class AddArchiveConceptComponent {
     private readonly conceptQuery = inject(ConceptQuery);
 
     readonly archiveId = input.required<string>();
-
     readonly saved = output<void>();
 
     readonly store = inject(ArchiveConceptStore);
@@ -56,17 +55,17 @@ export class AddArchiveConceptComponent {
     readonly newConceptName = signal("");
     readonly newConceptDescription = signal("");
 
-    readonly archiveListQuery = injectQuery(() => this.archiveQuery.list());
+    readonly archiveDetailQuery = injectQuery(() =>
+        this.archiveQuery.detail(this.archiveId()),
+    );
 
-    readonly currentArchive = computed(() => {
-        const archiveId = this.archiveId();
+    readonly currentArchive = computed(
+        () => this.archiveDetailQuery.data()?.archive ?? null,
+    );
 
-        return (
-            this.archiveListQuery
-                .data()
-                ?.find((archive) => archive.id === archiveId) ?? null
-        );
-    });
+    readonly currentConceptList = computed(
+        () => this.archiveDetailQuery.data()?.conceptList ?? [],
+    );
 
     readonly conceptListQuery = injectQuery(() => this.conceptQuery.list());
 
@@ -74,15 +73,9 @@ export class AddArchiveConceptComponent {
         () => this.conceptListQuery.data()?.nodes ?? [],
     );
 
-    readonly existingConceptIdSet = computed(() => {
-        const conceptList = this.currentArchive()?.conceptList ?? [];
-
-        return new Set(
-            conceptList.flatMap((item) =>
-                item.conceptId ? [item.conceptId] : [],
-            ),
-        );
-    });
+    readonly existingConceptIdSet = computed(
+        () => new Set(this.currentConceptList().map((item) => item.conceptId)),
+    );
 
     readonly availableConceptList = computed(() => {
         const existingConceptIdSet = this.existingConceptIdSet();
@@ -101,7 +94,12 @@ export class AddArchiveConceptComponent {
     );
 
     readonly canSubmit = computed(() => {
-        if (this.isPending()) {
+        if (
+            this.isPending() ||
+            this.archiveDetailQuery.isPending() ||
+            this.archiveDetailQuery.isError() ||
+            !this.currentArchive()
+        ) {
             return false;
         }
 
