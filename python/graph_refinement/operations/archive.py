@@ -122,8 +122,17 @@ class ArchiveUncompressOperation(BaseOperation):
         WITH $payload AS data
 
         MATCH (i:Archive:FileContainer {{id: data.fileId}})
+        OPTIONAL MATCH (p)-[old:CONTAINS]->(i)
+        WITH data, i, p, old, old.position AS position
+
         {merge_work()}
         MERGE (aw)-[:SOURCE_OF]->(i)
+
+        FOREACH (_ IN CASE WHEN old IS NOT NULL THEN [1] ELSE [] END |
+            MERGE (p)-[new:CONTAINS]->(aw)
+            ON CREATE SET new.position = position
+            DELETE old
+        )
 
         CALL (data, aw) {{
             UNWIND coalesce(data.childrenArchiveList, []) AS group
