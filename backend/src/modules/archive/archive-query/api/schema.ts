@@ -1,3 +1,5 @@
+import { ArchiveCollectionItemSchema, ArchiveSchema } from "@akigumo/contracts";
+
 import { z } from "zod";
 
 export const QueryScopeSchema = z.discriminatedUnion("type", [
@@ -53,28 +55,14 @@ export type ArchiveQuery = z.infer<typeof ArchiveQuerySchema>;
 
 export const RequestSchema = ArchiveQuerySchema;
 
+const ArchiveCollectionItemOpenAPISchema = ArchiveCollectionItemSchema.extend({
+    archive: ArchiveSchema.extend({
+        metadata: z.unknown(),
+    }),
+});
+
 export const ResponseSchema = z.object({
-    archiveList: z.array(
-        z.object({
-            id: z.uuid(),
-            name: z.string(),
-            type: z.string(),
-            publishedDate: z.date().nullable(),
-            createdAt: z.date(),
-            updatedAt: z.date(),
-            position: z.string().nullable(),
-            currentFileId: z.uuid().nullable().optional(),
-            conceptList: z
-                .array(
-                    z.object({
-                        conceptId: z.uuid(),
-                        type: z.string().nullable(),
-                    }),
-                )
-                .optional(),
-            conceptCount: z.int().optional(),
-        }),
-    ),
+    archiveList: ArchiveCollectionItemOpenAPISchema.array(),
     pagination: z.object({
         page: z.int(),
         pageSize: z.int(),

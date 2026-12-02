@@ -26,14 +26,6 @@ export async function getArchiveById(archiveId: string) {
         where: {
             id: archiveId,
         },
-        select: {
-            id: true,
-            name: true,
-            type: true,
-            publishedDate: true,
-            createdAt: true,
-            updatedAt: true,
-        },
     });
 
     if (!archive) return null;

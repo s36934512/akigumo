@@ -1,3 +1,5 @@
+import { type ArchiveCollectionItem, ArchiveSchema } from "@akigumo/contracts";
+
 import type { ArchiveQuery } from "../../api/schema.js";
 import { findArchiveStructure } from "./graph-repository.js";
 import { findArchiveByIdList } from "./repository.js";
@@ -15,26 +17,40 @@ export async function listArchive(query: ArchiveQuery) {
     );
 
     const archiveMap = new Map(
-        archiveList.map((archive) => [archive.id, archive]),
+        archiveList.map((archive) => [
+            archive.id,
+            ArchiveSchema.parse(archive),
+        ]),
     );
 
-    const result = structure.flatMap((item) => {
+    const result: ArchiveCollectionItem[] = structure.flatMap((item) => {
         const archive = archiveMap.get(item.id);
 
         if (!archive) return [];
 
         return [
             {
-                ...archive,
-                position: item.position,
+                archive,
+                placement: {
+                    parent:
+                        query.scope.type === "PARENT"
+                            ? {
+                                  type: "ARCHIVE",
+                                  archiveId: query.scope.parentId,
+                              }
+                            : {
+                                  type: "ROOT",
+                              },
+                    position: item.position,
+                },
                 ...(query.include.currentFile && {
-                    currentFileId: item.currentFileId,
+                    currentFileId: item.currentFileId ?? null,
                 }),
                 ...(query.include.conceptList && {
-                    conceptList: item.conceptList,
+                    conceptList: item.conceptList ?? [],
                 }),
                 ...(query.include.conceptCount && {
-                    conceptCount: item.conceptCount,
+                    conceptCount: item.conceptCount ?? 0,
                 }),
             },
         ];
@@ -46,19 +62,26 @@ export async function listArchive(query: ArchiveQuery) {
 
             switch (item.field) {
                 case "position":
-                    result = compareLexicographically(a.position, b.position);
+                    result = compareLexicographically(
+                        a.placement.position,
+                        b.placement.position,
+                    );
                     break;
 
                 case "name":
-                    result = a.name.localeCompare(b.name);
+                    result = a.archive.name.localeCompare(b.archive.name);
                     break;
 
                 case "createdAt":
-                    result = a.createdAt.getTime() - b.createdAt.getTime();
+                    result =
+                        a.archive.createdAt.getTime() -
+                        b.archive.createdAt.getTime();
                     break;
 
                 case "updatedAt":
-                    result = a.updatedAt.getTime() - b.updatedAt.getTime();
+                    result =
+                        a.archive.updatedAt.getTime() -
+                        b.archive.updatedAt.getTime();
                     break;
             }
 
@@ -67,7 +90,7 @@ export async function listArchive(query: ArchiveQuery) {
             }
         }
 
-        return compareLexicographically(a.id, b.id);
+        return compareLexicographically(a.archive.id, b.archive.id);
     });
 
     const total = result.length;

@@ -7,19 +7,17 @@
 import type { GetApiV1SearchType } from './getApiV1SearchType';
 
 export type GetApiV1SearchParams = {
-/**
- * @minLength 1
- */
-q: string;
-type: GetApiV1SearchType;
-/**
- * @minimum 1
- * @maximum 100
- */
-limit?: number;
-/**
- * @minimum 0
- * @nullable
- */
-offset?: number | null;
+  /** @minLength 1 */
+  q: string;
+  type: GetApiV1SearchType;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+  /**
+   * @minimum 0
+   * @nullable
+   */
+  offset?: number | null;
 };

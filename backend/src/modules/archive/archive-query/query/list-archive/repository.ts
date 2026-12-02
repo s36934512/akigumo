@@ -17,13 +17,5 @@ export async function findArchiveByIdList(idList: string[], search: string) {
                 },
             }),
         },
-        select: {
-            id: true,
-            name: true,
-            type: true,
-            publishedDate: true,
-            createdAt: true,
-            updatedAt: true,
-        },
     });
 }

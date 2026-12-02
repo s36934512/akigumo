@@ -6,8 +6,6 @@
  */
 
 export type GetApiV1ArchiveTrashParams = {
-/**
- * 父節點 ID，省略則為頂層
- */
-parentId?: string;
+  /** 父節點 ID，省略則為頂層 */
+  parentId?: string;
 };

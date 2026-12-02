@@ -1,26 +1,9 @@
-import { z } from "@hono/zod-openapi";
+import { ArchiveDetailSchema, ArchiveSchema } from "@akigumo/contracts";
 
-import { ArchiveModelSchema } from "#generated/zod/schemas/index.js";
+import { z } from "zod";
 
-export const ArchiveStructureItemSchema = ArchiveModelSchema.pick({
-    id: true,
-    name: true,
-    type: true,
-    publishedDate: true,
-    createdAt: true,
-    updatedAt: true,
-}).extend({
-    currentFileId: z
-        .uuid()
-        .nullable()
-        .openapi({ description: "檔案 ID，若無則為 null" }),
-    conceptList: z
-        .object({
-            conceptId: z.uuid(),
-            type: z.string().nullable(),
-        })
-        .array()
-        .openapi({ description: "項目的屬性 種類:標籤UUID" }),
+export const ResponseSchema = ArchiveDetailSchema.extend({
+    archive: ArchiveSchema.extend({
+        metadata: z.unknown(),
+    }),
 });
-
-export const ResponseSchema = ArchiveStructureItemSchema;

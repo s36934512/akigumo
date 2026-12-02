@@ -4,20 +4,16 @@
  * My API
  * OpenAPI spec version: 1.0.0
  */
+import type { PostApiV1ArchiveQuery200ArchiveListItemArchive } from './postApiV1ArchiveQuery200ArchiveListItemArchive';
 import type { PostApiV1ArchiveQuery200ArchiveListItemConceptListItem } from './postApiV1ArchiveQuery200ArchiveListItemConceptListItem';
+import type { PostApiV1ArchiveQuery200ArchiveListItemPlacement } from './postApiV1ArchiveQuery200ArchiveListItemPlacement';
 
 export type PostApiV1ArchiveQuery200ArchiveListItem = {
-  id: string;
-  name: string;
-  type: string;
-  /** @nullable */
-  publishedDate: string | null;
-  createdAt: string;
-  updatedAt: string;
-  /** @nullable */
-  position: string | null;
+  archive: PostApiV1ArchiveQuery200ArchiveListItemArchive;
+  placement: PostApiV1ArchiveQuery200ArchiveListItemPlacement;
   /** @nullable */
   currentFileId?: string | null;
   conceptList?: PostApiV1ArchiveQuery200ArchiveListItemConceptListItem[];
+  /** @minimum 0 */
   conceptCount?: number;
 };

@@ -50,7 +50,78 @@ import type {
 import { angularHttp } from '.././angular-http';
 
 
+type AngularHttpParamValue = string | number | boolean | Array<string | number | boolean>;
+type AngularHttpParamValueWithNullable = AngularHttpParamValue | null;
 
+function filterParams(
+  params: object,
+  requiredNullableKeys?: ReadonlySet<string>,
+  preserveRequiredNullables?: false,
+  passthroughKeys?: undefined,
+): Record<string, AngularHttpParamValue>;
+function filterParams(
+  params: object,
+  requiredNullableKeys: ReadonlySet<string> | undefined,
+  preserveRequiredNullables: true,
+  passthroughKeys?: undefined,
+): Record<string, AngularHttpParamValueWithNullable>;
+function filterParams(
+  params: object,
+  requiredNullableKeys: ReadonlySet<string> | undefined,
+  preserveRequiredNullables: boolean | undefined,
+  passthroughKeys: ReadonlySet<string>,
+): Record<string, unknown>;
+function filterParams(
+  params: object,
+  requiredNullableKeys: ReadonlySet<string> = new Set(),
+  preserveRequiredNullables = false,
+  passthroughKeys: ReadonlySet<string> = new Set(),
+): Record<string, unknown> {
+  const filteredParams: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(params as Record<string, unknown>)) {
+    if (passthroughKeys.has(key)) {
+      if (value !== undefined) {
+        filteredParams[key] = value;
+      }
+      continue;
+    }
+    if (Array.isArray(value)) {
+      const filtered = value
+        .filter(
+          (item) =>
+            item != null &&
+            (typeof item === 'string' ||
+              typeof item === 'number' ||
+              typeof item === 'boolean' ||
+              (item instanceof Date && !Number.isNaN(item.getTime()))),
+        )
+        .map((item) =>
+          item instanceof Date ? item.toISOString() : item,
+        ) as Array<string | number | boolean>;
+      if (filtered.length) {
+        filteredParams[key] = filtered;
+      }
+    } else if (value === null && requiredNullableKeys.has(key)) {
+      // With a paramsSerializer (preserveRequiredNullables) the literal null
+      // is passed through for it to consume; without one, emit an empty
+      // string so the required key still reaches the wire as `?key=`
+      // instead of being silently dropped. See #3712.
+      filteredParams[key] = preserveRequiredNullables ? null : '';
+    } else if (value instanceof Date && !Number.isNaN(value.getTime())) {
+      // useDates produces Date query params; serialize to ISO so they reach
+      // the wire instead of being dropped by the primitive check below. See #3856.
+      filteredParams[key] = value.toISOString();
+    } else if (
+      value != null &&
+      (typeof value === 'string' ||
+        typeof value === 'number' ||
+        typeof value === 'boolean')
+    ) {
+      filteredParams[key] = value;
+    }
+  }
+  return filteredParams;
+}
 
 
 
@@ -64,7 +135,7 @@ export class DefaultService {
  */
  getApiV1Stream<TData = string>(
 
- ) {
+    ) {
       return angularHttp<TData>(
       {url: `/api/v1/stream`, method: 'GET'
     },
@@ -77,7 +148,7 @@ export class DefaultService {
  */
  getApiV1ArchiveReferenceConceptId<TData = string[]>(
     conceptId: string,
- ) {
+    ) {
       return angularHttp<TData>(
       {url: `/api/v1/archive/reference/${conceptId}`, method: 'GET'
     },
@@ -89,7 +160,7 @@ export class DefaultService {
  */
  getApiV1IdArchiveId<TData = GetApiV1IdArchiveId200>(
     archiveId: string,
- ) {
+    ) {
       return angularHttp<TData>(
       {url: `/api/v1/id/${archiveId}`, method: 'GET'
     },
@@ -98,7 +169,7 @@ export class DefaultService {
     }
    postApiV1ArchiveConcept<TData = PostApiV1ArchiveConcept202>(
     postApiV1ArchiveConceptBodyItem?: PostApiV1ArchiveConceptBodyItem[],
- ) {
+    ) {
       return angularHttp<TData>(
       {url: `/api/v1/archive/concept`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
@@ -109,7 +180,7 @@ export class DefaultService {
     }
    postApiV1ArchiveConceptPair<TData = PostApiV1ArchiveConceptPair202>(
     postApiV1ArchiveConceptPairBodyItem?: PostApiV1ArchiveConceptPairBodyItem[],
- ) {
+    ) {
       return angularHttp<TData>(
       {url: `/api/v1/archive/concept-pair`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
@@ -120,7 +191,7 @@ export class DefaultService {
     }
    postApiV1ArchiveConceptRemove<TData = PostApiV1ArchiveConceptRemove202>(
     postApiV1ArchiveConceptRemoveBodyItem?: PostApiV1ArchiveConceptRemoveBodyItem[],
- ) {
+    ) {
       return angularHttp<TData>(
       {url: `/api/v1/archive/concept-remove`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
@@ -135,7 +206,7 @@ export class DefaultService {
  */
  deleteApiV1Archive<TData = DeleteApiV1Archive202>(
     deleteApiV1ArchiveBody?: DeleteApiV1ArchiveBody,
- ) {
+    ) {
       return angularHttp<TData>(
       {url: `/api/v1/archive`, method: 'DELETE',
       headers: {'Content-Type': 'application/json', },
@@ -146,7 +217,7 @@ export class DefaultService {
     }
    postApiV1ArchiveQuery<TData = PostApiV1ArchiveQuery200>(
     postApiV1ArchiveQueryBody?: PostApiV1ArchiveQueryBody,
- ) {
+    ) {
       return angularHttp<TData>(
       {url: `/api/v1/archive/query`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
@@ -157,7 +228,7 @@ export class DefaultService {
     }
    postApiV1ArchiveRestore<TData = PostApiV1ArchiveRestore202>(
     postApiV1ArchiveRestoreBody?: PostApiV1ArchiveRestoreBody,
- ) {
+    ) {
       return angularHttp<TData>(
       {url: `/api/v1/archive/restore`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
@@ -171,50 +242,10 @@ export class DefaultService {
  */
  getApiV1ArchiveTrash<TData = GetApiV1ArchiveTrash200>(
     params?: GetApiV1ArchiveTrashParams,
- ) {
+    ) {
       return angularHttp<TData>(
       {url: `/api/v1/archive/trash`, method: 'GET',
-        params: (() => {
-
-  const filteredParams: Record<string, string | number | boolean | Array<string | number | boolean>> = {};
-  for (const [key, value] of Object.entries(params ?? {})) {
-    if (Array.isArray(value)) {
-      const filtered = value
-        .filter(
-          (item) =>
-            item != null &&
-            (typeof item === 'string' ||
-              typeof item === 'number' ||
-              typeof item === 'boolean' ||
-              ((item as unknown) instanceof Date &&
-                !Number.isNaN((item as unknown as Date).getTime()))),
-        )
-        .map((item) =>
-          (item as unknown) instanceof Date
-            ? (item as unknown as Date).toISOString()
-            : item,
-        ) as Array<string | number | boolean>;
-      if (filtered.length) {
-        filteredParams[key] = filtered;
-      }
-    } else if (
-      (value as unknown) instanceof Date &&
-      !Number.isNaN((value as unknown as Date).getTime())
-    ) {
-      // useDates produces Date query params; serialize to ISO so they reach
-      // the wire instead of being dropped by the primitive check below. See #3856.
-      filteredParams[key] = (value as unknown as Date).toISOString();
-    } else if (
-      value != null &&
-      (typeof value === 'string' ||
-        typeof value === 'number' ||
-        typeof value === 'boolean')
-    ) {
-      filteredParams[key] = value;
-    }
-  }
-  return filteredParams;
-})()
+        params: filterParams(params ?? {}, new Set<string>([]))
     },
       this.http,
       );
@@ -225,7 +256,7 @@ export class DefaultService {
  */
  postApiV1ArchiveIntent<TData = PostApiV1ArchiveIntent200>(
     postApiV1ArchiveIntentBody?: PostApiV1ArchiveIntentBody,
- ) {
+    ) {
       return angularHttp<TData>(
       {url: `/api/v1/archive/intent`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
@@ -240,7 +271,7 @@ export class DefaultService {
  */
  deleteApiV1Ontology<TData = DeleteApiV1Ontology202>(
     deleteApiV1OntologyBody?: DeleteApiV1OntologyBody,
- ) {
+    ) {
       return angularHttp<TData>(
       {url: `/api/v1/ontology`, method: 'DELETE',
       headers: {'Content-Type': 'application/json', },
@@ -254,7 +285,7 @@ export class DefaultService {
  */
  postApiV1OntologyEditor<TData = PostApiV1OntologyEditor202>(
     postApiV1OntologyEditorBody?: PostApiV1OntologyEditorBody,
- ) {
+    ) {
       return angularHttp<TData>(
       {url: `/api/v1/ontology/editor`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
@@ -265,7 +296,7 @@ export class DefaultService {
     }
    postApiV1OntologyPair<TData = PostApiV1OntologyPair202>(
     postApiV1OntologyPairBodyItem?: PostApiV1OntologyPairBodyItem[],
- ) {
+    ) {
       return angularHttp<TData>(
       {url: `/api/v1/ontology/pair`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
@@ -280,7 +311,7 @@ export class DefaultService {
  */
  postApiV1OntologyRegistry<TData = PostApiV1OntologyRegistry202>(
     postApiV1OntologyRegistryBody?: PostApiV1OntologyRegistryBody,
- ) {
+    ) {
       return angularHttp<TData>(
       {url: `/api/v1/ontology/registry`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
@@ -295,7 +326,7 @@ export class DefaultService {
  */
  postApiV1OntologyRelationship<TData = PostApiV1OntologyRelationship200>(
     postApiV1OntologyRelationshipBody?: PostApiV1OntologyRelationshipBody,
- ) {
+    ) {
       return angularHttp<TData>(
       {url: `/api/v1/ontology/relationship`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
@@ -309,7 +340,7 @@ export class DefaultService {
  */
  postApiV1OntologyResolver<TData = PostApiV1OntologyResolver200>(
     postApiV1OntologyResolverBody?: PostApiV1OntologyResolverBody,
- ) {
+    ) {
       return angularHttp<TData>(
       {url: `/api/v1/ontology/resolver`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
@@ -320,50 +351,10 @@ export class DefaultService {
     }
    getApiV1Search<TData = GetApiV1Search200>(
     params: GetApiV1SearchParams,
- ) {
+    ) {
       return angularHttp<TData>(
       {url: `/api/v1/search`, method: 'GET',
-        params: (() => {
-
-  const filteredParams: Record<string, string | number | boolean | Array<string | number | boolean>> = {};
-  for (const [key, value] of Object.entries(params ?? {})) {
-    if (Array.isArray(value)) {
-      const filtered = value
-        .filter(
-          (item) =>
-            item != null &&
-            (typeof item === 'string' ||
-              typeof item === 'number' ||
-              typeof item === 'boolean' ||
-              ((item as unknown) instanceof Date &&
-                !Number.isNaN((item as unknown as Date).getTime()))),
-        )
-        .map((item) =>
-          (item as unknown) instanceof Date
-            ? (item as unknown as Date).toISOString()
-            : item,
-        ) as Array<string | number | boolean>;
-      if (filtered.length) {
-        filteredParams[key] = filtered;
-      }
-    } else if (
-      (value as unknown) instanceof Date &&
-      !Number.isNaN((value as unknown as Date).getTime())
-    ) {
-      // useDates produces Date query params; serialize to ISO so they reach
-      // the wire instead of being dropped by the primitive check below. See #3856.
-      filteredParams[key] = (value as unknown as Date).toISOString();
-    } else if (
-      value != null &&
-      (typeof value === 'string' ||
-        typeof value === 'number' ||
-        typeof value === 'boolean')
-    ) {
-      filteredParams[key] = value;
-    }
-  }
-  return filteredParams;
-})()
+        params: filterParams(params ?? {}, new Set<string>([]))
     },
       this.http,
       );
@@ -374,7 +365,7 @@ export class DefaultService {
  */
  getApiV1RawFileId<TData = Blob>(
     fileId: string,
- ) {
+    ) {
       return angularHttp<TData>(
       {url: `/api/v1/raw/${fileId}`, method: 'GET',
         responseType: 'blob'

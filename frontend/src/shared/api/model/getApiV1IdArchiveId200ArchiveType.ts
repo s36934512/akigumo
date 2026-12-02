@@ -5,10 +5,10 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export type GetApiV1IdArchiveId200Type = typeof GetApiV1IdArchiveId200Type[keyof typeof GetApiV1IdArchiveId200Type];
+export type GetApiV1IdArchiveId200ArchiveType = typeof GetApiV1IdArchiveId200ArchiveType[keyof typeof GetApiV1IdArchiveId200ArchiveType];
 
 
-export const GetApiV1IdArchiveId200Type = {
+export const GetApiV1IdArchiveId200ArchiveType = {
   WORK: 'WORK',
   SERIES: 'SERIES',
   COLLECTION: 'COLLECTION',
