@@ -18,6 +18,7 @@ import type {
   DeleteApiV1ArchiveBody,
   DeleteApiV1Ontology202,
   DeleteApiV1OntologyBody,
+  GetApiV1ArchiveReferenceConceptId200Item,
   GetApiV1ArchiveTrash200,
   GetApiV1ArchiveTrashParams,
   GetApiV1IdArchiveId200,
@@ -146,7 +147,7 @@ export class DefaultService {
  * Returns the IDs of non-deleted archives that reference the specified concept.
  * @summary List archives referencing a concept
  */
- getApiV1ArchiveReferenceConceptId<TData = string[]>(
+ getApiV1ArchiveReferenceConceptId<TData = GetApiV1ArchiveReferenceConceptId200Item[]>(
     conceptId: string,
     ) {
       return angularHttp<TData>(
@@ -376,7 +377,7 @@ export class DefaultService {
   };
 
 export type GetApiV1StreamClientResult = NonNullable<string>
-export type GetApiV1ArchiveReferenceConceptIdClientResult = NonNullable<string[]>
+export type GetApiV1ArchiveReferenceConceptIdClientResult = NonNullable<GetApiV1ArchiveReferenceConceptId200Item[]>
 export type GetApiV1IdArchiveIdClientResult = NonNullable<GetApiV1IdArchiveId200>
 export type PostApiV1ArchiveConceptClientResult = NonNullable<PostApiV1ArchiveConcept202>
 export type PostApiV1ArchiveConceptPairClientResult = NonNullable<PostApiV1ArchiveConceptPair202>

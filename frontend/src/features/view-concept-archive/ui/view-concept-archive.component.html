@@ -7,9 +7,9 @@
         }
     </header>
 
-    @if (archiveListQuery.isPending() || referenceQuery.isPending()) {
+    @if (referenceQuery.isPending()) {
         <p class="text-sm text-zinc-500">載入 Archive 中...</p>
-    } @else if (archiveListQuery.isError() || referenceQuery.isError()) {
+    } @else if (referenceQuery.isError()) {
         <p class="text-sm text-red-600">無法載入 Archive。</p>
     } @else if (availableList().length === 0) {
         <p class="text-sm text-zinc-500">沒有 Archive 引用此 Concept。</p>
@@ -20,15 +20,13 @@
                     class="cursor-pointer rounded-md border p-3 transition-colors hover:bg-zinc-50"
                     [routerLink]="['/archive', archive.id]"
                 >
-                    <div class="rounded-md border p-3">
-                        <span class="block font-medium">
-                            {{ archive.name }}
-                        </span>
+                    <span class="block font-medium">
+                        {{ archive.name }}
+                    </span>
 
-                        <span class="mt-1 block text-sm text-zinc-500">
-                            {{ archive.type }}
-                        </span>
-                    </div>
+                    <span class="mt-1 block text-sm text-zinc-500">
+                        {{ archive.type }}
+                    </span>
                 </li>
             }
         </ul>

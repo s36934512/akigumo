@@ -1,3 +1,5 @@
+import { ArchiveTypeSchema } from "@akigumo/contracts";
+
 import { createRoute, z } from "@hono/zod-openapi";
 
 export const route = createRoute({
@@ -16,7 +18,19 @@ export const route = createRoute({
             description: "List of archive IDs",
             content: {
                 "application/json": {
-                    schema: z.uuid().array(),
+                    schema: z
+                        .object({
+                            id: z
+                                .uuid()
+                                .openapi({ description: "Archive UUID" }),
+                            name: z
+                                .string()
+                                .openapi({ description: "Archive name" }),
+                            type: ArchiveTypeSchema.openapi({
+                                description: "Archive type",
+                            }),
+                        })
+                        .array(),
                 },
             },
         },

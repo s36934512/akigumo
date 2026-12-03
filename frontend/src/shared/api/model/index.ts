@@ -9,6 +9,8 @@ export * from './deleteApiV1Archive202';
 export * from './deleteApiV1ArchiveBody';
 export * from './deleteApiV1Ontology202';
 export * from './deleteApiV1OntologyBody';
+export * from './getApiV1ArchiveReferenceConceptId200Item';
+export * from './getApiV1ArchiveReferenceConceptId200ItemType';
 export * from './getApiV1ArchiveTrash200';
 export * from './getApiV1ArchiveTrashParams';
 export * from './getApiV1IdArchiveId200';

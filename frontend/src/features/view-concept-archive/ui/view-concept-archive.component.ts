@@ -15,17 +15,13 @@ export class ViewConceptArchiveComponent {
 
     readonly conceptId = input.required<string>();
 
-    readonly archiveListQuery = injectQuery(() => this.archiveQuery.list());
-
     readonly referenceQuery = injectQuery(() =>
         this.archiveQuery.referenceByConcept(this.conceptId()),
     );
 
     readonly availableList = computed(() => {
         const reference = this.referenceQuery.data() ?? [];
-        const archiveList = this.archiveListQuery.data() ?? [];
-        const referenceSet = new Set(reference);
 
-        return archiveList.filter((archive) => referenceSet.has(archive.id));
+        return reference;
     });
 }
