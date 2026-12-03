@@ -43,14 +43,6 @@ export async function getTrashRootList() {
                 in: rootArchiveIdList,
             },
         },
-        select: {
-            id: true,
-            name: true,
-            type: true,
-            publishedDate: true,
-            createdAt: true,
-            updatedAt: true,
-        },
     });
 
     const archiveMap = new Map(
@@ -163,14 +155,6 @@ async function getChildrenFromGraph(parentId: string, archiveIdList: string[]) {
             id: {
                 in: structure.map(({ id }) => id),
             },
-        },
-        select: {
-            id: true,
-            name: true,
-            type: true,
-            publishedDate: true,
-            createdAt: true,
-            updatedAt: true,
         },
     });
 

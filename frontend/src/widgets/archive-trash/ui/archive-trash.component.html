@@ -18,12 +18,16 @@
             [style.--archive-grid-column-count]="columnCount()"
         >
             @for (deletion of deletionList(); track deletion.id) {
-                @if (deletion.archive; as archive) {
+                @if (deletion.archive; as item) {
                     <entity-archive-card
-                        [archive]="archive"
+                        [item]="{
+                            archive: item.archive,
+                            currentFileId: item.currentFileId ?? null,
+                        }"
                         [selected]="isSelected(deletion.id)"
-                        (cardClick)="onArchiveClick(deletion.id, archive.id)"
-                        (cardDoubleClick)="onArchiveDoubleClick(archive.id)"
+                        (archiveClick)="onArchiveClick(deletion.id, item.archive.id)"
+                        (archiveDoubleClick)="onArchiveDoubleClick(item.archive.id)"
+                        (archiveMiddleClick)="onArchiveMiddleClick(item.archive.id)"
                     />
                 }
             }

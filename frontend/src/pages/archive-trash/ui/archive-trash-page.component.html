@@ -14,14 +14,15 @@
                 </div>
 
                 <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-                    <widget-archive-detail-panel
-                        class="block min-h-0 min-w-0 flex-1"
-                        [archive]="archive"
-                        [mode]="'trash'"
-                        [deletion]="openedDeletion()"
-                        (closed)="onArchiveClose()"
-                        (restored)="onArchiveRestore()"
-                    />
+                    @if (openedArchiveId(); as archiveId) {
+                        <widget-archive-detail-panel
+                            [archiveId]="archiveId"
+                            [mode]="'trash'"
+                            [deletion]="openedDeletion()"
+                            (closed)="onArchiveClose()"
+                            (restored)="onArchiveRestore()"
+                        />
+                    }
                 </div>
             </div>
         } @else {
@@ -40,14 +41,15 @@
                     </div>
 
                     <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-                        <widget-archive-detail-panel
-                            class="block min-h-0 min-w-0 flex-1"
-                            [archive]="archive"
-                            mode="trash"
-                            [deletion]="openedDeletion()"
-                            (closed)="onArchiveClose()"
-                            (restored)="onArchiveRestore()"
-                        />
+                        @if (openedArchiveId(); as archiveId) {
+                            <widget-archive-detail-panel
+                                [archiveId]="archiveId"
+                                mode="trash"
+                                [deletion]="openedDeletion()"
+                                (closed)="onArchiveClose()"
+                                (restored)="onArchiveRestore()"
+                            />
+                        }
                     </div>
                 </div>
             </p-drawer>

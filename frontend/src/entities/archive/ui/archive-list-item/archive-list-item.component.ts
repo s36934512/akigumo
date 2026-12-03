@@ -1,7 +1,4 @@
-import {
-    type ArchiveCollectionItem,
-    ArchiveTypeSchema,
-} from "@akigumo/contracts";
+import { type ArchiveDisplayItem, ArchiveTypeSchema } from "@akigumo/contracts";
 
 import { DatePipe } from "@angular/common";
 import {
@@ -35,7 +32,7 @@ export class ArchiveListItemComponent {
     private readonly archiveQuery = inject(ArchiveQuery);
     readonly preview = inject(ArchivePreviewService);
 
-    readonly item = input.required<ArchiveCollectionItem>();
+    readonly item = input.required<ArchiveDisplayItem>();
     readonly selected = input(false);
 
     readonly archiveClick = output<string>();
@@ -63,7 +60,7 @@ export class ArchiveListItemComponent {
     readonly currentFileId = computed(() => this.item().currentFileId ?? null);
     readonly iconPath = computed(() => getArchiveIconPath(this.archive().type));
 
-    readonly previewItemList = computed(() => {
+    readonly previewItemList = computed<ArchiveDisplayItem[]>(() => {
         if (this.archive().type === ArchiveTypeSchema.enum.FILE_CONTAINER) {
             return [this.item()];
         }
@@ -75,7 +72,11 @@ export class ArchiveListItemComponent {
                     (item) =>
                         item.archive.type ===
                         ArchiveTypeSchema.enum.FILE_CONTAINER,
-                ) ?? []
+                )
+                .map((item) => ({
+                    archive: item.archive,
+                    currentFileId: item.currentFileId ?? null,
+                })) ?? []
         );
     });
 

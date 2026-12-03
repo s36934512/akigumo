@@ -41,7 +41,7 @@ export class ArchiveTrashPageComponent {
 
         return (
             this.deletionList().find(
-                (deletion) => deletion.archive?.id === archiveId,
+                (deletion) => deletion.archive?.archive.id === archiveId,
             )?.archive ?? null
         );
     });
@@ -55,7 +55,7 @@ export class ArchiveTrashPageComponent {
 
         return (
             this.deletionList().find(
-                (deletion) => deletion.archive?.id === archiveId,
+                (deletion) => deletion.archive?.archive.id === archiveId,
             ) ?? null
         );
     });

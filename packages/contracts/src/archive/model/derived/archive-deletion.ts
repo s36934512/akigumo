@@ -1,12 +1,12 @@
 import { z } from "zod";
 
-import { ArchiveSchema } from "../archive.js";
+import { ArchiveCollectionItemSchema } from "./archive-collection-item.js";
 
 export const ArchiveDeletionSummarySchema = z.object({
     id: z.uuid(),
     rootArchiveId: z.uuid(),
     deletedAt: z.coerce.date(),
-    archive: ArchiveSchema.optional(),
+    archive: ArchiveCollectionItemSchema.optional(),
     archiveCount: z.number().min(0),
 });
 

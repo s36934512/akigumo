@@ -91,7 +91,10 @@
                 >
                     @for (item of archiveList(); track item.archive.id) {
                         <entity-archive-card
-                            [item]="item"
+                            [item]="{
+                                archive: item.archive,
+                                currentFileId: item.currentFileId ?? null,
+                            }"
                             [selected]="isSelected(item.archive.id)"
                             (archiveClick)="onArchiveClick($event)"
                             (archiveDoubleClick)="onArchiveDoubleClick($event)"
@@ -105,7 +108,10 @@
                 <div class="archive-collection__list">
                     @for (item of archiveList(); track item.archive.id) {
                         <entity-archive-list-item
-                            [item]="item"
+                            [item]="{
+                                archive: item.archive,
+                                currentFileId: item.currentFileId ?? null,
+                            }"
                             [selected]="isSelected(item.archive.id)"
                             (archiveClick)="onArchiveClick($event)"
                             (archiveDoubleClick)="onArchiveDoubleClick($event)"

@@ -1,3 +1,4 @@
+import type { ArchiveDeletionSummary } from "@akigumo/contracts";
 import {
     Component,
     computed,
@@ -7,8 +8,7 @@ import {
     signal,
 } from "@angular/core";
 
-import type { ArchiveDeletionSummary } from "#app/entities/archive";
-import { ArchiveCardComponent } from "#app/entities/archive/ui/archive-card.component";
+import { ArchiveCardComponent } from "#app/entities/archive";
 import { SelectionStore } from "#app/shared/model/selection-store";
 import { OverlayCoordinatorService } from "#app/shared/ui/overlay-panel";
 
@@ -36,6 +36,7 @@ export class ArchiveTrashComponent {
 
     readonly archiveOpen = output<string>();
     readonly archiveDoubleClick = output<string>();
+    readonly archiveMiddleClick = output<string>();
 
     readonly selectedIdSet = this.selectionStore.selectedIdSet;
 
@@ -52,6 +53,14 @@ export class ArchiveTrashComponent {
 
     protected onArchiveDoubleClick(archiveId: string): void {
         this.archiveDoubleClick.emit(archiveId);
+    }
+
+    protected onArchiveMiddleClick(archiveId: string): void {
+        if (this.selectionMode()) {
+            return;
+        }
+
+        this.archiveMiddleClick.emit(archiveId);
     }
 
     protected isSelected(archiveId: string): boolean {

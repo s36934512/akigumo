@@ -4,10 +4,7 @@ import {
     QueryClient,
 } from "@tanstack/angular-query-experimental";
 
-import {
-    archiveListQueryKey,
-    archiveTrashQueryKey,
-} from "#app/entities/archive";
+import { archiveQueryKey } from "#app/entities/archive/model/archive.query";
 import type { PostApiV1ArchiveRestoreBody } from "#app/shared/api/model";
 
 import { ArchiveRestoreApi } from "./archive-restore.api";
@@ -22,11 +19,7 @@ export class ArchiveRestoreMutation {
             this.archiveRestoreApi.restore(input),
         onSuccess: () => {
             this.queryClient.invalidateQueries({
-                queryKey: archiveTrashQueryKey(),
-            });
-
-            this.queryClient.invalidateQueries({
-                queryKey: archiveListQueryKey,
+                queryKey: archiveQueryKey,
             });
         },
     }));
