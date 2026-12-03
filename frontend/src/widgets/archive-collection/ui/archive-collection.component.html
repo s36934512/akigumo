@@ -3,71 +3,25 @@
     featuresUploadDrop
     (draggingChange)="isDraggingFiles.set($event)"
 >
-    <div class="mb-4 flex items-center justify-end gap-2">
-        <input
-            type="search"
-            class="archive-collection__search"
-            placeholder="搜尋 Archive..."
-            [value]="searchQuery()"
-            (input)="setSearchQuery($any($event.target).value)"
-        />
-
-        <select [value]="sort()[0].field" (change)="setSortField($any($event.target).value)">
-            <option value="name">名稱</option>
-            <option value="createdAt">建立時間</option>
-            <option value="updatedAt">更新時間</option>
-            <option value="position">位置</option>
-        </select>
-
-        <button
-            type="button"
-            class="archive-collection__sort-button"
-            (click)="toggleSortDirection()"
-        >
-            {{ sort()[0].direction === "asc" ? "升冪" : "降冪" }}
-        </button>
-
-        <select
-            [value]="columnCount()"
-            (change)="columnCount.set(+$any($event.target).value)"
-            aria-label="Grid 欄數"
-        >
-            @for (count of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]; track count) {
-                <option [value]="count">{{ count }} 欄</option>
-            }
-        </select>
-
-        <button
-            type="button"
-            class="archive-collection__view-button"
-            [class.archive-collection__view-button--active]="viewMode() === 'grid'"
-            [attr.aria-pressed]="viewMode() === 'grid'"
-            (click)="setViewMode('grid')"
-        >
-            <i class="icon-grid"></i>
-            Grid
-        </button>
-
-        <button
-            type="button"
-            class="archive-collection__view-button"
-            [class.archive-collection__view-button--active]="viewMode() === 'list'"
-            [attr.aria-pressed]="viewMode() === 'list'"
-            (click)="setViewMode('list')"
-        >
-            <i class="icon-list"></i>
-            List
-        </button>
-
-        <select
-            [value]="loadMode()"
-            (change)="setLoadMode($any($event.target).value)"
-            aria-label="載入模式"
-        >
-            <option value="pagination">分頁</option>
-            <option value="infinite">無限載入</option>
-        </select>
-    </div>
+    <widget-archive-collection-toolbar
+        [searchQuery]="searchQuery()"
+        [archiveType]="archiveType()"
+        [sortField]="sortField()"
+        [sortDirection]="sortDirection()"
+        [viewMode]="viewMode()"
+        [columnCount]="columnCount()"
+        [canDecreaseColumnCount]="canDecreaseColumnCount()"
+        [canIncreaseColumnCount]="canIncreaseColumnCount()"
+        [loadMode]="loadMode()"
+        (searchQueryChange)="setSearchQuery($event)"
+        (archiveTypeChange)="setArchiveType($event)"
+        (sortFieldChange)="setSortField($event)"
+        (sortDirectionChange)="setSortDirection($event)"
+        (viewModeChange)="setViewMode($event)"
+        (decreaseColumnCount)="decreaseColumnCount()"
+        (increaseColumnCount)="increaseColumnCount()"
+        (loadModeChange)="setLoadMode($event)"
+    />
 
     @if (isInitialLoading()) {
         <div class="grid min-h-40 place-items-center text-zinc-400">

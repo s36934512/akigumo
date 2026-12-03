@@ -23,14 +23,17 @@ import { UploadDropDirective } from "#app/features/upload-file/ui/upload-drop.di
 import type { PostApiV1ArchiveQueryBodyScope } from "#app/shared/api/model";
 import { OverlayCoordinatorService } from "#app/shared/ui/overlay-panel";
 
-type ArchiveViewMode = "grid" | "list";
-type ArchiveSortField = "name" | "createdAt" | "updatedAt" | "position";
-type SortDirection = "asc" | "desc";
-type ArchiveLoadMode = "pagination" | "infinite";
+import type {
+    ArchiveLoadMode,
+    ArchiveSortDirection,
+    ArchiveSortField,
+    ArchiveViewMode,
+} from "../model/archive-collection-toolbar";
+import { ArchiveCollectionToolbarComponent } from "./archive-collection-toolbar/archive-collection-toolbar.component";
 
 interface ArchiveSort {
     field: ArchiveSortField;
-    direction: SortDirection;
+    direction: ArchiveSortDirection;
 }
 
 const DEFAULT_COLUMN_COUNT = 6;
@@ -42,6 +45,7 @@ const DEFAULT_COLUMN_COUNT = 6;
         ArchiveCardComponent,
         ArchiveListItemComponent,
         UploadDropDirective,
+        ArchiveCollectionToolbarComponent,
     ],
     templateUrl: "./archive-collection.component.html",
     styleUrl: "./archive-collection.component.scss",
@@ -134,6 +138,14 @@ export class ArchiveCollectionComponent {
         return this.collectionQuery.error();
     });
 
+    protected readonly sortField = computed(
+        () => this.sort()[0]?.field ?? "position",
+    );
+
+    protected readonly sortDirection = computed(
+        () => this.sort()[0]?.direction ?? "asc",
+    );
+
     protected readonly collectionQuery = injectQuery(() =>
         this.archiveQuery.collection({
             scope: this.scope(),
@@ -220,7 +232,17 @@ export class ArchiveCollectionComponent {
         this.page.set(1);
     }
 
-    protected toggleSortDirection(): void {
+    protected setSearchQuery(value: string): void {
+        this.searchQuery.set(value);
+        this.page.set(1);
+    }
+
+    protected setArchiveType(archiveType: ArchiveType[]): void {
+        this.archiveType.set(archiveType);
+        this.page.set(1);
+    }
+
+    protected setSortDirection(direction: ArchiveSortDirection): void {
         this.sort.update((sortList) => {
             const primarySort = sortList[0];
 
@@ -228,27 +250,26 @@ export class ArchiveCollectionComponent {
                 return sortList;
             }
 
-            return [
-                {
-                    ...primarySort,
-                    direction: primarySort.direction === "asc" ? "desc" : "asc",
-                },
-                ...sortList.slice(1),
-            ];
+            return [{ ...primarySort, direction }, ...sortList.slice(1)];
         });
+
         this.page.set(1);
     }
 
-    protected setSearchQuery(value: string): void {
-        this.searchQuery.set(value);
-        this.page.set(1);
+    protected readonly canDecreaseColumnCount = computed(
+        () => this.columnCount() > 1,
+    );
+
+    protected readonly canIncreaseColumnCount = computed(
+        () => this.columnCount() < 12,
+    );
+
+    protected decreaseColumnCount(): void {
+        this.columnCount.update((count) => Math.max(1, count - 1));
     }
 
-    protected setArchiveType(
-        archiveType: ("WORK" | "SERIES" | "COLLECTION" | "FILE_CONTAINER")[],
-    ): void {
-        this.archiveType.set(archiveType);
-        this.page.set(1);
+    protected increaseColumnCount(): void {
+        this.columnCount.update((count) => Math.min(12, count + 1));
     }
 
     protected loadNextPage(): void {
