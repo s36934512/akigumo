@@ -7,6 +7,7 @@ export const GRAPH_OPERATION = {
     CONCEPT_CREATE: "1.0.0",
     CONCEPT_DELETE: "1.0.0",
     CONCEPT_PAIR: "1.0.0",
+    CONTAINS_POSITION: "1.0.0",
     FILE_CREATE_DERIVED: "1.0.0",
     FILE_REGISTRY: "1.0.0",
 } as const;

@@ -32,8 +32,12 @@ import type {
   PostApiV1ArchiveConceptRemoveBodyItem,
   PostApiV1ArchiveIntent200,
   PostApiV1ArchiveIntentBody,
+  PostApiV1ArchiveOrderList200,
+  PostApiV1ArchiveOrderListBody,
   PostApiV1ArchiveQuery200,
   PostApiV1ArchiveQueryBody,
+  PostApiV1ArchiveReorder202,
+  PostApiV1ArchiveReorderBody,
   PostApiV1ArchiveRestore202,
   PostApiV1ArchiveRestoreBody,
   PostApiV1OntologyEditor202,
@@ -216,6 +220,21 @@ export class DefaultService {
       this.http,
       );
     }
+  /**
+ * 取得指定 Parent 底下所有未刪除 Archive，依照 position 排序後回傳 ID。
+ * @summary 取得 Archive 排序清單
+ */
+ postApiV1ArchiveOrderList<TData = PostApiV1ArchiveOrderList200>(
+    postApiV1ArchiveOrderListBody?: PostApiV1ArchiveOrderListBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/order-list`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ArchiveOrderListBody
+    },
+      this.http,
+      );
+    }
    postApiV1ArchiveQuery<TData = PostApiV1ArchiveQuery200>(
     postApiV1ArchiveQueryBody?: PostApiV1ArchiveQueryBody,
     ) {
@@ -223,6 +242,21 @@ export class DefaultService {
       {url: `/api/v1/archive/query`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: postApiV1ArchiveQueryBody
+    },
+      this.http,
+      );
+    }
+  /**
+ * 提交指定 Parent 底下的完整 Archive 排序。
+ * @summary 調整 Archive 排序
+ */
+ postApiV1ArchiveReorder<TData = PostApiV1ArchiveReorder202>(
+    postApiV1ArchiveReorderBody?: PostApiV1ArchiveReorderBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/reorder`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ArchiveReorderBody
     },
       this.http,
       );
@@ -383,7 +417,9 @@ export type PostApiV1ArchiveConceptClientResult = NonNullable<PostApiV1ArchiveCo
 export type PostApiV1ArchiveConceptPairClientResult = NonNullable<PostApiV1ArchiveConceptPair202>
 export type PostApiV1ArchiveConceptRemoveClientResult = NonNullable<PostApiV1ArchiveConceptRemove202>
 export type DeleteApiV1ArchiveClientResult = NonNullable<DeleteApiV1Archive202>
+export type PostApiV1ArchiveOrderListClientResult = NonNullable<PostApiV1ArchiveOrderList200>
 export type PostApiV1ArchiveQueryClientResult = NonNullable<PostApiV1ArchiveQuery200>
+export type PostApiV1ArchiveReorderClientResult = NonNullable<PostApiV1ArchiveReorder202>
 export type PostApiV1ArchiveRestoreClientResult = NonNullable<PostApiV1ArchiveRestore202>
 export type GetApiV1ArchiveTrashClientResult = NonNullable<GetApiV1ArchiveTrash200>
 export type PostApiV1ArchiveIntentClientResult = NonNullable<PostApiV1ArchiveIntent200>

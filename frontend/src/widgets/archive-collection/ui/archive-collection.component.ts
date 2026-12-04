@@ -1,6 +1,12 @@
 import type { ArchiveType } from "@akigumo/contracts";
 
 import {
+    CdkDrag,
+    CdkDragPlaceholder,
+    CdkDropList,
+    moveItemInArray,
+} from "@angular/cdk/drag-drop";
+import {
     Component,
     computed,
     inject,
@@ -18,11 +24,14 @@ import {
     ArchiveListItemComponent,
     ArchiveQuery,
 } from "#app/entities/archive";
+import {
+    ArchiveReorderMutation,
+    archiveReorderProviders,
+} from "#app/features/archive-reorder";
 import { uploadProviders } from "#app/features/upload-file";
 import { UploadDropDirective } from "#app/features/upload-file/ui/upload-drop.directive";
 import type { PostApiV1ArchiveQueryBodyScope } from "#app/shared/api/model";
 import { OverlayCoordinatorService } from "#app/shared/ui/overlay-panel";
-
 import type {
     ArchiveLoadMode,
     ArchiveSortDirection,
@@ -46,13 +55,21 @@ const DEFAULT_COLUMN_COUNT = 6;
         ArchiveListItemComponent,
         UploadDropDirective,
         ArchiveCollectionToolbarComponent,
+        CdkDrag,
+        CdkDragPlaceholder,
+        CdkDropList,
     ],
     templateUrl: "./archive-collection.component.html",
     styleUrl: "./archive-collection.component.scss",
-    providers: [uploadProviders, OverlayCoordinatorService],
+    providers: [
+        uploadProviders,
+        archiveReorderProviders,
+        OverlayCoordinatorService,
+    ],
 })
 export class ArchiveCollectionComponent {
     private readonly archiveQuery = inject(ArchiveQuery);
+    private readonly archiveReorderMutation = inject(ArchiveReorderMutation);
 
     readonly scope = input.required<PostApiV1ArchiveQueryBodyScope>();
 
@@ -71,10 +88,13 @@ export class ArchiveCollectionComponent {
     protected readonly sort = signal<ArchiveSort[]>([
         { field: "position", direction: "asc" },
     ]);
-
+    protected readonly isReordering = signal(false);
+    protected readonly originalOrder = signal<string[]>([]);
+    protected readonly reorderedIds = signal<string[]>([]);
     protected readonly page = signal(1);
     protected readonly pageSize = signal(30);
     protected readonly isDraggingFiles = signal(false);
+    protected readonly isDraggingArchive = signal(false);
 
     readonly archiveList = computed(() => {
         if (this.loadMode() === "infinite") {
@@ -88,11 +108,49 @@ export class ArchiveCollectionComponent {
         return this.collectionQuery.data()?.archiveList ?? [];
     });
 
+    protected readonly displayedArchives = computed(() => {
+        if (!this.isReordering()) {
+            return this.archiveList();
+        }
+
+        const items = this.archiveList();
+        const itemMap = new Map(items.map((item) => [item.archive.id, item]));
+
+        return this.reorderedIds()
+            .map((id) => itemMap.get(id))
+            .filter((item) => item !== undefined);
+    });
+
     readonly isEmpty = computed(() => this.archiveList().length === 0);
 
     readonly totalPage = computed(
         () => this.collectionQuery.data()?.pagination.totalPage ?? 1,
     );
+
+    protected readonly reorderArchiveList = computed(() => {
+        const archiveList =
+            this.infiniteCollectionQuery
+                .data()
+                ?.pages.flatMap((page) => page.archiveList) ?? [];
+
+        const archiveMap = new Map(
+            archiveList.map((item) => [item.archive.id, item]),
+        );
+
+        return this.reorderedIds()
+            .map((id) => archiveMap.get(id))
+            .filter((item) => item !== undefined);
+    });
+
+    protected readonly hasOrderChanged = computed(() => {
+        const original = this.originalOrder();
+        const reordered = this.reorderedIds();
+
+        return (
+            original.length !== reordered.length ||
+            original.some((id, index) => id !== reordered[index])
+        );
+    });
 
     readonly hasNextPage = computed(() => {
         if (this.loadMode() === "infinite") {
@@ -130,6 +188,15 @@ export class ArchiveCollectionComponent {
         return this.collectionQuery.isError();
     });
 
+    protected readonly canEnterReorderMode = computed(
+        () =>
+            !this.selectionMode() &&
+            this.searchQuery().trim() === "" &&
+            this.archiveType().length === 0 &&
+            this.sortField() === "position" &&
+            this.sortDirection() === "asc",
+    );
+
     readonly error = computed(() => {
         if (this.loadMode() === "infinite") {
             return this.infiniteCollectionQuery.error();
@@ -145,6 +212,13 @@ export class ArchiveCollectionComponent {
     protected readonly sortDirection = computed(
         () => this.sort()[0]?.direction ?? "asc",
     );
+
+    private readonly orderListQuery = injectQuery(() => ({
+        ...this.archiveQuery.orderList({
+            scope: this.scope(),
+        }),
+        enabled: false,
+    }));
 
     protected readonly collectionQuery = injectQuery(() =>
         this.archiveQuery.collection({
@@ -191,6 +265,29 @@ export class ArchiveCollectionComponent {
         }
 
         this.archiveMiddleClick.emit(archiveId);
+    }
+
+    protected onReorderDrop(previousIndex: number, currentIndex: number): void {
+        if (previousIndex === currentIndex) {
+            return;
+        }
+
+        this.reorderedIds.update((ids) => {
+            const reordered = [...ids];
+
+            moveItemInArray(reordered, previousIndex, currentIndex);
+
+            return reordered;
+        });
+    }
+
+    protected onArchiveDragStarted(): void {
+        console.log("Drag started");
+        this.isDraggingArchive.set(true);
+    }
+
+    protected onArchiveDragEnded(): void {
+        this.isDraggingArchive.set(false);
     }
 
     protected isSelected(archiveId: string): boolean {
@@ -308,5 +405,65 @@ export class ArchiveCollectionComponent {
 
     protected previousPage(): void {
         this.page.update((page) => Math.max(1, page - 1));
+    }
+
+    protected async enterReorderMode(): Promise<void> {
+        try {
+            const orderResult = await this.orderListQuery.refetch();
+
+            if (!orderResult.data) {
+                return;
+            }
+
+            await this.fetchAllArchives();
+
+            const orderedIds = orderResult.data.orderedChildIdList;
+
+            this.originalOrder.set([...orderedIds]);
+            this.reorderedIds.set([...orderedIds]);
+
+            this.isReordering.set(true);
+        } catch (error) {
+            console.error("Failed to enter reorder mode", error);
+        }
+    }
+
+    protected cancelReorder(): void {
+        this.originalOrder.set([]);
+        this.reorderedIds.set([]);
+        this.isReordering.set(false);
+    }
+
+    protected saveOrder(): void {
+        const orderedArchiveIdList = this.reorderedIds();
+
+        if (!this.hasOrderChanged() || orderedArchiveIdList.length === 0) {
+            return;
+        }
+
+        const scope = this.scope();
+
+        const parent =
+            scope.type === "ROOT"
+                ? { type: "ROOT" as const }
+                : {
+                      type: "ARCHIVE" as const,
+                      archiveId: scope.parentId,
+                  };
+
+        this.archiveReorderMutation.reorder.mutate({
+            parent,
+            orderedArchiveIdList,
+        });
+    }
+
+    private async fetchAllArchives(): Promise<void> {
+        while (this.infiniteCollectionQuery.hasNextPage()) {
+            const result = await this.infiniteCollectionQuery.fetchNextPage();
+
+            if (result.isError) {
+                throw result.error;
+            }
+        }
     }
 }

@@ -46,3 +46,32 @@
     border-color: var(--primary-color);
     outline: none;
 }
+
+.archive-collection__drag-item {
+    min-width: 0;
+}
+
+.archive-collection__drag-placeholder {
+    width: 100%;
+    height: 100%;
+    min-height: 2rem;
+    border: 2px dashed var(--border-color);
+    border-radius: 0.5rem;
+    background: var(--surface-color);
+}
+
+.cdk-drag-placeholder {
+    opacity: 1;
+}
+
+.cdk-drag-preview {
+    opacity: 0.9;
+}
+
+.cdk-drag-animating {
+    transition: transform 200ms ease;
+}
+
+.cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) {
+    transition: transform 200ms ease;
+}

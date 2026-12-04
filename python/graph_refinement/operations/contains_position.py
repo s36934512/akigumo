@@ -3,8 +3,12 @@ from typing import Any, ClassVar
 from fractional_indexing import generate_key_between
 from neo4j import AsyncManagedTransaction
 
+from graph_refinement.algorithms.longest_increasing_subsequence import (
+    longest_increasing_subsequence_indices,
+)
 from graph_refinement.core.context import ExecutionContext, OperationResult
 from graph_refinement.core.operation import BaseOperation
+from graph_refinement.position.fractional_index import generate_positions
 from graph_refinement.services.contains_position import append_contains
 
 
@@ -15,6 +19,7 @@ class ContainsPositionOperation(BaseOperation):
         "APPEND",
         "REMOVE",
         "REORDER",
+        "REORDER_BATCH",
     )
 
     PARENT_TYPES: ClassVar[tuple[str, ...]] = (
@@ -36,11 +41,14 @@ class ContainsPositionOperation(BaseOperation):
         if parent_type == "ARCHIVE" and not payload.get("parentId"):
             raise ValueError("parentId is required when parentType is ARCHIVE")
 
-        if not payload.get("childId"):
+        if action in ("APPEND", "REMOVE", "REORDER") and not payload.get("childId"):
             raise ValueError("childId is required")
 
         if action == "REORDER":
             self._validate_reorder(payload)
+
+        if action == "REORDER_BATCH":
+            self._validate_reorder_batch(payload)
 
     @staticmethod
     def _validate_reorder(payload: dict[str, Any]) -> None:
@@ -55,6 +63,19 @@ class ContainsPositionOperation(BaseOperation):
 
         if lower_id is not None and lower_id == upper_id:
             raise ValueError("lowerId and upperId cannot be the same")
+
+    @staticmethod
+    def _validate_reorder_batch(payload: dict[str, Any]) -> None:
+        child_id_list = payload.get("orderedChildIdList")
+
+        if not isinstance(child_id_list, list) or not child_id_list:
+            raise ValueError("orderedChildIdList must be a non-empty list")
+
+        if any(not isinstance(item, str) or not item for item in child_id_list):
+            raise ValueError("orderedChildIdList contains invalid IDs")
+
+        if len(child_id_list) != len(set(child_id_list)):
+            raise ValueError("orderedChildIdList contains duplicate IDs")
 
     async def execute(
         self,
@@ -71,6 +92,9 @@ class ContainsPositionOperation(BaseOperation):
 
         if action == "REORDER":
             return await self._reorder(tx, context.request.payload)
+
+        if action == "REORDER_BATCH":
+            return await self._reorder_batch(tx, context.request.payload)
 
         raise NotImplementedError(f"Action is not implemented: {action}")
 
@@ -118,7 +142,8 @@ class ContainsPositionOperation(BaseOperation):
                   -[relationship:CONTAINS]->(child:Archive)
             RETURN
                 child.id AS childId,
-                relationship.position AS position
+                relationship.position AS position,
+                'Delete' IN labels(child) AS isDeleted
             ORDER BY relationship.position
             """
             parameters = {"singletonKey": "ROOT"}
@@ -129,7 +154,8 @@ class ContainsPositionOperation(BaseOperation):
                   -[relationship:CONTAINS]->(child:Archive)
             RETURN
                 child.id AS childId,
-                relationship.position AS position
+                relationship.position AS position,
+                'Delete' IN labels(child) AS isDeleted
             ORDER BY relationship.position
             """
             parameters = {"parentId": payload["parentId"]}
@@ -140,6 +166,7 @@ class ContainsPositionOperation(BaseOperation):
             {
                 "childId": record["childId"],
                 "position": record["position"],
+                "isDeleted": record["isDeleted"],
             }
             async for record in result
         ]
@@ -335,4 +362,208 @@ class ContainsPositionOperation(BaseOperation):
                 }
             ],
             metadata={"reordered": True},
+        )
+
+    async def _reorder_batch(
+        self,
+        tx: AsyncManagedTransaction,
+        payload: dict[str, Any],
+    ) -> OperationResult:
+        await self._lock_parent(tx, payload)
+
+        children = await self._get_children(tx, payload)
+
+        # 前端只提交可見 Archive。
+        visible_children = [item for item in children if not item["isDeleted"]]
+
+        original_ids = [item["childId"] for item in visible_children]
+        ordered_ids = payload["orderedChildIdList"]
+
+        if len(ordered_ids) != len(set(ordered_ids)):
+            raise ValueError("Duplicate Archive IDs are not allowed")
+
+        if len(original_ids) != len(ordered_ids):
+            raise ValueError("Archive collection has changed")
+
+        if set(original_ids) != set(ordered_ids):
+            raise ValueError("Archive collection membership has changed")
+
+        if original_ids == ordered_ids:
+            return OperationResult(
+                metadata={"reordered": False, "updatedCount": 0},
+            )
+
+        # 包含 deleted Archive 的 position。
+        position_map = {item["childId"]: item["position"] for item in children}
+
+        # 依照 deleted Archive 的原始位置建立區間。
+        # 注意：區間只限制 position 的產生範圍，
+        # 不限制 Archive ID 必須留在原本的區間。
+        segments: list[dict[str, Any]] = []
+        current_ids: list[str] = []
+        left_anchor: str | None = None
+
+        for item in children:
+            if item["isDeleted"]:
+                segments.append(
+                    {
+                        "ids": current_ids,
+                        "leftAnchor": left_anchor,
+                        "rightAnchor": item["position"],
+                    }
+                )
+
+                current_ids = []
+                left_anchor = item["position"]
+            else:
+                current_ids.append(item["childId"])
+
+        segments.append(
+            {
+                "ids": current_ids,
+                "leftAnchor": left_anchor,
+                "rightAnchor": None,
+            }
+        )
+
+        updates: list[dict[str, str]] = []
+
+        # 依照各區間原本的數量，分配新的可見順序。
+        offset = 0
+
+        for segment in segments:
+            original_segment_ids = segment["ids"]
+            count = len(original_segment_ids)
+
+            ordered_segment_ids = ordered_ids[offset : offset + count]
+            offset += count
+
+            if not ordered_segment_ids:
+                continue
+
+            original_index = {
+                child_id: index for index, child_id in enumerate(original_segment_ids)
+            }
+
+            # 只有原本就在這個 position 區間內的 Archive，
+            # 才有資格保留原本的 position。
+            eligible_ids = [
+                child_id
+                for child_id in ordered_segment_ids
+                if child_id in original_index
+            ]
+
+            sequence = [original_index[child_id] for child_id in eligible_ids]
+
+            keep_indices = longest_increasing_subsequence_indices(
+                sequence,
+            )
+
+            keep_ids = {eligible_ids[index] for index in keep_indices}
+
+            index = 0
+
+            while index < count:
+                if ordered_segment_ids[index] in keep_ids:
+                    index += 1
+                    continue
+
+                start = index
+
+                while index < count and ordered_segment_ids[index] not in keep_ids:
+                    index += 1
+
+                end = index
+
+                # 前一個保留的 Archive，或左側 deleted anchor。
+                lower = (
+                    position_map[ordered_segment_ids[start - 1]]
+                    if start > 0
+                    else segment["leftAnchor"]
+                )
+
+                # 下一個保留的 Archive，或右側 deleted anchor。
+                upper = (
+                    position_map[ordered_segment_ids[end]]
+                    if end < count
+                    else segment["rightAnchor"]
+                )
+
+                child_id_list = ordered_segment_ids[start:end]
+
+                position_list = generate_positions(
+                    count=len(child_id_list),
+                    lower=lower,
+                    upper=upper,
+                )
+
+                updates.extend(
+                    {
+                        "childId": child_id,
+                        "position": position,
+                    }
+                    for child_id, position in zip(
+                        child_id_list,
+                        position_list,
+                        strict=True,
+                    )
+                )
+
+        if offset != len(ordered_ids):
+            raise ValueError("Invalid Archive ordering")
+
+        if not updates:
+            return OperationResult(
+                metadata={"reordered": False, "updatedCount": 0},
+            )
+
+        if payload["parentType"] == "ROOT":
+            query = """
+            MATCH (parent:Root {singletonKey: $singletonKey})
+            UNWIND $updates AS item
+            MATCH (parent)-[relationship:CONTAINS]->
+                (child:Archive {id: item.childId})
+            WHERE NOT child:Delete
+            SET relationship.position = item.position
+            RETURN child.id AS childId, relationship.position AS position
+            """
+
+            parameters = {
+                "singletonKey": "ROOT",
+                "updates": updates,
+            }
+        else:
+            query = """
+            MATCH (parent:Archive {id: $parentId})
+            UNWIND $updates AS item
+            MATCH (parent)-[relationship:CONTAINS]->
+                (child:Archive {id: item.childId})
+            WHERE NOT child:Delete
+            SET relationship.position = item.position
+            RETURN child.id AS childId, relationship.position AS position
+            """
+
+            parameters = {
+                "parentId": payload["parentId"],
+                "updates": updates,
+            }
+
+        result = await tx.run(query, parameters)
+        updated = [record async for record in result]
+
+        if len(updated) != len(updates):
+            raise ValueError("Failed to update all Archive positions")
+
+        return OperationResult(
+            records=[
+                {
+                    "childId": record["childId"],
+                    "position": record["position"],
+                }
+                for record in updated
+            ],
+            metadata={
+                "reordered": True,
+                "updatedCount": len(updated),
+            },
         )

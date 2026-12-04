@@ -7,6 +7,7 @@
     (wheel)="onPreviewWheel($event)"
     sharedOverlayPanelDirective
     [sharedOverlayPanel]="previewContent"
+    [sharedOverlayPanelDirectiveDisabled]="overlayDisabled()"
 >
     <div class="relative grid size-14 shrink-0 place-items-center overflow-hidden">
         @if (coverUrl(); as url) {

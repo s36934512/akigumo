@@ -62,6 +62,7 @@ export class ArchiveCollectionToolbarComponent {
     readonly increaseColumnCount = output<void>();
 
     readonly loadModeChange = output<ArchiveLoadMode>();
+    readonly enterReorder = output<void>();
 
     protected readonly archiveTypeOptionList: {
         value: ArchiveType;

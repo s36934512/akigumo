@@ -8,6 +8,7 @@ import {
     DestroyRef,
     Directive,
     ElementRef,
+    effect,
     inject,
     input,
     type TemplateRef,
@@ -46,6 +47,9 @@ export class OverlayPanelDirective {
     readonly contentTemplate = input.required<TemplateRef<unknown>>({
         alias: "sharedOverlayPanel",
     });
+    readonly disabled = input(false, {
+        alias: "sharedOverlayPanelDirectiveDisabled",
+    });
 
     private readonly overlay = inject(Overlay);
     private readonly elementRef = inject(ElementRef<HTMLElement>);
@@ -72,6 +76,12 @@ export class OverlayPanelDirective {
     constructor() {
         this.overlayActor.start();
 
+        effect(() => {
+            if (this.disabled()) {
+                this.overlayActor.send({ type: "FORCE_CLOSE" });
+            }
+        });
+
         this.destroyRef.onDestroy(() => {
             this.overlayActor.stop();
             this.close();
@@ -80,6 +90,10 @@ export class OverlayPanelDirective {
     }
 
     onMouseEnter(): void {
+        if (this.disabled()) {
+            return;
+        }
+
         this.overlayActor.send({ type: "MOUSE_ENTER" });
     }
 

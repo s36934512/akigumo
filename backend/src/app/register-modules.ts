@@ -10,7 +10,9 @@ import { capability as archiveConceptPairCapability } from "#app/modules/archive
 import { capability as archiveConceptRemoveCapability } from "#app/modules/archive/archive-concept-remove/index.js";
 import { capability as archiveDeleteCapability } from "#app/modules/archive/archive-delete/index.js";
 import { capability as archiveIntegrationCapability } from "#app/modules/archive/archive-integration/index.js";
+import { capability as archiveOrderCapability } from "#app/modules/archive/archive-order/index.js";
 import { capability as archiveQueryCapability } from "#app/modules/archive/archive-query/index.js";
+import { capability as archiveReorderCapability } from "#app/modules/archive/archive-reorder/index.js";
 import { capability as archiveRestoreCapability } from "#app/modules/archive/archive-restore/index.js";
 import { capability as archiveTrashCapability } from "#app/modules/archive/archive-trash/index.js";
 import { capability as archiveUploadCapability } from "#app/modules/archive/archive-upload/index.js";
@@ -43,7 +45,9 @@ const capabilityList: ModuleCapability[] = [
     archiveConceptRemoveCapability,
     archiveDeleteCapability,
     archiveIntegrationCapability,
+    archiveOrderCapability,
     archiveQueryCapability,
+    archiveReorderCapability,
     archiveRestoreCapability,
     archiveTrashCapability,
     archiveUploadCapability,

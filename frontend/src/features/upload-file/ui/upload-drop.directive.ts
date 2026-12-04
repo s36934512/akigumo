@@ -3,6 +3,7 @@ import {
     HostBinding,
     HostListener,
     inject,
+    input,
     output,
 } from "@angular/core";
 
@@ -14,6 +15,10 @@ import { UploadService } from "../model/upload-file.service";
 })
 export class UploadDropDirective {
     private readonly uploadService = inject(UploadService);
+
+    readonly disabled = input(false, {
+        alias: "featuresUploadDropDisabled",
+    });
 
     readonly draggingChange = output<boolean>();
 
@@ -29,6 +34,11 @@ export class UploadDropDirective {
         }
 
         event.preventDefault();
+
+        if (this.disabled()) {
+            return;
+        }
+
         this.dragDepth++;
 
         if (!this.isDragging) {
@@ -46,7 +56,7 @@ export class UploadDropDirective {
         event.preventDefault();
 
         if (event.dataTransfer) {
-            event.dataTransfer.dropEffect = "copy";
+            event.dataTransfer.dropEffect = this.disabled() ? "none" : "copy";
         }
     }
 
@@ -65,14 +75,17 @@ export class UploadDropDirective {
 
     @HostListener("drop", ["$event"])
     onDrop(event: DragEvent): void {
+        if (!this.hasFiles(event)) {
+            return;
+        }
+
         event.preventDefault();
 
-        const isFileDrop = this.hasFiles(event);
         const items = event.dataTransfer?.items;
 
         this.resetDragging();
 
-        if (isFileDrop && items) {
+        if (!this.disabled() && items) {
             void this.uploadService.addFilesFromDataTransfer(items);
         }
     }

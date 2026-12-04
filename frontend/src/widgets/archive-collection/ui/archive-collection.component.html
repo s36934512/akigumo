@@ -1,27 +1,46 @@
 <section
     class="relative w-full min-w-0"
     featuresUploadDrop
+    [featuresUploadDropDisabled]="isReordering()"
     (draggingChange)="isDraggingFiles.set($event)"
 >
-    <widget-archive-collection-toolbar
-        [searchQuery]="searchQuery()"
-        [archiveType]="archiveType()"
-        [sortField]="sortField()"
-        [sortDirection]="sortDirection()"
-        [viewMode]="viewMode()"
-        [columnCount]="columnCount()"
-        [canDecreaseColumnCount]="canDecreaseColumnCount()"
-        [canIncreaseColumnCount]="canIncreaseColumnCount()"
-        [loadMode]="loadMode()"
-        (searchQueryChange)="setSearchQuery($event)"
-        (archiveTypeChange)="setArchiveType($event)"
-        (sortFieldChange)="setSortField($event)"
-        (sortDirectionChange)="setSortDirection($event)"
-        (viewModeChange)="setViewMode($event)"
-        (decreaseColumnCount)="decreaseColumnCount()"
-        (increaseColumnCount)="increaseColumnCount()"
-        (loadModeChange)="setLoadMode($event)"
-    />
+    @if (!isReordering()) {
+        <widget-archive-collection-toolbar
+            [searchQuery]="searchQuery()"
+            [archiveType]="archiveType()"
+            [sortField]="sortField()"
+            [sortDirection]="sortDirection()"
+            [viewMode]="viewMode()"
+            [columnCount]="columnCount()"
+            [canDecreaseColumnCount]="canDecreaseColumnCount()"
+            [canIncreaseColumnCount]="canIncreaseColumnCount()"
+            [loadMode]="loadMode()"
+            (searchQueryChange)="setSearchQuery($event)"
+            (archiveTypeChange)="setArchiveType($event)"
+            (sortFieldChange)="setSortField($event)"
+            (sortDirectionChange)="setSortDirection($event)"
+            (viewModeChange)="setViewMode($event)"
+            (decreaseColumnCount)="decreaseColumnCount()"
+            (increaseColumnCount)="increaseColumnCount()"
+            (loadModeChange)="setLoadMode($event)"
+            (enterReorder)="enterReorderMode()"
+        />
+    } @else {
+        <div class="mb-4 flex items-center justify-between">
+            <div>
+                <p class="font-medium">調整 Archive 順序</p>
+                <p class="text-sm text-zinc-400">拖曳項目以調整順序</p>
+            </div>
+
+            <div class="flex gap-2">
+                <button type="button" (click)="cancelReorder()">取消</button>
+
+                <button type="button" [disabled]="!hasOrderChanged()" (click)="saveOrder()">
+                    儲存
+                </button>
+            </div>
+        </div>
+    }
 
     @if (isInitialLoading()) {
         <div class="grid min-h-40 place-items-center text-zinc-400">
@@ -42,35 +61,76 @@
                 <div
                     class="archive-collection__grid"
                     [style.--archive-grid-column-count]="columnCount()"
+                    cdkDropList
+                    cdkDropListOrientation="mixed"
+                    [cdkDropListDisabled]="!isReordering()"
+                    (cdkDropListDropped)="onReorderDrop($event.previousIndex, $event.currentIndex)"
                 >
-                    @for (item of archiveList(); track item.archive.id) {
-                        <entity-archive-card
-                            [item]="{
-                                archive: item.archive,
-                                currentFileId: item.currentFileId ?? null,
-                            }"
-                            [selected]="isSelected(item.archive.id)"
-                            (archiveClick)="onArchiveClick($event)"
-                            (archiveDoubleClick)="onArchiveDoubleClick($event)"
-                            (archiveMiddleClick)="onArchiveMiddleClick($event)"
-                        />
+                    @for (
+                        item of isReordering() ? reorderArchiveList() : displayedArchives();
+                        track item.archive.id
+                    ) {
+                        <div
+                            class="archive-collection__drag-item"
+                            cdkDrag
+                            [cdkDragDisabled]="!isReordering()"
+                            (cdkDragStarted)="onArchiveDragStarted()"
+                            (cdkDragEnded)="onArchiveDragEnded()"
+                        >
+                            <entity-archive-card
+                                [item]="{
+                                    archive: item.archive,
+                                    currentFileId: item.currentFileId ?? null,
+                                }"
+                                [selected]="isSelected(item.archive.id)"
+                                (archiveClick)="onArchiveClick($event)"
+                                (archiveDoubleClick)="onArchiveDoubleClick($event)"
+                                (archiveMiddleClick)="onArchiveMiddleClick($event)"
+                                [overlayDisabled]="isDraggingArchive()"
+                            />
+
+                            <ng-template cdkDragPlaceholder>
+                                <div class="archive-collection__drag-placeholder"></div>
+                            </ng-template>
+                        </div>
                     }
                 </div>
             }
 
             @case ("list") {
-                <div class="archive-collection__list">
-                    @for (item of archiveList(); track item.archive.id) {
-                        <entity-archive-list-item
-                            [item]="{
-                                archive: item.archive,
-                                currentFileId: item.currentFileId ?? null,
-                            }"
-                            [selected]="isSelected(item.archive.id)"
-                            (archiveClick)="onArchiveClick($event)"
-                            (archiveDoubleClick)="onArchiveDoubleClick($event)"
-                            (archiveMiddleClick)="onArchiveMiddleClick($event)"
-                        />
+                <div
+                    class="archive-collection__list"
+                    cdkDropList
+                    [cdkDropListDisabled]="!isReordering()"
+                    (cdkDropListDropped)="onReorderDrop($event.previousIndex, $event.currentIndex)"
+                >
+                    @for (
+                        item of isReordering() ? reorderArchiveList() : displayedArchives();
+                        track item.archive.id
+                    ) {
+                        <div
+                            class="archive-collection__drag-item"
+                            cdkDrag
+                            [cdkDragDisabled]="!isReordering()"
+                            (cdkDragStarted)="onArchiveDragStarted()"
+                            (cdkDragEnded)="onArchiveDragEnded()"
+                        >
+                            <entity-archive-list-item
+                                [item]="{
+                                    archive: item.archive,
+                                    currentFileId: item.currentFileId ?? null,
+                                }"
+                                [selected]="isSelected(item.archive.id)"
+                                (archiveClick)="onArchiveClick($event)"
+                                (archiveDoubleClick)="onArchiveDoubleClick($event)"
+                                (archiveMiddleClick)="onArchiveMiddleClick($event)"
+                                [overlayDisabled]="isDraggingArchive()"
+                            />
+
+                            <ng-template cdkDragPlaceholder>
+                                <div class="archive-collection__drag-placeholder"></div>
+                            </ng-template>
+                        </div>
                     }
                 </div>
             }
@@ -116,7 +176,7 @@
         }
     }
 
-    @if (isDraggingFiles()) {
+    @if (isDraggingFiles() && !isReordering()) {
         <div class="archive-collection__drop-overlay absolute inset-0 z-10 grid place-items-center">
             <div
                 class="archive-collection__drop-content flex flex-col items-center gap-3 p-8 text-center"

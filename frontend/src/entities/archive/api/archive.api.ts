@@ -1,7 +1,11 @@
 import { inject, Service } from "@angular/core";
 
 import { DefaultService } from "#app/shared/api";
-import type { PostApiV1ArchiveQueryBody } from "#app/shared/api/model";
+import type {
+    PostApiV1ArchiveOrderListBody,
+    PostApiV1ArchiveQueryBody,
+    PostApiV1ArchiveReorderBody,
+} from "#app/shared/api/model";
 
 @Service()
 export class ArchiveApi {
@@ -19,6 +23,10 @@ export class ArchiveApi {
         return this.defaultService.getApiV1ArchiveTrash({
             parentId,
         });
+    }
+
+    public getOrderList(body: PostApiV1ArchiveOrderListBody) {
+        return this.defaultService.postApiV1ArchiveOrderList(body);
     }
 
     public query(query: PostApiV1ArchiveQueryBody) {

@@ -4,6 +4,7 @@ import {
 } from "./core/processor/sync.js";
 import type { GraphRefinementQueue } from "./port/graph-refinement-queue.js";
 import { archiveDeleteTask } from "./task/archive-delete.js";
+import { archiveReorderTask } from "./task/archive-reorder.js";
 import { archiveRestoreTask } from "./task/archive-restore.js";
 import { archiveTranscodeTask } from "./task/archive-transcode.js";
 import { archiveUncompressTask } from "./task/archive-uncompress.js";
@@ -16,6 +17,7 @@ import { fileRegistryTask } from "./task/file-registry.js";
 
 const taskList = [
     archiveDeleteTask,
+    archiveReorderTask,
     archiveRestoreTask,
     archiveTranscodeTask,
     archiveUncompressTask,

@@ -119,6 +119,21 @@
                 <option value="pagination">Pagination</option>
                 <option value="infinite">Infinite</option>
             </select>
+
+            <!-- Manual Reorder -->
+            <p-button
+                icon="pi pi-arrows-alt"
+                label="手動排序"
+                severity="secondary"
+                [outlined]="true"
+                [disabled]="
+                    sortField() !== 'position' ||
+                    sortDirection() !== 'asc' ||
+                    searchQuery().trim() !== '' ||
+                    archiveType().length > 0
+                "
+                (onClick)="enterReorder.emit()"
+            />
         </div>
     </div>
 </section>

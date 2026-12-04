@@ -13,7 +13,10 @@ import {
     skipToken,
 } from "@tanstack/angular-query-experimental";
 
-import type { PostApiV1ArchiveQueryBody } from "#app/shared/api/model";
+import type {
+    PostApiV1ArchiveOrderListBody,
+    PostApiV1ArchiveQueryBody,
+} from "#app/shared/api/model";
 
 import { ArchiveApi } from "../api/archive.api";
 
@@ -29,6 +32,10 @@ export const archiveTrashQueryKey = (parentId?: string) =>
     parentId
         ? ([...archiveQueryKey, "trash", parentId] as const)
         : ([...archiveQueryKey, "trash"] as const);
+
+export const archiveOrderListQueryKey = (
+    query: PostApiV1ArchiveOrderListBody,
+) => [...archiveQueryKey, "order-list", query] as const;
 
 export const archiveCollectionQueryKey = (query: PostApiV1ArchiveQueryBody) =>
     [...archiveQueryKey, "collection", query] as const;
@@ -85,6 +92,13 @@ export class ArchiveQuery {
                     ),
                 };
             },
+        });
+    }
+
+    public orderList(query: PostApiV1ArchiveOrderListBody) {
+        return queryOptions({
+            queryKey: archiveOrderListQueryKey(query),
+            queryFn: () => this.archiveApi.getOrderList(query),
         });
     }
 

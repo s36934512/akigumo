@@ -34,6 +34,7 @@ export class ArchiveListItemComponent {
 
     readonly item = input.required<ArchiveDisplayItem>();
     readonly selected = input(false);
+    readonly overlayDisabled = input(false);
 
     readonly archiveClick = output<string>();
     readonly archiveDoubleClick = output<string>();

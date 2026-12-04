@@ -35,6 +35,7 @@
     (wheel)="onPreviewWheel($event)"
     sharedOverlayPanelDirective
     [sharedOverlayPanel]="previewContent"
+    [sharedOverlayPanelDirectiveDisabled]="overlayDisabled()"
 >
     <div
         class="archive-card__frame relative aspect-[3/4] w-full overflow-hidden rounded-[0.3rem] border-4"
