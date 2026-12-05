@@ -25,6 +25,8 @@ import {
     ArchiveListItemComponent,
     ArchiveQuery,
 } from "#app/entities/archive";
+import { ArchiveAttachApi } from "#app/features/archive-attach";
+import { ArchiveAttachDialogComponent } from "#app/features/archive-attach/ui/archive-attach-dialog.component";
 import {
     ArchiveReorderMutation,
     archiveReorderProviders,
@@ -71,6 +73,7 @@ const DEFAULT_COLUMN_COUNT = 6;
         OverlayCoordinatorService,
         DialogService,
         createArchiveProviders,
+        ArchiveAttachApi,
     ],
 })
 export class ArchiveCollectionComponent {
@@ -479,6 +482,17 @@ export class ArchiveCollectionComponent {
             header: "新增 Archive",
             width: "40rem",
             modal: true,
+        });
+    }
+
+    protected onAttachArchive(): void {
+        this.dialogService.open(ArchiveAttachDialogComponent, {
+            header: "加入既有 Archive",
+            width: "40rem",
+            modal: true,
+            data: {
+                scope: this.scope(),
+            },
         });
     }
 }

@@ -1,0 +1,25 @@
+import { assertEvent } from "xstate";
+
+import { isWorkflowFailureEvent } from "#app/workflow/index.js";
+
+import { ArchiveAttachEvent } from "../core/processor/attach.js";
+import type { MachineEvents } from "./schema.js";
+
+export const machineActions = {
+    handleSaveSuccess({ event }: { event: MachineEvents }) {
+        assertEvent(event, ArchiveAttachEvent.SUCCEEDED);
+
+        return {
+            parent: event.data.parent,
+            childArchiveIdList: event.data.childArchiveIdList,
+        };
+    },
+
+    handleFailure({ event }: { event: MachineEvents }) {
+        if (!isWorkflowFailureEvent(event)) {
+            return {};
+        }
+
+        return { error: event.error };
+    },
+};

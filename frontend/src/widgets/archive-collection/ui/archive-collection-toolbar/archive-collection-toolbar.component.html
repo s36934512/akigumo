@@ -15,6 +15,13 @@
         </p-iconfield>
 
         <p-button label="新增 Archive" icon="pi pi-plus" (onClick)="createArchive.emit()" />
+        <p-button
+            label="加入既有 Archive"
+            icon="pi pi-folder-plus"
+            severity="secondary"
+            [outlined]="true"
+            (onClick)="attachArchive.emit()"
+        />
 
         <!-- Archive Type Filter -->
         <details class="relative shrink-0">

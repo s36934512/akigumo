@@ -9,7 +9,10 @@ from graph_refinement.algorithms.longest_increasing_subsequence import (
 from graph_refinement.core.context import ExecutionContext, OperationResult
 from graph_refinement.core.operation import BaseOperation
 from graph_refinement.position.fractional_index import generate_positions
-from graph_refinement.services.contains_position import append_contains
+from graph_refinement.services.contains_position import (
+    append_contains,
+    append_contains_batch,
+)
 
 
 class ContainsPositionOperation(BaseOperation):
@@ -17,6 +20,7 @@ class ContainsPositionOperation(BaseOperation):
 
     ACTIONS: ClassVar[tuple[str, ...]] = (
         "APPEND",
+        "APPEND_BATCH",
         "REMOVE",
         "REORDER",
         "REORDER_BATCH",
@@ -43,6 +47,18 @@ class ContainsPositionOperation(BaseOperation):
 
         if action in ("APPEND", "REMOVE", "REORDER") and not payload.get("childId"):
             raise ValueError("childId is required")
+
+        if action == "APPEND_BATCH":
+            child_id_list = payload.get("childIdList")
+
+            if not isinstance(child_id_list, list) or not child_id_list:
+                raise ValueError("childIdList must be a non-empty list")
+
+            if any(not isinstance(item, str) or not item for item in child_id_list):
+                raise ValueError("childIdList contains invalid IDs")
+
+            if len(child_id_list) != len(set(child_id_list)):
+                raise ValueError("childIdList contains duplicate IDs")
 
         if action == "REORDER":
             self._validate_reorder(payload)
@@ -86,6 +102,9 @@ class ContainsPositionOperation(BaseOperation):
 
         if action == "APPEND":
             return await self._append(tx, context.request.payload)
+
+        if action == "APPEND_BATCH":
+            return await self._append_batch(tx, context.request.payload)
 
         if action == "REMOVE":
             return await self._remove(tx, context.request.payload)
@@ -191,6 +210,26 @@ class ContainsPositionOperation(BaseOperation):
                 }
             ],
             metadata={"created": result["created"]},
+        )
+
+    async def _append_batch(
+        self,
+        tx: AsyncManagedTransaction,
+        payload: dict[str, Any],
+    ) -> OperationResult:
+        result_list = await append_contains_batch(
+            tx=tx,
+            parent_type=payload["parentType"],
+            parent_id=payload.get("parentId"),
+            child_id_list=payload["childIdList"],
+        )
+
+        return OperationResult(
+            records=result_list,
+            metadata={
+                "createdCount": sum(1 for item in result_list if item["created"]),
+                "existingCount": sum(1 for item in result_list if not item["created"]),
+            },
         )
 
     async def _remove(

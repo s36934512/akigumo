@@ -1,0 +1,70 @@
+<section class="flex min-w-0 flex-col gap-4">
+    <section class="flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+            <span class="text-sm font-medium">選擇要加入的 Archive</span>
+
+            <button
+                type="button"
+                class="text-sm text-zinc-400"
+                [disabled]="scopeStack().length === 0 || isPending()"
+                (click)="goBack()"
+            >
+                返回上一層
+            </button>
+        </div>
+
+        <p class="text-xs text-zinc-400">已選擇 {{ selectedArchiveIdSet().size }} 個 Archive。</p>
+
+        <div class="max-h-72 min-h-24 overflow-y-auto rounded border">
+            @if (collectionQuery.isPending()) {
+            <p class="p-3 text-sm text-zinc-400">載入中…</p>
+            } @else if (collectionQuery.isError()) {
+            <p class="p-3 text-sm text-red-500">載入 Archive 失敗</p>
+            } @else if (archiveList().length === 0) {
+            <p class="p-3 text-sm text-zinc-400">此處沒有 Archive</p>
+            } @else { @for (item of archiveList(); track item.archive.id) {
+            <div class="flex items-center justify-between gap-2 border-b p-2 last:border-b-0">
+                <label class="flex min-w-0 flex-1 items-center gap-2">
+                    <input
+                        type="checkbox"
+                        [checked]="isSelected(item.archive.id)"
+                        [disabled]="isPending()"
+                        (change)="toggleSelection(item.archive.id)"
+                    />
+
+                    <span class="truncate"> {{ item.archive.name }} </span>
+                </label>
+
+                <button
+                    type="button"
+                    class="shrink-0 text-sm text-zinc-400"
+                    [disabled]="isPending()"
+                    (click)="openArchive(item.archive.id)"
+                >
+                    瀏覽
+                </button>
+            </div>
+            } }
+        </div>
+    </section>
+
+    @if (archiveAttachMutation.attach.isError()) {
+    <p class="text-sm text-red-500">加入 Archive 失敗，請稍後再試。</p>
+    }
+
+    <footer class="flex justify-end gap-2 border-t pt-3">
+        <p-button
+            label="取消"
+            severity="secondary"
+            [outlined]="true"
+            [disabled]="isPending()"
+            (onClick)="onCancel()"
+        />
+
+        <p-button
+            [label]="isPending() ? '加入中…' : '加入'"
+            [disabled]="!canSubmit()"
+            (onClick)="submit()"
+        />
+    </footer>
+</section>

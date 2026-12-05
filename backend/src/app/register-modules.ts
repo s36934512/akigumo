@@ -3,6 +3,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 
 import type { ProcessorDefinition } from "#app/kernel/execution/processor.js";
 import { registerProcessor } from "#app/kernel/index.js";
+import { capability as archiveAttachCapability } from "#app/modules/archive/archive-attach/index.js";
 import { capability as archiveByConceptCapability } from "#app/modules/archive/archive-by-concept/index.js";
 import { capability as archiveByIdCapability } from "#app/modules/archive/archive-by-id/index.js";
 import { capability as archiveConceptCapability } from "#app/modules/archive/archive-concept/index.js";
@@ -39,6 +40,7 @@ type ModuleCapability = {
 };
 
 const capabilityList: ModuleCapability[] = [
+    archiveAttachCapability,
     archiveByConceptCapability,
     archiveByIdCapability,
     archiveConceptCapability,

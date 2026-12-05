@@ -65,6 +65,7 @@ export class ArchiveCollectionToolbarComponent {
     readonly enterReorder = output<void>();
 
     readonly createArchive = output<void>();
+    readonly attachArchive = output<void>();
 
     protected readonly archiveTypeOptionList: {
         value: ArchiveType;

@@ -24,6 +24,8 @@ import type {
   GetApiV1IdArchiveId200,
   GetApiV1Search200,
   GetApiV1SearchParams,
+  PostApiV1ArchiveAttach202,
+  PostApiV1ArchiveAttachBody,
   PostApiV1ArchiveConcept202,
   PostApiV1ArchiveConceptBodyItem,
   PostApiV1ArchiveConceptPair202,
@@ -145,6 +147,21 @@ export class DefaultService {
     ) {
       return angularHttp<TData>(
       {url: `/api/v1/stream`, method: 'GET'
+    },
+      this.http,
+      );
+    }
+  /**
+ * 建立 Parent 與指定 Archive 之間的包含關係，不建立或移動 Archive。
+ * @summary 將既有 Archive 加入 Parent
+ */
+ postApiV1ArchiveAttach<TData = PostApiV1ArchiveAttach202>(
+    postApiV1ArchiveAttachBody?: PostApiV1ArchiveAttachBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/attach`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ArchiveAttachBody
     },
       this.http,
       );
@@ -428,6 +445,7 @@ export class DefaultService {
   };
 
 export type GetApiV1StreamClientResult = NonNullable<string>
+export type PostApiV1ArchiveAttachClientResult = NonNullable<PostApiV1ArchiveAttach202>
 export type GetApiV1ArchiveReferenceConceptIdClientResult = NonNullable<GetApiV1ArchiveReferenceConceptId200Item[]>
 export type GetApiV1IdArchiveIdClientResult = NonNullable<GetApiV1IdArchiveId200>
 export type PostApiV1ArchiveConceptClientResult = NonNullable<PostApiV1ArchiveConcept202>
