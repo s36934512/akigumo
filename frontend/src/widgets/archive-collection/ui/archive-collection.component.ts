@@ -14,6 +14,7 @@ import {
     output,
     signal,
 } from "@angular/core";
+import { DialogService } from "@openng/optimus-ui/dynamicdialog";
 import {
     injectInfiniteQuery,
     injectQuery,
@@ -28,10 +29,13 @@ import {
     ArchiveReorderMutation,
     archiveReorderProviders,
 } from "#app/features/archive-reorder";
+import { CreateArchiveComponent } from "#app/features/create-archive";
+import { createArchiveProviders } from "#app/features/create-archive/create-archive.provider";
 import { uploadProviders } from "#app/features/upload-file";
 import { UploadDropDirective } from "#app/features/upload-file/ui/upload-drop.directive";
 import type { PostApiV1ArchiveQueryBodyScope } from "#app/shared/api/model";
 import { OverlayCoordinatorService } from "#app/shared/ui/overlay-panel";
+
 import type {
     ArchiveLoadMode,
     ArchiveSortDirection,
@@ -65,11 +69,14 @@ const DEFAULT_COLUMN_COUNT = 6;
         uploadProviders,
         archiveReorderProviders,
         OverlayCoordinatorService,
+        DialogService,
+        createArchiveProviders,
     ],
 })
 export class ArchiveCollectionComponent {
     private readonly archiveQuery = inject(ArchiveQuery);
     private readonly archiveReorderMutation = inject(ArchiveReorderMutation);
+    private readonly dialogService = inject(DialogService);
 
     readonly scope = input.required<PostApiV1ArchiveQueryBodyScope>();
 
@@ -465,5 +472,13 @@ export class ArchiveCollectionComponent {
                 throw result.error;
             }
         }
+    }
+
+    protected onCreateArchive(): void {
+        this.dialogService.open(CreateArchiveComponent, {
+            header: "新增 Archive",
+            width: "40rem",
+            modal: true,
+        });
     }
 }

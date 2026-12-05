@@ -64,6 +64,8 @@ export class ArchiveCollectionToolbarComponent {
     readonly loadModeChange = output<ArchiveLoadMode>();
     readonly enterReorder = output<void>();
 
+    readonly createArchive = output<void>();
+
     protected readonly archiveTypeOptionList: {
         value: ArchiveType;
         label: string;

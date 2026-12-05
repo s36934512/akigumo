@@ -30,6 +30,8 @@ import type {
   PostApiV1ArchiveConceptPairBodyItem,
   PostApiV1ArchiveConceptRemove202,
   PostApiV1ArchiveConceptRemoveBodyItem,
+  PostApiV1ArchiveCreate202,
+  PostApiV1ArchiveCreateBody,
   PostApiV1ArchiveIntent200,
   PostApiV1ArchiveIntentBody,
   PostApiV1ArchiveOrderList200,
@@ -201,6 +203,21 @@ export class DefaultService {
       {url: `/api/v1/archive/concept-remove`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: postApiV1ArchiveConceptRemoveBodyItem
+    },
+      this.http,
+      );
+    }
+  /**
+ * 建立空的 WORK、SERIES 或 COLLECTION Archive，並指定 Parent。
+ * @summary 建立 Archive
+ */
+ postApiV1ArchiveCreate<TData = PostApiV1ArchiveCreate202>(
+    postApiV1ArchiveCreateBody?: PostApiV1ArchiveCreateBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/create`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ArchiveCreateBody
     },
       this.http,
       );
@@ -416,6 +433,7 @@ export type GetApiV1IdArchiveIdClientResult = NonNullable<GetApiV1IdArchiveId200
 export type PostApiV1ArchiveConceptClientResult = NonNullable<PostApiV1ArchiveConcept202>
 export type PostApiV1ArchiveConceptPairClientResult = NonNullable<PostApiV1ArchiveConceptPair202>
 export type PostApiV1ArchiveConceptRemoveClientResult = NonNullable<PostApiV1ArchiveConceptRemove202>
+export type PostApiV1ArchiveCreateClientResult = NonNullable<PostApiV1ArchiveCreate202>
 export type DeleteApiV1ArchiveClientResult = NonNullable<DeleteApiV1Archive202>
 export type PostApiV1ArchiveOrderListClientResult = NonNullable<PostApiV1ArchiveOrderList200>
 export type PostApiV1ArchiveQueryClientResult = NonNullable<PostApiV1ArchiveQuery200>
