@@ -1,0 +1,27 @@
+import { z } from "zod";
+
+import {
+    GraphIntentCreatedEvent,
+    GraphOperationResultEvent,
+} from "#app/contracts/index.js";
+import { MachineContextSchema } from "#app/workflow/index.js";
+
+import { RequestSchema } from "../api/schema.js";
+import { ArchiveCreateEvent } from "../core/processor/create.js";
+
+const ContextSchema = MachineContextSchema.extend({
+    archiveId: z.uuid().nullable(),
+    parentList: RequestSchema.shape.parentList.nullable(),
+});
+
+export type MachineContext = z.infer<typeof ContextSchema>;
+
+export const EVENT_SCHEMA_LIST = [
+    ...ArchiveCreateEvent.schemaList,
+    ...GraphIntentCreatedEvent.schemaList,
+    ...GraphOperationResultEvent.schemaList,
+] as const;
+
+export const EventsSchema = z.discriminatedUnion("type", EVENT_SCHEMA_LIST);
+
+export type MachineEvents = z.infer<typeof EventsSchema>;

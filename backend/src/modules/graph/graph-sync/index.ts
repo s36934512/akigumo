@@ -3,6 +3,7 @@ import {
     GRAPH_INTENT_CREATED,
 } from "./core/processor/sync.js";
 import type { GraphRefinementQueue } from "./port/graph-refinement-queue.js";
+import { archiveCreateTask } from "./task/archive-create.js";
 import { archiveDeleteTask } from "./task/archive-delete.js";
 import { archiveReorderTask } from "./task/archive-reorder.js";
 import { archiveRestoreTask } from "./task/archive-restore.js";
@@ -16,6 +17,7 @@ import { conceptRegistryTask } from "./task/concept-registry.js";
 import { fileRegistryTask } from "./task/file-registry.js";
 
 const taskList = [
+    archiveCreateTask,
     archiveDeleteTask,
     archiveReorderTask,
     archiveRestoreTask,

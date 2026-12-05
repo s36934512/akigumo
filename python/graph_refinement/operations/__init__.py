@@ -1,8 +1,8 @@
 from graph_refinement.operations.archive import (
+    ArchiveCreateOperation,
     ArchiveDeleteOperation,
     ArchiveRestoreOperation,
     ArchiveUncompressOperation,
-    WorkCreateOperation,
 )
 from graph_refinement.operations.concept import (
     ConceptAssociationOperation,
@@ -16,6 +16,7 @@ from graph_refinement.operations.file_create_derived import FileCreateDerivedOpe
 from graph_refinement.operations.file_registry import FileRegistryOperation
 
 __all__ = [
+    "ArchiveCreateOperation",
     "ArchiveDeleteOperation",
     "ArchiveRestoreOperation",
     "ArchiveUncompressOperation",
@@ -27,5 +28,4 @@ __all__ = [
     "ContainsPositionOperation",
     "FileCreateDerivedOperation",
     "FileRegistryOperation",
-    "WorkCreateOperation",
 ]

@@ -28,6 +28,24 @@ def merge_work(var_name: LiteralString = "data") -> LiteralString:
     """
 
 
+def merge_series(var_name: LiteralString = "data") -> LiteralString:
+    return f"""
+    MERGE (aw:Archive:Series {{id: {var_name}.archiveId}})
+    ON CREATE SET aw.createdAt = datetime()
+    ON MATCH SET aw.updatedAt = datetime()
+    SET aw += {var_name}.archiveProps
+    """
+
+
+def merge_collection(var_name: LiteralString = "data") -> LiteralString:
+    return f"""
+    MERGE (aw:Archive:Collection {{id: {var_name}.archiveId}})
+    ON CREATE SET aw.createdAt = datetime()
+    ON MATCH SET aw.updatedAt = datetime()
+    SET aw += {var_name}.archiveProps
+    """
+
+
 def merge_concept(var_name: LiteralString = "data") -> LiteralString:
     return f"""
     MERGE (c:Concept {{id: {var_name}.conceptId}})
