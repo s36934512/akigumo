@@ -11,7 +11,7 @@ services:
             POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
 
         volumes:
-            - postgres-data:/var/lib/postgresql
+            - ${AKIGUMO_DATA_DIR:?AKIGUMO_DATA_DIR is required}/postgres-data:/var/lib/postgresql
 
         healthcheck:
             test:
@@ -26,7 +26,7 @@ services:
         restart: unless-stopped
 
         volumes:
-            - redis-data:/data
+            - ${AKIGUMO_DATA_DIR:?AKIGUMO_DATA_DIR is required}/redis-data:/data
 
         command: redis-server --appendonly yes
 
@@ -41,7 +41,7 @@ services:
         restart: unless-stopped
 
         volumes:
-            - redis-cache-data:/data
+            - ${AKIGUMO_DATA_DIR:?AKIGUMO_DATA_DIR is required}/redis-cache-data:/data
 
         command:
             - redis-server
@@ -65,7 +65,7 @@ services:
             NEO4J_PLUGINS: '["apoc"]'
 
         volumes:
-            - neo4j-data:/data
+            - ${AKIGUMO_DATA_DIR:?AKIGUMO_DATA_DIR is required}/neo4j-data:/data
 
         healthcheck:
             test:
@@ -83,7 +83,7 @@ services:
             MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?MEILI_MASTER_KEY is required}
 
         volumes:
-            - meilisearch-data:/meili_data
+            - ${AKIGUMO_DATA_DIR:?AKIGUMO_DATA_DIR is required}/meilisearch-data:/meili_data
 
         healthcheck:
             test: ["CMD", "curl", "-fsS", "http://localhost:7700/health"]
@@ -132,7 +132,7 @@ services:
             TMP_PATH: /data/tmp
 
         volumes:
-            - app-storage:/data
+            - ${AKIGUMO_DATA_DIR:?AKIGUMO_DATA_DIR is required}/app-storage:/data
 
         depends_on:
             migrate:
@@ -179,11 +179,3 @@ services:
                 condition: service_started
 
         restart: unless-stopped
-
-volumes:
-    postgres-data:
-    redis-data:
-    redis-cache-data:
-    neo4j-data:
-    meilisearch-data:
-    app-storage:
