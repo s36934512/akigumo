@@ -76,6 +76,12 @@ export class ArchiveDetailComponent {
         return fileId ? `/api/v1/raw/${encodeURIComponent(fileId)}` : null;
     });
 
+    protected readonly downloadUrl = computed(() => {
+        const fileId = this.archiveDetail()?.currentFileId;
+
+        return fileId ? `/api/v1/download/${encodeURIComponent(fileId)}` : null;
+    });
+
     protected setSection(section: ArchiveDetailSection): void {
         this.activeSection.set(section);
     }

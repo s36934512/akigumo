@@ -13,6 +13,7 @@ export * from './getApiV1ArchiveReferenceConceptId200Item';
 export * from './getApiV1ArchiveReferenceConceptId200ItemType';
 export * from './getApiV1ArchiveTrash200';
 export * from './getApiV1ArchiveTrashParams';
+export * from './getApiV1DownloadFileId404';
 export * from './getApiV1IdArchiveId200';
 export * from './getApiV1IdArchiveId200Archive';
 export * from './getApiV1IdArchiveId200ArchiveStatus';

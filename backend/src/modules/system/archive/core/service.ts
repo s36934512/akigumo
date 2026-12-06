@@ -8,6 +8,7 @@ const FILE_META_CACHE_TTL = 60 * 60 * 1000; // 1 hour in milliseconds
 
 const FileMetaSchema = createFlexibleSchema(
     z.object({
+        originalName: z.string().nullable(),
         physicalPath: z.string().nullable(),
         systemName: z.string().nullable(),
         mimeType: z.string(),
@@ -26,6 +27,7 @@ export async function getFileMetadata(fileId: string) {
             const file = await prisma.file.findUnique({
                 where: { id: fileId },
                 select: {
+                    originalName: true,
                     physicalPath: true,
                     systemName: true,
                     mimeType: true,
@@ -35,6 +37,7 @@ export async function getFileMetadata(fileId: string) {
             if (!file) throw new Error(`file_not_found:${fileId}`);
 
             return {
+                originalName: file.originalName,
                 physicalPath: file.physicalPath,
                 systemName: file.systemName,
                 mimeType: file.mimeType ?? "application/octet-stream",

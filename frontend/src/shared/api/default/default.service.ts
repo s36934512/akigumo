@@ -442,6 +442,20 @@ export class DefaultService {
       this.http,
       );
     }
+  /**
+ * 以 fileId 從磁碟讀取原始檔案，並以 attachment 方式回傳，使用原始檔名作為下載檔名。
+ * @summary 下載原始檔案
+ */
+ getApiV1DownloadFileId<TData = Blob>(
+    fileId: string,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/download/${fileId}`, method: 'GET',
+        responseType: 'blob'
+    },
+      this.http,
+      );
+    }
   };
 
 export type GetApiV1StreamClientResult = NonNullable<string>
@@ -467,3 +481,4 @@ export type PostApiV1OntologyRelationshipClientResult = NonNullable<PostApiV1Ont
 export type PostApiV1OntologyResolverClientResult = NonNullable<PostApiV1OntologyResolver200>
 export type GetApiV1SearchClientResult = NonNullable<GetApiV1Search200>
 export type GetApiV1RawFileIdClientResult = NonNullable<Blob>
+export type GetApiV1DownloadFileIdClientResult = NonNullable<Blob>
