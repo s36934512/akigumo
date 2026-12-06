@@ -3,5 +3,13 @@
         class="block min-h-0 min-w-0 flex-1 overflow-hidden"
         [archiveId]="requiredArchiveId()"
         (back)="onBack()"
-    />
+    >
+        <widget-archive-collection
+            class="block min-h-0 min-w-0 flex-1 overflow-y-auto"
+            [scope]="{
+                type: 'PARENT',
+                parentId: requiredArchiveId(),
+            }"
+        />
+    </widget-archive-detail>
 </main>

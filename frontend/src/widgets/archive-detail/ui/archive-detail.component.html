@@ -57,6 +57,16 @@
                 >
                     檔案內容
                 </button>
+
+                <button
+                    type="button"
+                    class="archive-detail__tab px-3 py-3 text-sm font-medium"
+                    [class.archive-detail__tab--active]="activeSection() === 'children'"
+                    [attr.aria-current]="activeSection() === 'children' ? 'page' : null"
+                    (click)="setSection('children')"
+                >
+                    子檔案
+                </button>
             </nav>
 
             <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
@@ -66,7 +76,7 @@
                         [archive]="currentArchive"
                         [conceptList]="archiveDetail()?.conceptList ?? []"
                     />
-                } @else {
+                } @else if (activeSection() === "content") {
                     <section
                         class="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto p-4"
                         aria-label="檔案內容"
@@ -141,6 +151,8 @@
                             </div>
                         }
                     </section>
+                } @else {
+                    <ng-content />
                 }
             </div>
         }

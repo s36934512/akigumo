@@ -21,7 +21,7 @@ import { AddArchiveConceptPairComponent } from "#app/features/archive-concept-pa
 import { ArchiveInfoComponent } from "#app/features/archive-info";
 import { PanzoomDirective } from "#app/shared/lib/panzoom";
 
-type ArchiveDetailSection = "info" | "content";
+type ArchiveDetailSection = "info" | "content" | "children";
 
 @Component({
     selector: "widget-archive-detail",

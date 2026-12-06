@@ -4,11 +4,12 @@ import { ActivatedRoute, Router } from "@angular/router";
 import { map } from "rxjs";
 
 import { ArchiveDetailComponent } from "#app/widgets/archive-detail";
+import { ArchiveCollectionComponent } from "#app/widgets/archive-collection";
 
 @Component({
     selector: "page-archive-detail",
     standalone: true,
-    imports: [ArchiveDetailComponent],
+    imports: [ArchiveDetailComponent, ArchiveCollectionComponent],
     templateUrl: "./archive-detail-page.component.html",
     styleUrl: "./archive-detail-page.component.scss",
 })
