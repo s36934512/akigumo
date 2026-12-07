@@ -3,12 +3,12 @@ import { enqueueBatch } from "#app/infrastructure/search-sync/repository/search-
 
 import type { OntologyEditor } from "../api/schema.js";
 
-export async function updateConceptList(input: OntologyEditor["single"]) {
-    const conceptList = input.registryList;
+export async function updateConceptList(input: OntologyEditor) {
+    const registryList = input.registryList;
 
     return prisma.$transaction(async (tx) => {
         const updated = await Promise.all(
-            conceptList.map((concept) =>
+            registryList.map((concept) =>
                 tx.concept.update({
                     where: { id: concept.id },
                     data: {

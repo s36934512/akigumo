@@ -5,8 +5,7 @@ import { RequestSchema, ResponseSchema } from "./schema.js";
 export const route = createRoute({
     method: "post",
     path: "/ontology/editor",
-    summary: "修改實體的資料",
-    description: "",
+    summary: "批次修改實體的 Registry",
     request: {
         body: {
             content: {
@@ -23,7 +22,7 @@ export const route = createRoute({
                     schema: ResponseSchema,
                 },
             },
-            description: "請求成功，回傳流程追蹤 ID",
+            description: "請求已接受，回傳流程追蹤 ID",
         },
         400: {
             description: "請求格式錯誤",

@@ -1,9 +1,11 @@
 import { z } from "zod";
+
 import {
     GraphIntentCreatedEvent,
     GraphOperationResultEvent,
 } from "#app/contracts/index.js";
 import { MachineContextSchema } from "#app/workflow/index.js";
+
 import { OntologyEditorEvent } from "../core/index.js";
 
 const ContextSchema = MachineContextSchema.extend({

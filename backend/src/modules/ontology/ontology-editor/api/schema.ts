@@ -1,24 +1,25 @@
+import {
+    ConceptRegistrySchema,
+    WorkflowResponseSchema,
+} from "@akigumo/contracts";
 import { z } from "@hono/zod-openapi";
 
-import { WorkflowResponseSchema } from "#app/api/response.js";
-import { ConceptRegistrySchema } from "#app/contracts/index.js";
-import { createFlexibleSchema, type InferFlexible } from "#app/schema/index.js";
+const ConceptRegistryEditSchema = z.object({
+    id: z.uuid(),
+    registry: ConceptRegistrySchema,
+});
 
-const ConceptEditSchema = createFlexibleSchema(
-    z.object({
-        id: z.uuid(),
-        registry: ConceptRegistrySchema.single,
-    }),
-);
+export const OntologyEditorSchema = z.object({
+    registryList: ConceptRegistryEditSchema.array()
+        .min(1)
+        .refine(
+            (list) => new Set(list.map((item) => item.id)).size === list.length,
+            { message: "Concept ID 不可重複" },
+        ),
+});
 
-export const OntologyEditorSchema = createFlexibleSchema(
-    z.object({
-        registryList: ConceptEditSchema.array,
-    }),
-);
+export type OntologyEditor = z.infer<typeof OntologyEditorSchema>;
 
-export type OntologyEditor = InferFlexible<typeof OntologyEditorSchema>;
-
-export const RequestSchema = OntologyEditorSchema.single;
+export const RequestSchema = OntologyEditorSchema;
 
 export const ResponseSchema = WorkflowResponseSchema;

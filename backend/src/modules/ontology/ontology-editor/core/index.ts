@@ -1,5 +1,1 @@
-export {
-    ONTOLOGY_EDITOR,
-    OntologyEditorEvent,
-    ontologyEditorProcessor,
-} from "./processor/editor.js";
+export * from "./processor/editor.js";
