@@ -133,6 +133,7 @@
                         <div class="h-80 min-h-0 overflow-hidden rounded-md border">
                             <widget-concept-explorer
                                 [elements]="relationshipGraphElements()"
+                                [selectedNode]="selectedNode()"
                                 (nodeSelect)="onNodeSelect($event)"
                             />
                         </div>
@@ -169,6 +170,14 @@
 
                 <feature-view-concept-archive [conceptId]="concept.id" />
             </div>
+        </aside>
+    } @else if (selectedArchiveId(); as archiveId) {
+        <aside class="h-full min-h-0 w-96 shrink-0 overflow-hidden border-l">
+            <widget-archive-detail-panel
+                class="block h-full w-full"
+                [archiveId]="archiveId"
+                (closed)="clearSelection()"
+            />
         </aside>
     } @else {
         <aside

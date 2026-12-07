@@ -5,6 +5,7 @@ import { DialogService } from "@openng/optimus-ui/dynamicdialog";
 import { injectQuery } from "@tanstack/angular-query-experimental";
 import type { ElementsDefinition } from "cytoscape";
 
+import { ArchiveQuery } from "#app/entities/archive";
 import {
     ConceptQuery,
     type RelationshipEntityReference,
@@ -15,6 +16,7 @@ import { EditConceptComponent } from "#app/features/edit-concept";
 import { ViewConceptArchiveComponent } from "#app/features/view-concept-archive";
 import { searchConcept } from "#app/shared/lib/concept-search";
 import { SelectionStore } from "#app/shared/model/selection-store";
+import { ArchiveDetailPanelComponent } from "#app/widgets/archive-detail-panel";
 import { ConceptExplorerComponent } from "#app/widgets/concept-explorer";
 
 import { toRelationshipElements } from "../model/relationship.adapter";
@@ -22,14 +24,19 @@ import { toRelationshipElements } from "../model/relationship.adapter";
 @Component({
     selector: "page-concept",
     standalone: true,
-    imports: [JsonPipe, ViewConceptArchiveComponent, ConceptExplorerComponent],
+    imports: [
+        JsonPipe,
+        ViewConceptArchiveComponent,
+        ConceptExplorerComponent,
+        ArchiveDetailPanelComponent,
+    ],
     templateUrl: "./concept.component.html",
     providers: [SelectionStore, DialogService, MessageService],
 })
 export class ConceptPageComponent {
     private readonly dialogService = inject(DialogService);
     private readonly conceptQuery = inject(ConceptQuery);
-
+    private readonly archiveQuery = inject(ArchiveQuery);
     protected readonly selectionStore = inject(SelectionStore);
 
     protected readonly conceptListQuery = injectQuery(() =>
@@ -41,6 +48,12 @@ export class ConceptPageComponent {
             this.selectionStore.singleSelectedId() ?? "",
         ),
     );
+
+    protected readonly selectedArchiveQuery = injectQuery(() =>
+        this.archiveQuery.detail(this.selectedArchiveId()),
+    );
+
+    protected readonly selectedArchiveId = signal<string | null>(null);
 
     protected readonly searchTerm = signal("");
 
@@ -69,6 +82,29 @@ export class ConceptPageComponent {
                 ?.nodes.find((concept) => concept.id === selectedId) ?? null
         );
     });
+
+    protected readonly selectedNode =
+        computed<RelationshipEntityReference | null>(() => {
+            const archiveId = this.selectedArchiveId();
+
+            if (archiveId) {
+                return {
+                    entityType: "ARCHIVE",
+                    id: archiveId,
+                };
+            }
+
+            const conceptId = this.selectionStore.singleSelectedId();
+
+            if (conceptId) {
+                return {
+                    entityType: "CONCEPT",
+                    id: conceptId,
+                };
+            }
+
+            return null;
+        });
 
     // 全部 Concept 的瀏覽圖，維持原本 Resolver 資料格式。
     protected readonly graphElements = computed<ElementsDefinition>(() => ({
@@ -132,9 +168,12 @@ export class ConceptPageComponent {
 
     protected clearSelection(): void {
         this.selectionStore.clearSelection();
+        this.selectedArchiveId.set(null);
     }
 
     protected onConceptToggle(conceptId: string): void {
+        this.selectedArchiveId.set(null);
+
         if (this.selectionStore.singleSelectedId() === conceptId) {
             this.selectionStore.clearSelection();
             return;
@@ -149,7 +188,8 @@ export class ConceptPageComponent {
             return;
         }
 
-        // Archive 的選取與詳細資訊，下一步接上。
+        this.selectionStore.clearSelection();
+        this.selectedArchiveId.set(selection.id);
     }
 
     protected onEditConcept(): void {

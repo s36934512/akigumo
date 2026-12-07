@@ -36,6 +36,8 @@ export class ConceptExplorerComponent {
 
     protected readonly nodeSelect = output<RelationshipEntityReference>();
 
+    readonly selectedNode = input<RelationshipEntityReference | null>(null);
+
     private cy?: cytoscape.Core;
 
     constructor() {
@@ -97,6 +99,17 @@ export class ConceptExplorerComponent {
             this.cy.elements().remove();
             this.cy.add(elements);
             this.cy.layout(this.getLayoutConfig()).run();
+            this.syncSelection();
+        });
+
+        effect(() => {
+            this.selectedNode();
+
+            if (!this.cy) {
+                return;
+            }
+
+            this.syncSelection();
         });
     }
 
@@ -132,6 +145,27 @@ export class ConceptExplorerComponent {
                 id: entityId,
             });
         });
+    }
+
+    private syncSelection(): void {
+        if (!this.cy) {
+            return;
+        }
+
+        this.cy.nodes().unselect();
+
+        const selectedNode = this.selectedNode();
+
+        if (!selectedNode) {
+            return;
+        }
+
+        const nodeId = `${selectedNode.entityType}:${selectedNode.id}`;
+        const node = this.cy.getElementById(nodeId);
+
+        if (node.length > 0) {
+            node.select();
+        }
     }
 
     zoomIn(): void {
