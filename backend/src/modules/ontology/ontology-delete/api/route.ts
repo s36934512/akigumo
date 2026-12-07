@@ -6,7 +6,7 @@ export const route = createRoute({
     method: "delete",
     path: "/ontology",
     summary: "刪除實體",
-    description: "刪除指定實體及其關聯。",
+    description: "提交指定實體的刪除請求。",
     request: {
         body: {
             content: {

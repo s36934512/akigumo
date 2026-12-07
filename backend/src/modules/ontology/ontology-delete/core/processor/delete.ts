@@ -4,17 +4,15 @@ import { defineEventContract } from "#app/contracts/index.js";
 import { defineProcessor } from "#app/kernel/index.js";
 
 import { OntologyDeleteSchema } from "../../api/schema.js";
-import * as service from "../service.js";
+import { deleteConceptList } from "../service.js";
 
 export const ONTOLOGY_DELETE = "ONTOLOGY_DELETE";
 
 export const ontologyDeleteProcessor = defineProcessor(
     ONTOLOGY_DELETE,
-    OntologyDeleteSchema.single,
+    OntologyDeleteSchema,
     async (input) => {
-        const conceptIdList = await service.updateConceptList(
-            input.payload.idList,
-        );
+        const conceptIdList = await deleteConceptList(input.payload.id);
 
         return { conceptIdList };
     },

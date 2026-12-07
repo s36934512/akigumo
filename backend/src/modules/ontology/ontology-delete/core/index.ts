@@ -1,5 +1,1 @@
-export {
-    ONTOLOGY_DELETE,
-    OntologyDeleteEvent,
-    ontologyDeleteProcessor,
-} from "./processor/delete.js";
+export * from "./processor/delete.js";

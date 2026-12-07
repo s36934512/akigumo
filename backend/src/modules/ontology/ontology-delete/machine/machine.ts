@@ -13,13 +13,8 @@ export const machine = setup({
         events: {} as MachineEvents,
     },
     guards: {
-        hasGraphSyncData: ({ context }) => {
-            if (context.conceptIdList === null) {
-                return false;
-            }
-
-            return true;
-        },
+        hasConceptToSync: ({ context }) =>
+            context.conceptIdList !== null && context.conceptIdList.length > 0,
     },
     actions: {
         handleDeleteSuccess: assign(machineActions.handleDeleteSuccess),
@@ -27,11 +22,8 @@ export const machine = setup({
         handleFailure: assign(machineActions.handleFailure),
 
         prepareGraphSyncIntent: assign(({ context }) => {
-            if (
-                context.conceptIdList === null ||
-                context.conceptIdList.length === 0
-            ) {
-                return { nextIntent: undefined };
+            if (!context.conceptIdList?.length) {
+                return { nextIntent: null };
             }
 
             return {
@@ -42,7 +34,9 @@ export const machine = setup({
             };
         }),
 
-        clearNextIntent: assign({ nextIntent: undefined }),
+        clearNextIntent: assign({
+            nextIntent: null,
+        }),
     },
 }).createMachine({
     id: "ontologyDelete",
@@ -71,7 +65,7 @@ export const machine = setup({
         CHECK_GRAPH_SYNC: {
             always: [
                 {
-                    guard: "hasGraphSyncData",
+                    guard: "hasConceptToSync",
                     target: "SYNCING_GRAPH",
                     actions: "prepareGraphSyncIntent",
                 },
