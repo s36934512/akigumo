@@ -5,7 +5,10 @@ import { DialogService } from "@openng/optimus-ui/dynamicdialog";
 import { injectQuery } from "@tanstack/angular-query-experimental";
 import type { ElementsDefinition } from "cytoscape";
 
-import { ConceptQuery } from "#app/entities/concept";
+import {
+    ConceptQuery,
+    type RelationshipEntityReference,
+} from "#app/entities/concept";
 import { ConceptDeleteDialogComponent } from "#app/features/concept-delete";
 import { CreateConceptComponent } from "#app/features/create-concept";
 import { EditConceptComponent } from "#app/features/edit-concept";
@@ -138,6 +141,15 @@ export class ConceptPageComponent {
         }
 
         this.selectionStore.setSelected([conceptId]);
+    }
+
+    protected onNodeSelect(selection: RelationshipEntityReference): void {
+        if (selection.entityType === "CONCEPT") {
+            this.onConceptToggle(selection.id);
+            return;
+        }
+
+        // Archive 的選取與詳細資訊，下一步接上。
     }
 
     protected onEditConcept(): void {

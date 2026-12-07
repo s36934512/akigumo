@@ -14,6 +14,7 @@ import cytoscape, {
     type ElementsDefinition,
 } from "cytoscape";
 import cola from "cytoscape-cola";
+import type { RelationshipEntityReference } from "#app/entities/concept";
 
 cytoscape.use(cola);
 
@@ -33,7 +34,7 @@ export class ConceptExplorerComponent {
     private readonly cyCanvas =
         viewChild.required<ElementRef<HTMLDivElement>>("cyCanvas");
 
-    protected readonly conceptToggle = output<string>();
+    protected readonly nodeSelect = output<RelationshipEntityReference>();
 
     private cy?: cytoscape.Core;
 
@@ -116,7 +117,20 @@ export class ConceptExplorerComponent {
         this.cy?.on("tap", "node", (event) => {
             const node = event.target;
 
-            this.conceptToggle.emit(node.id());
+            const entityType = node.data("entityType");
+            const entityId = node.data("entityId");
+
+            if (
+                (entityType !== "CONCEPT" && entityType !== "ARCHIVE") ||
+                typeof entityId !== "string"
+            ) {
+                return;
+            }
+
+            this.nodeSelect.emit({
+                entityType,
+                id: entityId,
+            });
         });
     }
 

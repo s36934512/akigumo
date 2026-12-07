@@ -83,7 +83,7 @@
             <section class="relative min-h-0 min-w-0 flex-1 overflow-hidden">
                 <widget-concept-explorer
                     [elements]="graphElements()"
-                    (conceptToggle)="onConceptToggle($event)"
+                    (nodeSelect)="onNodeSelect($event)"
                 />
             </section>
         }
@@ -133,7 +133,7 @@
                         <div class="h-80 min-h-0 overflow-hidden rounded-md border">
                             <widget-concept-explorer
                                 [elements]="relationshipGraphElements()"
-                                (conceptToggle)="onConceptToggle($event)"
+                                (nodeSelect)="onNodeSelect($event)"
                             />
                         </div>
                     }
