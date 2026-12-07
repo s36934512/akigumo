@@ -4,7 +4,6 @@ import { DefaultService } from "#app/shared/api";
 import type {
     PostApiV1ArchiveOrderListBody,
     PostApiV1ArchiveQueryBody,
-    PostApiV1ArchiveReorderBody,
 } from "#app/shared/api/model";
 
 @Service()

@@ -4,6 +4,7 @@ import { ArchiveDetailPageComponent } from "#app/pages/archive-detail";
 import { ArchiveTrashPageComponent } from "#app/pages/archive-trash";
 import { ConceptPageComponent } from "#app/pages/concept";
 import { ExplorerPageComponent } from "#app/pages/explorer";
+import { StatisticsPageComponent } from "#app/pages/statistics/ui/statistics.component";
 
 import { AppShellComponent } from "./layouts/app-shell/app-shell.component";
 
@@ -27,6 +28,10 @@ export const routes: Routes = [
             {
                 path: "trash",
                 component: ArchiveTrashPageComponent,
+            },
+            {
+                path: "statistics",
+                component: StatisticsPageComponent,
             },
             {
                 path: "",

@@ -1,0 +1,123 @@
+<section class="flex flex-col gap-6">
+    <header>
+        <h1 class="text-2xl font-semibold">統計</h1>
+        <p class="mt-1 text-sm text-gray-500">查看 Archive、File 與 Concept 的數量與分布。</p>
+    </header>
+
+    @if (overview.isPending()) {
+        <p class="text-sm text-gray-500">載入統計資料中...</p>
+    } @else if (overview.isError()) {
+        <p class="text-sm text-red-500">無法載入統計資料。</p>
+    } @else if (overview.data(); as data) {
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <!-- Archive -->
+            <section class="rounded-lg border p-4">
+                <h2 class="text-lg font-semibold">Archive</h2>
+
+                <p class="mt-4 text-sm text-gray-500">總數</p>
+                <p class="text-3xl font-semibold">{{ data.archive.total }}</p>
+
+                <p class="mt-3 text-sm text-gray-500">已刪除</p>
+                <p class="text-xl font-medium">{{ data.archive.deleted }}</p>
+            </section>
+
+            <!-- File -->
+            <section class="rounded-lg border p-4">
+                <h2 class="text-lg font-semibold">File</h2>
+
+                <p class="mt-4 text-sm text-gray-500">總數</p>
+                <p class="text-3xl font-semibold">{{ data.file.total }}</p>
+
+                <p class="mt-3 text-sm text-gray-500">已刪除</p>
+                <p class="text-xl font-medium">{{ data.file.deleted }}</p>
+
+                <p class="mt-3 text-sm text-gray-500">總容量</p>
+                <p class="text-xl font-medium">{{ formatBytes(data.file.totalSize) }}</p>
+            </section>
+
+            <!-- Concept -->
+            <section class="rounded-lg border p-4">
+                <h2 class="text-lg font-semibold">Concept</h2>
+
+                <p class="mt-4 text-sm text-gray-500">總數</p>
+                <p class="text-3xl font-semibold">{{ data.concept.total }}</p>
+
+                <p class="mt-3 text-sm text-gray-500">已刪除</p>
+                <p class="text-xl font-medium">{{ data.concept.deleted }}</p>
+
+                <p class="mt-3 text-sm text-gray-500">已驗證 / 未驗證</p>
+                <p class="text-xl font-medium">
+                    {{ data.concept.verified }} /
+                    {{ data.concept.unverified }}
+                </p>
+            </section>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <section class="rounded-lg border p-4">
+                <h2 class="text-lg font-semibold">Archive 類型分布</h2>
+
+                <div class="mt-4 flex flex-col gap-3">
+                    @for (item of data.archive.byType; track item.type) {
+                        <div class="flex flex-col gap-1">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm">{{ item.type }}</span>
+                                <span class="text-sm font-medium">
+                                    {{ item.count }}
+                                    <span class="text-gray-500">
+                                        ({{ getPercentage(item.count, data.archive.total) }}%)
+                                    </span>
+                                </span>
+                            </div>
+
+                            <div class="h-2 overflow-hidden rounded-full bg-gray-200">
+                                <div
+                                    class="h-full rounded-full bg-blue-500"
+                                    [style.width.%]="getPercentage(item.count, data.archive.total)"
+                                ></div>
+                            </div>
+                        </div>
+                    } @empty {
+                        <p class="text-sm text-gray-500">沒有資料</p>
+                    }
+                </div>
+            </section>
+
+            <section class="rounded-lg border p-4">
+                <h2 class="text-lg font-semibold">Archive 狀態分布</h2>
+
+                <div class="mt-4 flex flex-col gap-3">
+                    @for (item of data.archive.byStatus; track item.status) {
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm">{{ item.status }}</span>
+                            <span class="text-sm font-medium">{{ item.count }}</span>
+                        </div>
+                    } @empty {
+                        <p class="text-sm text-gray-500">沒有資料</p>
+                    }
+                </div>
+            </section>
+        </div>
+
+        <section class="rounded-lg border p-4">
+            <h2 class="text-lg font-semibold">File MIME Type 分布</h2>
+
+            <div class="mt-4 flex flex-col gap-3">
+                @for (item of data.file.byMimeType; track item.mimeType) {
+                    <div class="flex flex-col gap-1">
+                        <div class="flex items-center justify-between gap-4">
+                            <span class="text-sm break-all">
+                                {{ item.mimeType ?? "未知類型" }}
+                            </span>
+                            <span class="shrink-0 text-sm font-medium"> {{ item.count }} 個 </span>
+                        </div>
+
+                        <p class="text-xs text-gray-500">{{ formatBytes(item.size) }}</p>
+                    </div>
+                } @empty {
+                    <p class="text-sm text-gray-500">沒有資料</p>
+                }
+            </div>
+        </section>
+    }
+</section>

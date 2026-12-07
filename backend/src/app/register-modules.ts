@@ -26,6 +26,7 @@ import { capability as ontologyRegistryCapability } from "#app/modules/ontology/
 import { capability as ontologyRelationshipCapability } from "#app/modules/ontology/ontology-relationship/index.js";
 import { capability as ontologyResolverCapability } from "#app/modules/ontology/ontology-resolver/index.js";
 import { capability as searchCapability } from "#app/modules/search/index.js";
+import { capability as statisticsOverviewCapability } from "#app/modules/statistics/statistics-overview/index.js";
 import { capability as systemArchiveServeCapability } from "#app/modules/system/archive/index.js";
 import { capability as systemWorkflowBootstrapCapability } from "#app/modules/system/workflow-bootstrap/index.js";
 import {
@@ -63,6 +64,7 @@ const capabilityList: ModuleCapability[] = [
     ontologyRelationshipCapability,
     ontologyResolverCapability,
     searchCapability,
+    statisticsOverviewCapability,
     systemArchiveServeCapability,
     systemWorkflowBootstrapCapability,
 ];

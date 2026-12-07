@@ -24,6 +24,7 @@ import type {
   GetApiV1IdArchiveId200,
   GetApiV1Search200,
   GetApiV1SearchParams,
+  GetApiV1StatisticsOverview200,
   PostApiV1ArchiveAttach202,
   PostApiV1ArchiveAttachBody,
   PostApiV1ArchiveConcept202,
@@ -429,6 +430,19 @@ export class DefaultService {
       );
     }
   /**
+ * 取得 Archive、File 與 Concept 的統計資料。
+ * @summary 取得系統統計總覽
+ */
+ getApiV1StatisticsOverview<TData = GetApiV1StatisticsOverview200>(
+
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/statistics/overview`, method: 'GET'
+    },
+      this.http,
+      );
+    }
+  /**
  * 以 fileId 從磁碟讀取原始檔案，回傳 binary content 與正確的 Content-Type。圖片類型可直接作為 <img src="..."> 使用。
  * @summary 讀取檔案原始內容
  */
@@ -480,5 +494,6 @@ export type PostApiV1OntologyRegistryClientResult = NonNullable<PostApiV1Ontolog
 export type PostApiV1OntologyRelationshipClientResult = NonNullable<PostApiV1OntologyRelationship200>
 export type PostApiV1OntologyResolverClientResult = NonNullable<PostApiV1OntologyResolver200>
 export type GetApiV1SearchClientResult = NonNullable<GetApiV1Search200>
+export type GetApiV1StatisticsOverviewClientResult = NonNullable<GetApiV1StatisticsOverview200>
 export type GetApiV1RawFileIdClientResult = NonNullable<Blob>
 export type GetApiV1DownloadFileIdClientResult = NonNullable<Blob>

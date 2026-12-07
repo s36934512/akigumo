@@ -41,6 +41,7 @@ export class NavigationSidebarComponent {
         { label: "全部漫畫", routerLink: "/explorer", icon: "pi pi-th-large" },
         { label: "標籤管理", routerLink: "/ontology", icon: "pi pi-tags" },
         { label: "垃圾桶", routerLink: "/trash", icon: "pi pi-trash" },
+        { label: "統計", routerLink: "/statistics", icon: "pi pi-chart-bar" },
     ];
 
     toggleExpanded(): void {
