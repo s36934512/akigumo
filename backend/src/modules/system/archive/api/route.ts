@@ -1,4 +1,12 @@
-import { createRoute, z } from "@hono/zod-openapi";
+import { createRoute } from "@hono/zod-openapi";
+
+import {
+    binaryResponseSchema,
+    fileIdParamSchema,
+    notFoundResponseSchema,
+    partialBinaryResponseSchema,
+    rangeNotSatisfiableResponseSchema,
+} from "./schema.js";
 
 export const rawRoute = createRoute({
     method: "get",
@@ -6,29 +14,15 @@ export const rawRoute = createRoute({
     summary: "讀取檔案原始內容",
     description:
         "以 fileId 從磁碟讀取原始檔案，回傳 binary content 與正確的 Content-Type。" +
-        '圖片類型可直接作為 <img src="..."> 使用。',
+        '圖片類型可直接作為 <img src="..."> 使用，並支援 HTTP Range。',
     request: {
-        params: z.object({
-            fileId: z.uuid().openapi({ description: "檔案 UUID" }),
-        }),
+        params: fileIdParamSchema,
     },
     responses: {
-        200: {
-            content: {
-                "application/octet-stream": {
-                    schema: z.any(),
-                },
-            },
-            description: "Binary file content",
-        },
-        404: {
-            content: {
-                "application/json": {
-                    schema: z.object({ error: z.string() }),
-                },
-            },
-            description: "File not found or not accessible",
-        },
+        200: binaryResponseSchema,
+        206: partialBinaryResponseSchema,
+        404: notFoundResponseSchema,
+        416: rangeNotSatisfiableResponseSchema,
     },
 });
 
@@ -37,28 +31,14 @@ export const downloadRoute = createRoute({
     path: "/download/{fileId}",
     summary: "下載原始檔案",
     description:
-        "以 fileId 從磁碟讀取原始檔案，並以 attachment 方式回傳，使用原始檔名作為下載檔名。",
+        "以 fileId 從磁碟讀取原始檔案，並以 attachment 方式回傳，使用原始檔名作為下載檔名，並支援 HTTP Range 與下載續傳。",
     request: {
-        params: z.object({
-            fileId: z.uuid().openapi({ description: "檔案 UUID" }),
-        }),
+        params: fileIdParamSchema,
     },
     responses: {
-        200: {
-            content: {
-                "application/octet-stream": {
-                    schema: z.any(),
-                },
-            },
-            description: "Binary file content",
-        },
-        404: {
-            content: {
-                "application/json": {
-                    schema: z.object({ error: z.string() }),
-                },
-            },
-            description: "File not found or not accessible",
-        },
+        200: binaryResponseSchema,
+        206: partialBinaryResponseSchema,
+        404: notFoundResponseSchema,
+        416: rangeNotSatisfiableResponseSchema,
     },
 });

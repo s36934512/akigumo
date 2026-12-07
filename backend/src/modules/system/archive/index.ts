@@ -1,5 +1,5 @@
-import { handleArchiveDownload, handleArchiveServe } from "./api/handler.js";
+import { handleArchiveDownload, handleArchiveRaw } from "./api/handler.js";
 
 export const capability = {
-    routes: [handleArchiveServe, handleArchiveDownload],
+    routes: [handleArchiveRaw, handleArchiveDownload],
 };
