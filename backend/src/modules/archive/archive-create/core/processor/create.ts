@@ -1,3 +1,4 @@
+import { ArchiveParentSchema } from "@akigumo/contracts";
 import { z } from "zod";
 
 import { defineEventContract } from "#app/contracts/workflow.js";
@@ -29,7 +30,7 @@ export const ArchiveCreateEvent = defineEventContract(ARCHIVE_CREATE, [
         code: "SUCCEEDED",
         dataSchema: z.object({
             archiveId: z.uuid(),
-            parentList: RequestSchema.shape.parentList,
+            parentList: ArchiveParentSchema.array(),
         }),
     },
 ]);

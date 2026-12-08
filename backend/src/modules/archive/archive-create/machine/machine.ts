@@ -15,11 +15,11 @@ export const machine = setup({
     actions: {
         handleCreateSuccess: assign(machineActions.handleCreateSuccess),
 
-        prepareSyncIntent: assign(({ context }) => {
+        handleFailure: assign(machineActions.handleFailure),
+
+        prepareGraphSyncIntent: assign(({ context }) => {
             if (context.archiveId === null || context.parentList === null) {
-                return {
-                    nextIntent: undefined,
-                };
+                return { nextIntent: null };
             }
 
             return {
@@ -31,16 +31,11 @@ export const machine = setup({
         }),
 
         clearNextIntent: assign({
-            nextIntent: undefined,
+            nextIntent: null,
         }),
-
-        handleFailure: assign(({ event }) => ({
-            error: "error" in event ? event.error : "Unknown error",
-            nextIntent: undefined,
-        })),
     },
 }).createMachine({
-    id: "createArchive",
+    id: "archiveCreate",
     initial: "RECEIVING_REQUEST",
     on: {
         "*": {
@@ -49,17 +44,17 @@ export const machine = setup({
         },
     },
     context: {
-        archiveId: null,
-        parentList: null,
         error: null,
         nextIntent: null,
+        archiveId: null,
+        parentList: null,
     },
     states: {
         RECEIVING_REQUEST: {
             on: {
                 ARCHIVE_CREATE_SUCCEEDED: {
                     target: "SYNCING_GRAPH",
-                    actions: ["handleCreateSuccess", "prepareSyncIntent"],
+                    actions: ["handleCreateSuccess", "prepareGraphSyncIntent"],
                 },
             },
         },
@@ -69,21 +64,21 @@ export const machine = setup({
                 GRAPH_INTENT_CREATED_SUCCEEDED: {
                     actions: "clearNextIntent",
                 },
+
                 GRAPH_OPERATION_RESULT_SUCCEEDED: {
                     target: "SUCCESS",
-                    actions: "clearNextIntent",
                 },
             },
         },
 
         SUCCESS: {
-            type: "final",
             entry: "clearNextIntent",
+            type: "final",
         },
 
         FAILED: {
-            type: "final",
             entry: "clearNextIntent",
+            type: "final",
         },
     },
 });

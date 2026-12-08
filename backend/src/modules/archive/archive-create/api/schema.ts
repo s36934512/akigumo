@@ -1,14 +1,14 @@
-import { ArchivePlacementParentSchema } from "@akigumo/contracts";
-
+import {
+    ArchiveParentSchema,
+    WorkflowResponseSchema,
+} from "@akigumo/contracts";
 import { z } from "zod";
-
-import { WorkflowResponseSchema } from "#app/api/response.js";
 
 export const RequestSchema = z
     .object({
         type: z.enum(["WORK", "SERIES", "COLLECTION"]),
         name: z.string().trim().min(1),
-        parentList: z.array(ArchivePlacementParentSchema).default([]),
+        parentList: z.array(ArchiveParentSchema).default([]),
     })
     .superRefine(({ parentList }, ctx) => {
         const hasRoot = parentList.some(({ type }) => type === "ROOT");

@@ -1,3 +1,4 @@
+import { ArchiveParentSchema } from "@akigumo/contracts";
 import { z } from "zod";
 
 import {
@@ -6,12 +7,11 @@ import {
 } from "#app/contracts/index.js";
 import { MachineContextSchema } from "#app/workflow/index.js";
 
-import { RequestSchema } from "../api/schema.js";
 import { ArchiveCreateEvent } from "../core/processor/create.js";
 
 const ContextSchema = MachineContextSchema.extend({
     archiveId: z.uuid().nullable(),
-    parentList: RequestSchema.shape.parentList.nullable(),
+    parentList: ArchiveParentSchema.array().nullable(),
 });
 
 export type MachineContext = z.infer<typeof ContextSchema>;
