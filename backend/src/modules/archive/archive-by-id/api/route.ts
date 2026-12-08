@@ -1,16 +1,14 @@
-import { createRoute, z } from "@hono/zod-openapi";
+import { createRoute } from "@hono/zod-openapi";
 
-import { ResponseSchema } from "./schema.js";
+import { RequestSchema, ResponseSchema } from "./schema.js";
 
 export const route = createRoute({
     method: "get",
     path: "/id/{archiveId}",
-    summary: "瀏覽 檔案 結構",
-    description: "",
+    summary: "取得 Archive 結構",
+    description: "根據 Archive ID 取得 Archive 詳細資料及其結構。",
     request: {
-        params: z.object({
-            archiveId: z.uuid().openapi({ description: "Archive UUID" }),
-        }),
+        params: RequestSchema,
     },
     responses: {
         200: {
@@ -19,10 +17,10 @@ export const route = createRoute({
                     schema: ResponseSchema,
                 },
             },
-            description: "Archive structure retrieved successfully.",
+            description: "成功取得 Archive 結構。",
         },
         404: {
-            description: "Archive not found.",
+            description: "找不到指定的 Archive。",
         },
     },
 });
