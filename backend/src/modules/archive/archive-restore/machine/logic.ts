@@ -6,7 +6,7 @@ import { ArchiveRestoreEvent } from "../core/processor/restore.js";
 import type { MachineEvents } from "./schema.js";
 
 export const machineActions = {
-    handleSaveSuccess({ event }: { event: MachineEvents }) {
+    handleRestoreSuccess({ event }: { event: MachineEvents }) {
         assertEvent(event, ArchiveRestoreEvent.SUCCEEDED);
 
         return {
