@@ -2,11 +2,13 @@ import _ from "lodash";
 import { v5 as uuidv5, v7 as uuidv7 } from "uuid";
 
 import { ONTOLOGY_NAMESPACE } from "#app/modules/ontology/constants.js";
-import type { ConceptRegistryWithId } from "#app/shared/schema/concept/index.js";
+import type {
+    ConceptRegistryWithId,
+    ConceptRegistryWithTemporaryId,
+} from "#app/shared/schema/concept/index.js";
 import { normalizeValue } from "#app/utils/object.js";
 
 import type { OntologyAssociation } from "../api/schema.js";
-import type { ConceptRegistryWithTemporaryId } from "./schema.js";
 
 // ==========================================
 // 1. 補全與標準化階段 (Normalizer)
