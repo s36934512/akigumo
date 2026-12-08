@@ -1,4 +1,5 @@
 import { z } from "zod";
+
 import { ErrorDetailSchema } from "./error.js";
 
 export const RESULT_STATUS = {

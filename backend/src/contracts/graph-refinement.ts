@@ -1,4 +1,5 @@
 import { z } from "zod";
+
 import { ErrorDetailSchema } from "./error.js";
 
 const GRAPH_REFINEMENT_REQUEST_VERSION = "1.0.0";
