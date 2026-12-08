@@ -1,5 +1,8 @@
 import { inject, Service } from "@angular/core";
-import { queryOptions } from "@tanstack/angular-query-experimental";
+import {
+    infiniteQueryOptions,
+    queryOptions,
+} from "@tanstack/angular-query-experimental";
 
 import type { PostApiV1OntologyQueryBody } from "#app/shared/api/model";
 
@@ -13,6 +16,10 @@ export const conceptListQueryKey = (query: PostApiV1OntologyQueryBody) =>
 export const conceptRelationshipQueryKey = (conceptId: string) =>
     [...conceptQueryKey, "relationship", conceptId] as const;
 
+export const conceptInfiniteListQueryKey = (
+    query: Omit<PostApiV1OntologyQueryBody, "page">,
+) => [...conceptQueryKey, "infinite-list", query] as const;
+
 @Service()
 export class ConceptQuery {
     private readonly conceptApi = inject(ConceptApi);
@@ -22,6 +29,22 @@ export class ConceptQuery {
             queryKey: conceptListQueryKey(query),
 
             queryFn: () => this.conceptApi.getList(query),
+        });
+    }
+
+    public infiniteList(query: Omit<PostApiV1OntologyQueryBody, "page">) {
+        return infiniteQueryOptions({
+            queryKey: conceptInfiniteListQueryKey(query),
+            queryFn: ({ pageParam }) =>
+                this.conceptApi.getList({
+                    ...query,
+                    page: pageParam,
+                }),
+            initialPageParam: 1,
+            getNextPageParam: (lastPage) =>
+                lastPage.pagination.hasNextPage
+                    ? lastPage.pagination.page + 1
+                    : undefined,
         });
     }
 

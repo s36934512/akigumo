@@ -1,0 +1,50 @@
+<section class="flex flex-col gap-4">
+    <label class="flex flex-col gap-1.5">
+        <span class="text-sm font-medium">Name *</span>
+
+        <input
+            pInputText
+            class="w-full"
+            [ngModel]="name()"
+            (ngModelChange)="name.set($event); updateDraft()"
+            placeholder="輸入 Concept 名稱"
+        />
+    </label>
+
+    <label class="flex flex-col gap-1.5">
+        <span class="text-sm font-medium">Description</span>
+
+        <textarea
+            class="w-full"
+            rows="3"
+            [ngModel]="description()"
+            (ngModelChange)="description.set($event); updateDraft()"
+            placeholder="輸入 Concept 描述（選填）"
+        ></textarea>
+    </label>
+
+    <div class="flex flex-col gap-1.5">
+        <div class="flex items-center justify-between">
+            <span class="text-sm font-medium">Metadata (JSON)</span>
+            <span class="text-xs text-[var(--text-color-secondary)]"> Optional </span>
+        </div>
+
+        <p class="text-xs text-[var(--text-color-secondary)]">
+            以 JSON 格式儲存目前 Concept 的附加資料。
+        </p>
+
+        <textarea
+            class="w-full font-mono text-sm"
+            rows="6"
+            [ngModel]="metadataText()"
+            (ngModelChange)="metadataText.set($event); updateDraft()"
+            placeholder='輸入 Metadata JSON（選填），例如：{"category": "technology"}'
+        ></textarea>
+
+        @if (metadataError(); as error) {
+            <p class="text-sm text-red-500">
+                {{ error }}
+            </p>
+        }
+    </div>
+</section>

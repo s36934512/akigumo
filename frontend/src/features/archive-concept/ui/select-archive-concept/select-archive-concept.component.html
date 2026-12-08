@@ -1,0 +1,54 @@
+<section class="flex min-w-0 flex-col gap-3">
+    <input
+        pInputText
+        class="w-full"
+        type="search"
+        placeholder="搜尋 Concept"
+        [ngModel]="searchKeyword()"
+        [disabled]="disabled()"
+        (ngModelChange)="setSearchKeyword($event)"
+    />
+
+    @if (conceptListQuery.isPending()) {
+        <p>正在載入 Concept…</p>
+    } @else if (conceptListQuery.isError()) {
+        <p>載入 Concept 失敗。</p>
+    } @else {
+        <div class="flex max-h-96 flex-col gap-2 overflow-y-auto">
+            @for (concept of conceptList(); track concept.id) {
+                <label class="flex items-start gap-3 rounded-md border p-3">
+                    <p-checkbox
+                        [binary]="true"
+                        [ngModel]="selectedConceptIdSet().has(concept.id)"
+                        [disabled]="disabled()"
+                        (ngModelChange)="toggleSelection(concept.id)"
+                    />
+
+                    <span class="flex min-w-0 flex-col gap-1">
+                        <span class="font-medium">
+                            {{ concept.name }}
+                        </span>
+
+                        @if (concept.description) {
+                            <span class="text-sm">
+                                {{ concept.description }}
+                            </span>
+                        }
+                    </span>
+                </label>
+            } @empty {
+                <p>沒有符合條件的 Concept。</p>
+            }
+        </div>
+
+        @if (conceptListQuery.hasNextPage()) {
+            <p-button
+                label="載入更多"
+                severity="secondary"
+                [outlined]="true"
+                [disabled]="conceptListQuery.isFetching() || disabled()"
+                (onClick)="loadNextPage()"
+            />
+        }
+    }
+</section>

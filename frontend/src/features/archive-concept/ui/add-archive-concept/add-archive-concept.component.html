@@ -1,0 +1,53 @@
+<section class="flex min-w-0 flex-col gap-4">
+    <div class="flex gap-2">
+        <p-button
+            label="選取既有 Concept"
+            [severity]="mode() === 'existing' ? 'primary' : 'secondary'"
+            [outlined]="mode() !== 'existing'"
+            [disabled]="isPending()"
+            (onClick)="setMode('existing')"
+        />
+
+        <p-button
+            label="建立新 Concept"
+            [severity]="mode() === 'create' ? 'primary' : 'secondary'"
+            [outlined]="mode() !== 'create'"
+            [disabled]="isPending()"
+            (onClick)="setMode('create')"
+        />
+    </div>
+
+    @if (mode() === "existing") {
+        <feature-select-archive-concept
+            [existingConceptIdList]="existingConceptIdList()"
+            [disabled]="isPending()"
+            (selectionChange)="selectedConceptIdList.set($event)"
+        />
+    } @else {
+        <feature-create-archive-concept (draftChange)="newConceptDraft.set($event)" />
+    }
+
+    <footer class="flex items-center justify-between gap-4 border-t pt-3">
+        <span class="text-sm text-[var(--text-color-secondary)]">
+            @if (mode() === "existing") {
+                已選取 {{ selectedConceptIdList().length }} 個
+            }
+        </span>
+
+        <div class="flex items-center gap-2">
+            <p-button
+                label="取消"
+                severity="secondary"
+                [outlined]="true"
+                [disabled]="isPending()"
+                (onClick)="cancel()"
+            />
+
+            <p-button
+                [label]="isPending() ? '新增中…' : mode() === 'create' ? '建立並關聯' : '新增關聯'"
+                [disabled]="!canSubmit()"
+                (onClick)="submit()"
+            />
+        </div>
+    </footer>
+</section>
