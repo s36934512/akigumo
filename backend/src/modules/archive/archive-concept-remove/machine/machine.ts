@@ -13,24 +13,18 @@ export const machine = setup({
         events: {} as MachineEvents,
     },
     guards: {
-        hasGraphSyncData: ({ context }) => {
-            if (context.request === null) {
-                return false;
-            }
-
-            return true;
-        },
+        hasGraphSyncData: ({ context }) => context.request !== null,
     },
     actions: {
         handleSaveSuccess: assign(machineActions.handleSaveSuccess),
 
         handleFailure: assign(machineActions.handleFailure),
 
-        clearNextIntent: assign({ nextIntent: undefined }),
+        clearNextIntent: assign({ nextIntent: null }),
 
         prepareGraphSyncIntent: assign(({ context }) => {
             if (context.request === null) {
-                return { nextIntent: undefined };
+                return { nextIntent: null };
             }
 
             return {
@@ -45,7 +39,7 @@ export const machine = setup({
     },
 }).createMachine({
     id: "archive-concept-remove",
-    initial: "INDEXING",
+    initial: "REMOVING_ASSOCIATION",
     on: {
         "*": {
             target: ".FAILED",
@@ -58,18 +52,26 @@ export const machine = setup({
         request: null,
     },
     states: {
-        INDEXING: {
+        REMOVING_ASSOCIATION: {
             on: {
                 WORKFLOW_BOOTSTRAP_SUCCEEDED: {
-                    actions: ["handleSaveSuccess"],
+                    target: "CHECK_GRAPH_SYNC",
+                    actions: "handleSaveSuccess",
                 },
             },
+        },
 
-            always: {
-                guard: "hasGraphSyncData",
-                target: "SYNCING_GRAPH",
-                actions: "prepareGraphSyncIntent",
-            },
+        CHECK_GRAPH_SYNC: {
+            always: [
+                {
+                    guard: "hasGraphSyncData",
+                    target: "SYNCING_GRAPH",
+                    actions: "prepareGraphSyncIntent",
+                },
+                {
+                    target: "SUCCESS",
+                },
+            ],
         },
 
         SYNCING_GRAPH: {

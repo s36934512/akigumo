@@ -10,7 +10,7 @@ import { ArchiveConceptRemoveSchema } from "../api/schema.js";
 import { ArchiveConceptRemoveEvent } from "../core/processor/archive-concept-remove.js";
 
 const ContextSchema = MachineContextSchema.extend({
-    request: ArchiveConceptRemoveSchema.array.nullable(),
+    request: ArchiveConceptRemoveSchema.array().nullable(),
 });
 
 export type MachineContext = z.infer<typeof ContextSchema>;

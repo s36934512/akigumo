@@ -10,7 +10,7 @@ export const ArchiveConceptRemoveEvent = defineEventContract(
     [
         {
             code: "SUCCEEDED",
-            dataSchema: ArchiveConceptRemoveSchema.array,
+            dataSchema: ArchiveConceptRemoveSchema.array(),
         },
     ],
 );
