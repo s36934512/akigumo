@@ -2,7 +2,8 @@ import { DestroyRef, inject, Service } from "@angular/core";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 
 import { SseBrokerService } from "#app/shared/services/sse-broker.service";
-import { conceptListQueryKey } from "./concept.query";
+
+import { conceptQueryKey } from "./concept.query";
 
 @Service()
 export class ConceptSync {
@@ -18,7 +19,7 @@ export class ConceptSync {
             "GRAPH_CHANGED",
             () => {
                 void this.queryClient.invalidateQueries({
-                    queryKey: conceptListQueryKey,
+                    queryKey: conceptQueryKey,
                 });
             },
         );

@@ -48,6 +48,8 @@ import type {
   PostApiV1OntologyEditorBody,
   PostApiV1OntologyPair202,
   PostApiV1OntologyPairBodyItem,
+  PostApiV1OntologyQuery200,
+  PostApiV1OntologyQueryBody,
   PostApiV1OntologyRegistry202,
   PostApiV1OntologyRegistryBodyItem,
   PostApiV1OntologyRelationship200,
@@ -388,6 +390,21 @@ export class DefaultService {
       );
     }
   /**
+ * 依搜尋條件、排序及分頁取得 Concept 清單。
+ * @summary 查詢 Concept
+ */
+ postApiV1OntologyQuery<TData = PostApiV1OntologyQuery200>(
+    postApiV1OntologyQueryBody?: PostApiV1OntologyQueryBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/ontology/query`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1OntologyQueryBody
+    },
+      this.http,
+      );
+    }
+  /**
  * 建立尚未存在的 Concept
  * @summary 批次註冊 Concept
  */
@@ -489,6 +506,7 @@ export type PostApiV1ArchiveIntentClientResult = NonNullable<PostApiV1ArchiveInt
 export type DeleteApiV1OntologyClientResult = NonNullable<DeleteApiV1Ontology202>
 export type PostApiV1OntologyEditorClientResult = NonNullable<PostApiV1OntologyEditor202>
 export type PostApiV1OntologyPairClientResult = NonNullable<PostApiV1OntologyPair202>
+export type PostApiV1OntologyQueryClientResult = NonNullable<PostApiV1OntologyQuery200>
 export type PostApiV1OntologyRegistryClientResult = NonNullable<PostApiV1OntologyRegistry202>
 export type PostApiV1OntologyRelationshipClientResult = NonNullable<PostApiV1OntologyRelationship200>
 export type PostApiV1OntologyResolverClientResult = NonNullable<PostApiV1OntologyResolver200>
