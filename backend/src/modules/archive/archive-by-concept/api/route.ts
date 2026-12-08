@@ -1,6 +1,6 @@
-import { ArchiveTypeSchema } from "@akigumo/contracts";
+import { createRoute } from "@hono/zod-openapi";
 
-import { createRoute, z } from "@hono/zod-openapi";
+import { RequestSchema, ResponseSchema } from "./schema.js";
 
 export const route = createRoute({
     method: "get",
@@ -9,28 +9,14 @@ export const route = createRoute({
     description:
         "Returns the IDs of non-deleted archives that reference the specified concept.",
     request: {
-        params: z.object({
-            conceptId: z.uuid().openapi({ description: "Concept UUID" }),
-        }),
+        params: RequestSchema,
     },
     responses: {
         200: {
-            description: "List of archive IDs",
+            description: "List of archives referencing the concept",
             content: {
                 "application/json": {
-                    schema: z
-                        .object({
-                            id: z
-                                .uuid()
-                                .openapi({ description: "Archive UUID" }),
-                            name: z
-                                .string()
-                                .openapi({ description: "Archive name" }),
-                            type: ArchiveTypeSchema.openapi({
-                                description: "Archive type",
-                            }),
-                        })
-                        .array(),
+                    schema: ResponseSchema,
                 },
             },
         },

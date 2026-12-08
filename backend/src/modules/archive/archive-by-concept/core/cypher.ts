@@ -18,8 +18,11 @@ export const query = `
     WITH withArchiveList, keyArchiveList,
         collect(DISTINCT a3.id) AS hasConceptList
 
-    RETURN [
-        id IN withArchiveList + keyArchiveList + hasConceptList
-        WHERE id IS NOT NULL
-    ] AS archiveList
+    WITH withArchiveList + keyArchiveList + hasConceptList AS archiveList
+
+    UNWIND archiveList AS archiveId
+    WITH DISTINCT archiveId
+    WHERE archiveId IS NOT NULL
+
+    RETURN collect(archiveId) AS archiveList
 `;
