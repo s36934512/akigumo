@@ -1,4 +1,5 @@
 import {
+    ConceptAssociationSchema,
     ConceptRegistrySchema,
     WorkflowResponseSchema,
 } from "@akigumo/contracts";
@@ -6,12 +7,18 @@ import { z } from "zod";
 
 export const ArchiveConceptSchema = z.object({
     archiveId: z.uuid(),
-    conceptIdList: z.uuid().array(),
-    newConceptList: ConceptRegistrySchema.array(),
+    ...ConceptAssociationSchema.shape,
 });
 
 export type ArchiveConcept = z.infer<typeof ArchiveConceptSchema>;
 
-export const RequestSchema = ArchiveConceptSchema.array();
+export const RequestSchema = ArchiveConceptSchema.extend({
+    newConceptList: ConceptRegistrySchema.extend({
+        metadata: z.json().openapi({
+            type: ["string", "number", "boolean", "object", "array", "null"],
+            description: "Arbitrary JSON value",
+        }),
+    }).array(),
+}).array();
 
 export const ResponseSchema = WorkflowResponseSchema;

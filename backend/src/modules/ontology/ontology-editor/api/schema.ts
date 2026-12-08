@@ -6,7 +6,12 @@ import { z } from "@hono/zod-openapi";
 
 const ConceptRegistryEditSchema = z.object({
     id: z.uuid(),
-    registry: ConceptRegistrySchema,
+    registry: ConceptRegistrySchema.extend({
+        metadata: z.json().openapi({
+            type: ["string", "number", "boolean", "object", "array", "null"],
+            description: "Arbitrary JSON value",
+        }),
+    }),
 });
 
 export const OntologyEditorSchema = z.object({

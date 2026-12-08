@@ -1,5 +1,6 @@
 import {
     ConceptAssociationSchema,
+    ConceptRegistrySchema,
     WorkflowResponseSchema,
 } from "@akigumo/contracts";
 import { z } from "@hono/zod-openapi";
@@ -11,6 +12,13 @@ export const OntologyAssociationSchema = z.object({
 
 export type OntologyAssociation = z.infer<typeof OntologyAssociationSchema>;
 
-export const RequestSchema = OntologyAssociationSchema.array();
+export const RequestSchema = OntologyAssociationSchema.extend({
+    newConceptList: ConceptRegistrySchema.extend({
+        metadata: z.json().openapi({
+            type: ["string", "number", "boolean", "object", "array", "null"],
+            description: "Arbitrary JSON value",
+        }),
+    }).array(),
+}).array();
 
 export const ResponseSchema = WorkflowResponseSchema;

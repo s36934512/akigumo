@@ -19,7 +19,10 @@ const StatementInputSchema = z.union([
 
 const ConceptInputSchema = z.union([
     ExistingConceptSchema,
-    ConceptRegistrySchema,
+    ConceptRegistrySchema.openapi({
+        type: ["string", "number", "boolean", "object", "array", "null"],
+        description: "Arbitrary JSON value",
+    }),
 ]);
 
 const OntologyPairItemSchema = z.object({
