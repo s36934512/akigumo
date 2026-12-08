@@ -5,9 +5,8 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export type PostApiV1OntologyRelationship200ArchivesItem = {
+export type PostApiV1OntologyRelationship200ArchiveListItem = {
   id: string;
   name?: string;
-  title?: string;
   [key: string]: unknown;
 };

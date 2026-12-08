@@ -5,4 +5,8 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export type PostApiV1OntologyEditorBodyRegistryListItemRegistryMetadata = {[key: string]: string | number | boolean | string[]};
+/**
+ * Arbitrary JSON value
+ * @nullable
+ */
+export type PostApiV1OntologyEditorBodyRegistryListItemRegistryMetadata = string | number | boolean | { [key: string]: unknown } | unknown[] | null;

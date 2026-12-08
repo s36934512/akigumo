@@ -7,8 +7,12 @@
 import type { PostApiV1OntologyEditorBodyRegistryListItemRegistryMetadata } from './postApiV1OntologyEditorBodyRegistryListItemRegistryMetadata';
 
 export type PostApiV1OntologyEditorBodyRegistryListItemRegistry = {
-  /** @minLength 1 */
+  /** @pattern \S */
   name: string;
   description?: string;
-  metadata?: PostApiV1OntologyEditorBodyRegistryListItemRegistryMetadata;
+  /**
+     * Arbitrary JSON value
+     * @nullable
+     */
+  metadata: PostApiV1OntologyEditorBodyRegistryListItemRegistryMetadata;
 };

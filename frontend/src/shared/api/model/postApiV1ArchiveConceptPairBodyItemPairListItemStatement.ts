@@ -8,5 +8,6 @@
 export type PostApiV1ArchiveConceptPairBodyItemPairListItemStatement = {
   id: string;
 } | {
+  /** @minLength 1 */
   name: string;
 };

@@ -9,5 +9,5 @@ export type PostApiV1ArchiveIntentBodyParent = {
   type: 'ROOT';
 } | {
   type: 'ARCHIVE';
-  id: string;
+  archiveId: string;
 };

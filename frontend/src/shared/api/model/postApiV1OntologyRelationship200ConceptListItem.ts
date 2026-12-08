@@ -5,9 +5,8 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export type PostApiV1OntologyRelationship200ConceptsItem = {
+export type PostApiV1OntologyRelationship200ConceptListItem = {
   id: string;
   name?: string;
-  title?: string;
   [key: string]: unknown;
 };

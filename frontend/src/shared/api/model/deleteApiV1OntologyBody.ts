@@ -6,5 +6,6 @@
  */
 
 export type DeleteApiV1OntologyBody = {
-  idList: string[];
+  /** @minItems 1 */
+  id: string[];
 };

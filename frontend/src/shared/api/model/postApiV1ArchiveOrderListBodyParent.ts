@@ -5,9 +5,9 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export type PostApiV1ArchiveOrderListBodyScope = {
+export type PostApiV1ArchiveOrderListBodyParent = {
   type: 'ROOT';
 } | {
-  type: 'PARENT';
-  parentId: string;
+  type: 'ARCHIVE';
+  archiveId: string;
 };

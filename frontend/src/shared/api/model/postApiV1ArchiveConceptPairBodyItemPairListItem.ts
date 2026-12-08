@@ -9,5 +9,6 @@ import type { PostApiV1ArchiveConceptPairBodyItemPairListItemValueItem } from '.
 
 export type PostApiV1ArchiveConceptPairBodyItemPairListItem = {
   statement: PostApiV1ArchiveConceptPairBodyItemPairListItemStatement;
+  /** @minItems 1 */
   value: PostApiV1ArchiveConceptPairBodyItemPairListItemValueItem[];
 };

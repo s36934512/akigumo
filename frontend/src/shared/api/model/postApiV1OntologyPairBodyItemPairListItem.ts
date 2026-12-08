@@ -9,5 +9,6 @@ import type { PostApiV1OntologyPairBodyItemPairListItemValueItem } from './postA
 
 export type PostApiV1OntologyPairBodyItemPairListItem = {
   statement: PostApiV1OntologyPairBodyItemPairListItemStatement;
+  /** @minItems 1 */
   value: PostApiV1OntologyPairBodyItemPairListItemValueItem[];
 };

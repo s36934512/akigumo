@@ -4,10 +4,56 @@
  * My API
  * OpenAPI spec version: 1.0.0
  */
-import type { PostApiV1OntologyResolver200EdgesItem } from './postApiV1OntologyResolver200EdgesItem';
-import type { PostApiV1OntologyResolver200NodesItem } from './postApiV1OntologyResolver200NodesItem';
 
 export type PostApiV1OntologyResolver200 = {
-  nodes: PostApiV1OntologyResolver200NodesItem[];
-  edges: PostApiV1OntologyResolver200EdgesItem[];
+  operation: 'ROOT';
+  data: {
+  isolated: {
+  nodeList: {
+  id: string;
+  name: string;
+}[];
+  pagination: {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPage: number;
+  hasNextPage: boolean;
+};
+};
+  keyOnly: {
+  nodeList: {
+  id: string;
+  name: string;
+}[];
+  pagination: {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPage: number;
+  hasNextPage: boolean;
+};
+};
+};
+} | {
+  operation: 'NEIGHBORS';
+  data: {
+  nodeList: {
+  id: string;
+  name: string;
+}[];
+  statementList: ({
+  statementId: string;
+  statementType: string;
+  participantList: ({
+  conceptId: string;
+  role: 'SUBJECT' | 'VALUE' | 'KEY';
+})[];
+})[];
+  pagination: {
+  /** @nullable */
+  nextCursor: string | null;
+  hasNextPage: boolean;
+};
+};
 };

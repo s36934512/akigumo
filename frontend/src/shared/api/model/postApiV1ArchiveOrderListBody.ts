@@ -4,8 +4,8 @@
  * My API
  * OpenAPI spec version: 1.0.0
  */
-import type { PostApiV1ArchiveOrderListBodyScope } from './postApiV1ArchiveOrderListBodyScope';
+import type { PostApiV1ArchiveOrderListBodyParent } from './postApiV1ArchiveOrderListBodyParent';
 
 export type PostApiV1ArchiveOrderListBody = {
-  scope: PostApiV1ArchiveOrderListBodyScope;
+  parent: PostApiV1ArchiveOrderListBodyParent;
 };

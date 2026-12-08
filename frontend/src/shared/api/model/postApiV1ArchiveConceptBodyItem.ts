@@ -7,8 +7,7 @@
 import type { PostApiV1ArchiveConceptBodyItemNewConceptListItem } from './postApiV1ArchiveConceptBodyItemNewConceptListItem';
 
 export type PostApiV1ArchiveConceptBodyItem = {
-  /** 目標archive */
-  targetId: string;
+  archiveId: string;
   conceptIdList: string[];
   newConceptList: PostApiV1ArchiveConceptBodyItemNewConceptListItem[];
 };

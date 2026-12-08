@@ -4,6 +4,7 @@
  * My API
  * OpenAPI spec version: 1.0.0
  */
+import type { GetApiV1IdArchiveId200ArchiveMetadata } from './getApiV1IdArchiveId200ArchiveMetadata';
 import type { GetApiV1IdArchiveId200ArchiveStatus } from './getApiV1IdArchiveId200ArchiveStatus';
 import type { GetApiV1IdArchiveId200ArchiveType } from './getApiV1IdArchiveId200ArchiveType';
 
@@ -12,7 +13,11 @@ export type GetApiV1IdArchiveId200Archive = {
   name: string;
   /** @nullable */
   description: string | null;
-  metadata?: unknown;
+  /**
+     * Arbitrary JSON value
+     * @nullable
+     */
+  metadata: GetApiV1IdArchiveId200ArchiveMetadata;
   type: GetApiV1IdArchiveId200ArchiveType;
   status: GetApiV1IdArchiveId200ArchiveStatus;
   /** @nullable */

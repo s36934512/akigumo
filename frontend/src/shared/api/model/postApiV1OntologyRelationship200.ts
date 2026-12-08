@@ -4,14 +4,14 @@
  * My API
  * OpenAPI spec version: 1.0.0
  */
-import type { PostApiV1OntologyRelationship200ArchivesItem } from './postApiV1OntologyRelationship200ArchivesItem';
-import type { PostApiV1OntologyRelationship200ConceptsItem } from './postApiV1OntologyRelationship200ConceptsItem';
-import type { PostApiV1OntologyRelationship200RelationshipsItem } from './postApiV1OntologyRelationship200RelationshipsItem';
-import type { PostApiV1OntologyRelationship200StatementsItem } from './postApiV1OntologyRelationship200StatementsItem';
+import type { PostApiV1OntologyRelationship200ArchiveListItem } from './postApiV1OntologyRelationship200ArchiveListItem';
+import type { PostApiV1OntologyRelationship200ConceptListItem } from './postApiV1OntologyRelationship200ConceptListItem';
+import type { PostApiV1OntologyRelationship200RelationshipListItem } from './postApiV1OntologyRelationship200RelationshipListItem';
+import type { PostApiV1OntologyRelationship200StatementListItem } from './postApiV1OntologyRelationship200StatementListItem';
 
 export type PostApiV1OntologyRelationship200 = {
-  concepts: PostApiV1OntologyRelationship200ConceptsItem[];
-  archives: PostApiV1OntologyRelationship200ArchivesItem[];
-  statements: PostApiV1OntologyRelationship200StatementsItem[];
-  relationships: PostApiV1OntologyRelationship200RelationshipsItem[];
+  conceptList: PostApiV1OntologyRelationship200ConceptListItem[];
+  archiveList: PostApiV1OntologyRelationship200ArchiveListItem[];
+  statementList: PostApiV1OntologyRelationship200StatementListItem[];
+  relationshipList: PostApiV1OntologyRelationship200RelationshipListItem[];
 };

@@ -8,5 +8,6 @@
 export type PostApiV1OntologyPairBodyItemPairListItemStatement = {
   id: string;
 } | {
+  /** @minLength 1 */
   name: string;
 };

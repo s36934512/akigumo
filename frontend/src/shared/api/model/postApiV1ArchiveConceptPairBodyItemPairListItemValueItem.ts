@@ -8,8 +8,12 @@
 export type PostApiV1ArchiveConceptPairBodyItemPairListItemValueItem = {
   id: string;
 } | {
-  /** @minLength 1 */
+  /** @pattern \S */
   name: string;
   description?: string;
-  metadata?: {[key: string]: string | number | boolean | string[]};
+  /**
+     * Arbitrary JSON value
+     * @nullable
+     */
+  metadata: string | number | boolean | { [key: string]: unknown } | unknown[] | null;
 };

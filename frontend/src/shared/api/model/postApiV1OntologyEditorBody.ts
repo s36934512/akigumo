@@ -7,5 +7,6 @@
 import type { PostApiV1OntologyEditorBodyRegistryListItem } from './postApiV1OntologyEditorBodyRegistryListItem';
 
 export type PostApiV1OntologyEditorBody = {
+  /** @minItems 1 */
   registryList: PostApiV1OntologyEditorBodyRegistryListItem[];
 };

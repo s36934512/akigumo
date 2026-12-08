@@ -5,9 +5,6 @@
  * OpenAPI spec version: 1.0.0
  */
 
-/**
- * Archive type
- */
 export type GetApiV1ArchiveReferenceConceptId200ItemType = typeof GetApiV1ArchiveReferenceConceptId200ItemType[keyof typeof GetApiV1ArchiveReferenceConceptId200ItemType];
 
 

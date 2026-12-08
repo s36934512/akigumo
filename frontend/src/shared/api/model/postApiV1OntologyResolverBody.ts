@@ -6,13 +6,34 @@
  */
 
 export type PostApiV1OntologyResolverBody = {
+  operation: 'ROOT';
+  isolated: {
+  /** @minimum 1 */
+  page?: number;
+  /**
+     * @minimum 1
+     * @maximum 100
+     */
+  pageSize?: number;
+};
+  keyOnly: {
+  /** @minimum 1 */
+  page?: number;
+  /**
+     * @minimum 1
+     * @maximum 100
+     */
+  pageSize?: number;
+};
   showDeleted?: boolean;
-  operate: 'CHILDREN';
-  parentId: string;
 } | {
+  operation: 'NEIGHBORS';
+  conceptId: string;
+  /**
+     * @maximum 100
+     * @exclusiveMinimum 0
+     */
+  limit?: number;
+  cursor?: string;
   showDeleted?: boolean;
-  operate: 'ROOT';
-} | {
-  showDeleted?: boolean;
-  operate: 'ALL';
 };

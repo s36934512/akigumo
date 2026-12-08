@@ -7,6 +7,10 @@
 
 export type PostApiV1ArchiveConceptRemoveBodyItem = {
   /** 目標archive */
-  targetId: string;
+  archiveId: string;
+  /**
+     * 欲移除關聯的 Concept ID 清單
+     * @minItems 1
+     */
   conceptIdList: string[];
 };

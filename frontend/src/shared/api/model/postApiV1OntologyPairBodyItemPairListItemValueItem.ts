@@ -7,9 +7,4 @@
 
 export type PostApiV1OntologyPairBodyItemPairListItemValueItem = {
   id: string;
-} | {
-  /** @minLength 1 */
-  name: string;
-  description?: string;
-  metadata?: {[key: string]: string | number | boolean | string[]};
-};
+} | string | number | boolean | { [key: string]: unknown } | unknown[] | null;

@@ -24,7 +24,6 @@ import type {
   GetApiV1IdArchiveId200,
   GetApiV1Search200,
   GetApiV1SearchParams,
-  GetApiV1StatisticsOverview200,
   PostApiV1ArchiveAttach202,
   PostApiV1ArchiveAttachBody,
   PostApiV1ArchiveConcept202,
@@ -50,7 +49,7 @@ import type {
   PostApiV1OntologyPair202,
   PostApiV1OntologyPairBodyItem,
   PostApiV1OntologyRegistry202,
-  PostApiV1OntologyRegistryBody,
+  PostApiV1OntologyRegistryBodyItem,
   PostApiV1OntologyRelationship200,
   PostApiV1OntologyRelationshipBody,
   PostApiV1OntologyResolver200,
@@ -153,8 +152,8 @@ export class DefaultService {
       );
     }
   /**
- * 建立 Parent 與指定 Archive 之間的包含關係，不建立或移動 Archive。
- * @summary 將既有 Archive 加入 Parent
+ * 建立 Parent 與指定 Archive 之間的包含關係，不建立新的 Archive，也不變更 Archive 本身。
+ * @summary 將既有 Archive 附加至 Parent
  */
  postApiV1ArchiveAttach<TData = PostApiV1ArchiveAttach202>(
     postApiV1ArchiveAttachBody?: PostApiV1ArchiveAttachBody,
@@ -181,7 +180,8 @@ export class DefaultService {
       );
     }
   /**
- * @summary 瀏覽 檔案 結構
+ * 根據 Archive ID 取得 Archive 詳細資料及其結構。
+ * @summary 取得 Archive 結構
  */
  getApiV1IdArchiveId<TData = GetApiV1IdArchiveId200>(
     archiveId: string,
@@ -192,7 +192,11 @@ export class DefaultService {
       this.http,
       );
     }
-   postApiV1ArchiveConcept<TData = PostApiV1ArchiveConcept202>(
+  /**
+ * 提交 Archive 與 Concept 的關聯建立請求，並回傳流程追蹤 ID。
+ * @summary 建立 Archive 與 Concept 的關聯
+ */
+ postApiV1ArchiveConcept<TData = PostApiV1ArchiveConcept202>(
     postApiV1ArchiveConceptBodyItem?: PostApiV1ArchiveConceptBodyItem[],
     ) {
       return angularHttp<TData>(
@@ -203,7 +207,11 @@ export class DefaultService {
       this.http,
       );
     }
-   postApiV1ArchiveConceptPair<TData = PostApiV1ArchiveConceptPair202>(
+  /**
+ * 提交 Concept 配對關聯建立請求，並回傳流程追蹤 ID。
+ * @summary 建立 Concept 配對關聯
+ */
+ postApiV1ArchiveConceptPair<TData = PostApiV1ArchiveConceptPair202>(
     postApiV1ArchiveConceptPairBodyItem?: PostApiV1ArchiveConceptPairBodyItem[],
     ) {
       return angularHttp<TData>(
@@ -214,7 +222,11 @@ export class DefaultService {
       this.http,
       );
     }
-   postApiV1ArchiveConceptRemove<TData = PostApiV1ArchiveConceptRemove202>(
+  /**
+ * 提交 Archive 與 Concept 的關聯移除請求，並回傳流程追蹤 ID。
+ * @summary 移除 Archive 與 Concept 的關聯
+ */
+ postApiV1ArchiveConceptRemove<TData = PostApiV1ArchiveConceptRemove202>(
     postApiV1ArchiveConceptRemoveBodyItem?: PostApiV1ArchiveConceptRemoveBodyItem[],
     ) {
       return angularHttp<TData>(
@@ -336,7 +348,7 @@ export class DefaultService {
       );
     }
   /**
- * 刪除指定實體及其關聯。
+ * 提交指定實體的刪除請求。
  * @summary 刪除實體
  */
  deleteApiV1Ontology<TData = DeleteApiV1Ontology202>(
@@ -351,7 +363,7 @@ export class DefaultService {
       );
     }
   /**
- * @summary 修改實體的資料
+ * @summary 批次修改實體的 Registry
  */
  postApiV1OntologyEditor<TData = PostApiV1OntologyEditor202>(
     postApiV1OntologyEditorBody?: PostApiV1OntologyEditorBody,
@@ -380,12 +392,12 @@ export class DefaultService {
  * @summary 批次註冊 Concept
  */
  postApiV1OntologyRegistry<TData = PostApiV1OntologyRegistry202>(
-    postApiV1OntologyRegistryBody?: PostApiV1OntologyRegistryBody,
+    postApiV1OntologyRegistryBodyItem?: PostApiV1OntologyRegistryBodyItem[],
     ) {
       return angularHttp<TData>(
       {url: `/api/v1/ontology/registry`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: postApiV1OntologyRegistryBody
+      data: postApiV1OntologyRegistryBodyItem
     },
       this.http,
       );
@@ -430,20 +442,7 @@ export class DefaultService {
       );
     }
   /**
- * 取得 Archive、File 與 Concept 的統計資料。
- * @summary 取得系統統計總覽
- */
- getApiV1StatisticsOverview<TData = GetApiV1StatisticsOverview200>(
-
-    ) {
-      return angularHttp<TData>(
-      {url: `/api/v1/statistics/overview`, method: 'GET'
-    },
-      this.http,
-      );
-    }
-  /**
- * 以 fileId 從磁碟讀取原始檔案，回傳 binary content 與正確的 Content-Type。圖片類型可直接作為 <img src="..."> 使用。
+ * 以 fileId 從磁碟讀取原始檔案，回傳 binary content 與正確的 Content-Type。圖片類型可直接作為 <img src="..."> 使用，並支援 HTTP Range。
  * @summary 讀取檔案原始內容
  */
  getApiV1RawFileId<TData = Blob>(
@@ -457,7 +456,7 @@ export class DefaultService {
       );
     }
   /**
- * 以 fileId 從磁碟讀取原始檔案，並以 attachment 方式回傳，使用原始檔名作為下載檔名。
+ * 以 fileId 從磁碟讀取原始檔案，並以 attachment 方式回傳，使用原始檔名作為下載檔名，並支援 HTTP Range 與下載續傳。
  * @summary 下載原始檔案
  */
  getApiV1DownloadFileId<TData = Blob>(
@@ -494,6 +493,5 @@ export type PostApiV1OntologyRegistryClientResult = NonNullable<PostApiV1Ontolog
 export type PostApiV1OntologyRelationshipClientResult = NonNullable<PostApiV1OntologyRelationship200>
 export type PostApiV1OntologyResolverClientResult = NonNullable<PostApiV1OntologyResolver200>
 export type GetApiV1SearchClientResult = NonNullable<GetApiV1Search200>
-export type GetApiV1StatisticsOverviewClientResult = NonNullable<GetApiV1StatisticsOverview200>
 export type GetApiV1RawFileIdClientResult = NonNullable<Blob>
 export type GetApiV1DownloadFileIdClientResult = NonNullable<Blob>

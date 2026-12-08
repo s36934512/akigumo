@@ -7,8 +7,12 @@
 import type { PostApiV1ArchiveConceptBodyItemNewConceptListItemMetadata } from './postApiV1ArchiveConceptBodyItemNewConceptListItemMetadata';
 
 export type PostApiV1ArchiveConceptBodyItemNewConceptListItem = {
-  /** @minLength 1 */
+  /** @pattern \S */
   name: string;
   description?: string;
-  metadata?: PostApiV1ArchiveConceptBodyItemNewConceptListItemMetadata;
+  /**
+     * Arbitrary JSON value
+     * @nullable
+     */
+  metadata: PostApiV1ArchiveConceptBodyItemNewConceptListItemMetadata;
 };

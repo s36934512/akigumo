@@ -7,10 +7,7 @@
 import type { GetApiV1ArchiveReferenceConceptId200ItemType } from './getApiV1ArchiveReferenceConceptId200ItemType';
 
 export type GetApiV1ArchiveReferenceConceptId200Item = {
-  /** Archive UUID */
   id: string;
-  /** Archive name */
   name: string;
-  /** Archive type */
   type: GetApiV1ArchiveReferenceConceptId200ItemType;
 };
