@@ -6,7 +6,7 @@ import { ArchiveConceptEvent } from "../core/processor/archive-concept.js";
 import type { MachineEvents } from "./schema.js";
 
 export const machineActions = {
-    handleSaveSuccess({ event }: { event: MachineEvents }) {
+    handleAssociationSuccess({ event }: { event: MachineEvents }) {
         assertEvent(event, ArchiveConceptEvent.SUCCEEDED);
 
         return {

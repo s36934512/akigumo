@@ -1,22 +1,17 @@
-import { z } from "@hono/zod-openapi";
+import {
+    ConceptRegistrySchema,
+    WorkflowResponseSchema,
+} from "@akigumo/contracts";
+import { z } from "zod";
 
-import { WorkflowResponseSchema } from "#app/api/response.js";
-import { ConceptRegistrySchema } from "#app/contracts/index.js";
-import { createFlexibleSchema, type InferFlexible } from "#app/schema/index.js";
+export const ArchiveConceptSchema = z.object({
+    archiveId: z.uuid(),
+    conceptIdList: z.uuid().array(),
+    newConceptList: ConceptRegistrySchema.array(),
+});
 
-export const ArchiveConceptSchema = createFlexibleSchema(
-    z.object({
-        targetId: z.uuid().openapi({
-            description: "目標archive",
-            example: "01a05759-5fea-766a-87ee-ca68fb72a6ca",
-        }),
-        conceptIdList: z.uuid().array(),
-        newConceptList: ConceptRegistrySchema.array,
-    }),
-);
+export type ArchiveConcept = z.infer<typeof ArchiveConceptSchema>;
 
-export type ArchiveConcept = InferFlexible<typeof ArchiveConceptSchema>;
-
-export const RequestSchema = ArchiveConceptSchema.array;
+export const RequestSchema = ArchiveConceptSchema.array();
 
 export const ResponseSchema = WorkflowResponseSchema;

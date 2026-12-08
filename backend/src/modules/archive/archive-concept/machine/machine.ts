@@ -13,30 +13,22 @@ export const machine = setup({
         events: {} as MachineEvents,
     },
     guards: {
-        hasGraphSyncData: ({ context }) => {
-            if (
-                context.conceptPool === null ||
-                context.associationList === null
-            ) {
-                return false;
-            }
-
-            return true;
-        },
+        hasGraphSyncData: ({ context }) =>
+            context.conceptPool !== null && context.associationList !== null,
     },
     actions: {
-        handleSaveSuccess: assign(machineActions.handleSaveSuccess),
+        handleAssociationSuccess: assign(
+            machineActions.handleAssociationSuccess,
+        ),
 
         handleFailure: assign(machineActions.handleFailure),
-
-        clearNextIntent: assign({ nextIntent: undefined }),
 
         prepareGraphSyncIntent: assign(({ context }) => {
             if (
                 context.conceptPool === null ||
                 context.associationList === null
             ) {
-                return { nextIntent: undefined };
+                return { nextIntent: null };
             }
 
             return {
@@ -46,9 +38,13 @@ export const machine = setup({
                 }),
             };
         }),
+
+        clearNextIntent: assign({
+            nextIntent: null,
+        }),
     },
 }).createMachine({
-    id: "archive-concept-index",
+    id: "archiveConcept",
     initial: "INDEXING",
     on: {
         "*": {
@@ -63,18 +59,26 @@ export const machine = setup({
         associationList: null,
     },
     states: {
-        INDEXING: {
+        ASSOCIATING: {
             on: {
                 ARCHIVE_CONCEPT_SUCCEEDED: {
-                    actions: ["handleSaveSuccess"],
+                    target: "CHECK_GRAPH_SYNC",
+                    actions: "handleAssociationSuccess",
                 },
             },
+        },
 
-            always: {
-                guard: "hasGraphSyncData",
-                target: "SYNCING_GRAPH",
-                actions: "prepareGraphSyncIntent",
-            },
+        CHECK_GRAPH_SYNC: {
+            always: [
+                {
+                    guard: "hasGraphSyncData",
+                    target: "SYNCING_GRAPH",
+                    actions: "prepareGraphSyncIntent",
+                },
+                {
+                    target: "SUCCESS",
+                },
+            ],
         },
 
         SYNCING_GRAPH: {
@@ -90,13 +94,13 @@ export const machine = setup({
         },
 
         SUCCESS: {
-            type: "final",
             entry: "clearNextIntent",
+            type: "final",
         },
 
         FAILED: {
-            type: "final",
             entry: "clearNextIntent",
+            type: "final",
         },
     },
 });

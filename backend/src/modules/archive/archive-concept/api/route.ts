@@ -5,8 +5,8 @@ import { RequestSchema, ResponseSchema } from "./schema.js";
 export const route = createRoute({
     method: "post",
     path: "/archive/concept",
-    summary: "",
-    description: "",
+    summary: "建立 Archive 與 Concept 的關聯",
+    description: "提交 Archive 與 Concept 的關聯建立請求，並回傳流程追蹤 ID。",
     request: {
         body: {
             content: {
@@ -23,10 +23,10 @@ export const route = createRoute({
                     schema: ResponseSchema,
                 },
             },
-            description: "請求成功，回傳流程追蹤 ID",
+            description: "請求已接受，回傳流程追蹤 ID。",
         },
         400: {
-            description: "請求格式錯誤",
+            description: "請求格式錯誤。",
         },
     },
 });
