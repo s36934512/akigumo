@@ -6,13 +6,13 @@ import { uniqueArray } from "#app/utils/array.js";
 
 import { ArchiveDeleteSchema } from "../../api/schema.js";
 import { getArchiveDescendantPathList } from "../graph-repository.js";
-import * as service from "../service.js";
+import { createArchiveDeletion } from "../service.js";
 
 export const ARCHIVE_DELETE = "ARCHIVE_DELETE";
 
 export const archiveDeleteProcessor = defineProcessor(
     ARCHIVE_DELETE,
-    ArchiveDeleteSchema.single,
+    ArchiveDeleteSchema,
     async (input) => {
         const rootIdList = uniqueArray(input.payload.archiveIdList);
 
@@ -33,7 +33,7 @@ export const archiveDeleteProcessor = defineProcessor(
             );
         }
 
-        const result = await service.createArchiveDeletion(descendantPathList);
+        const result = await createArchiveDeletion(descendantPathList);
 
         return {
             deletionIdList: result.deletionIdList,

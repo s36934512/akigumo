@@ -12,19 +12,18 @@ export const machine = setup({
         context: {} as MachineContext,
         events: {} as MachineEvents,
     },
+    guards: {
+        hasArchiveToSync: ({ context }) =>
+            context.archiveIdList !== null && context.archiveIdList.length > 0,
+    },
     actions: {
-        handleSaveSuccess: assign(machineActions.handleSaveSuccess),
+        handleDeleteSuccess: assign(machineActions.handleDeleteSuccess),
 
         handleFailure: assign(machineActions.handleFailure),
 
-        prepareSyncIntent: assign(({ context }) => {
-            if (
-                context.archiveIdList === null ||
-                context.archiveIdList.length === 0
-            ) {
-                return {
-                    nextIntent: undefined,
-                };
+        prepareGraphSyncIntent: assign(({ context }) => {
+            if (!context.archiveIdList?.length) {
+                return { nextIntent: null };
             }
 
             return {
@@ -35,10 +34,12 @@ export const machine = setup({
             };
         }),
 
-        clearNextIntent: assign({ nextIntent: undefined }),
+        clearNextIntent: assign({
+            nextIntent: null,
+        }),
     },
 }).createMachine({
-    id: "deleteArchive",
+    id: "archiveDelete",
     initial: "SAVING_ARCHIVE",
     on: {
         "*": {
@@ -47,26 +48,31 @@ export const machine = setup({
         },
     },
     context: {
-        archiveIdList: null,
         error: null,
         nextIntent: null,
+        archiveIdList: null,
     },
     states: {
         SAVING_ARCHIVE: {
             on: {
-                ARCHIVE_DELETE_SUCCEEDED: [
-                    {
-                        guard: ({ event }) =>
-                            event.data.archiveIdList.length > 0,
-                        target: "SYNCING_GRAPH",
-                        actions: ["handleSaveSuccess", "prepareSyncIntent"],
-                    },
-                    {
-                        target: "SUCCESS",
-                        actions: "clearNextIntent",
-                    },
-                ],
+                ARCHIVE_DELETE_SUCCEEDED: {
+                    target: "CHECK_GRAPH_SYNC",
+                    actions: "handleDeleteSuccess",
+                },
             },
+        },
+
+        CHECK_GRAPH_SYNC: {
+            always: [
+                {
+                    guard: "hasArchiveToSync",
+                    target: "SYNCING_GRAPH",
+                    actions: "prepareGraphSyncIntent",
+                },
+                {
+                    target: "SUCCESS",
+                },
+            ],
         },
 
         SYNCING_GRAPH: {
@@ -77,7 +83,6 @@ export const machine = setup({
 
                 GRAPH_OPERATION_RESULT_SUCCEEDED: {
                     target: "SUCCESS",
-                    actions: "clearNextIntent",
                 },
             },
         },

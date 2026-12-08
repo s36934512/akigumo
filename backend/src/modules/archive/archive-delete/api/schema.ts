@@ -1,16 +1,10 @@
+import { WorkflowResponseSchema } from "@akigumo/contracts";
 import { z } from "@hono/zod-openapi";
 
-import { WorkflowResponseSchema } from "#app/api/response.js";
-import { createFlexibleSchema, type InferFlexible } from "#app/schema/index.js";
+export const ArchiveDeleteSchema = z.object({
+    archiveIdList: z.array(z.uuid()).min(1),
+});
 
-export const ArchiveDeleteSchema = createFlexibleSchema(
-    z.object({
-        archiveIdList: z.array(z.uuid()).min(1),
-    }),
-);
-
-export type ArchiveDelete = InferFlexible<typeof ArchiveDeleteSchema>;
-
-export const RequestSchema = ArchiveDeleteSchema.single;
+export const RequestSchema = ArchiveDeleteSchema;
 
 export const ResponseSchema = WorkflowResponseSchema;
