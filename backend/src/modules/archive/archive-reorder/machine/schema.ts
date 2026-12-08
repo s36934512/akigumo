@@ -1,3 +1,4 @@
+import { ArchiveParentSchema } from "@akigumo/contracts";
 import { z } from "zod";
 
 import {
@@ -6,11 +7,10 @@ import {
 } from "#app/contracts/index.js";
 import { MachineContextSchema } from "#app/workflow/index.js";
 
-import { ArchiveReorderSchema } from "../api/schema.js";
 import { ArchiveReorderEvent } from "../core/processor/reorder.js";
 
 const ContextSchema = MachineContextSchema.extend({
-    parent: ArchiveReorderSchema.single.shape.parent.nullable(),
+    parent: ArchiveParentSchema.nullable(),
     orderedArchiveIdList: z.uuid().array().nullable(),
 });
 

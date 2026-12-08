@@ -2,9 +2,11 @@ import { driver } from "#app/infrastructure/database/neo4j.js";
 
 import type { ArchiveOrderListQuery } from "../api/schema.js";
 
-export async function getArchiveOrderList(query: ArchiveOrderListQuery) {
+export async function getArchiveOrderList(input: ArchiveOrderListQuery) {
+    const { parent } = input;
+
     const cypher =
-        query.scope.type === "ROOT"
+        parent.type === "ROOT"
             ? `
                 MATCH (:Root {singletonKey: "ROOT"})
                     -[r:CONTAINS]->(child:Archive)
@@ -22,7 +24,7 @@ export async function getArchiveOrderList(query: ArchiveOrderListQuery) {
 
     const { records } = await driver.executeQuery(
         cypher,
-        query.scope.type === "PARENT" ? { parentId: query.scope.parentId } : {},
+        parent.type === "ARCHIVE" ? { parentId: parent.archiveId } : {},
         { database: "neo4j" },
     );
 
