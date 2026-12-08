@@ -3,41 +3,34 @@ import { z } from "zod";
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 
-import type { QueryInput } from "../api/schema.js";
+import {
+    type EntityReference,
+    type OntologyRelationship,
+    RelationshipSchema,
+    StatementSchema,
+} from "../api/schema.js";
 import { cypherQuery } from "./cypher.js";
 
-const EntityReferenceSchema = z.object({
-    id: z.string(),
-    entityType: z.enum(["CONCEPT", "ARCHIVE"]),
+const ConceptStructureSchema = z.object({
+    conceptId: z.uuid(),
+    statementList: StatementSchema.array(),
+    relationshipList: RelationshipSchema.array(),
+    archiveIdList: z.uuid().array(),
 });
 
-const RecordSchema = z.object({
-    conceptId: z.string(),
+type ConceptStructure = z.infer<typeof ConceptStructureSchema>;
 
-    statementList: z.array(
-        z.object({
-            id: z.string(),
-            type: z.string(),
-            keyConceptId: z.string().nullable(),
-            subject: EntityReferenceSchema,
-            values: EntityReferenceSchema.array(),
-        }),
-    ),
+type OntologyEntityReference = {
+    conceptIdList: string[];
+    archiveIdList: string[];
+};
 
-    relationshipList: z.array(
-        z.object({
-            id: z.string(),
-            type: z.string(),
-            source: EntityReferenceSchema,
-            target: EntityReferenceSchema,
-            properties: z.record(z.string(), z.unknown()),
-        }),
-    ),
-
-    archiveIdList: z.string().array(),
-});
-
-export async function getConceptStructure(input: QueryInput) {
+/**
+ * Retrieve the complete graph structure of a Concept.
+ */
+export async function getConceptStructure(
+    input: OntologyRelationship,
+): Promise<ConceptStructure> {
     const { conceptId } = input;
 
     const { records: recordList } = await driver.executeQuery(
@@ -55,38 +48,44 @@ export async function getConceptStructure(input: QueryInput) {
         };
     }
 
-    const record = RecordSchema.parse({
+    if (recordList.length !== 1) {
+        throw new Error(
+            `Expected one Concept structure record, received ${recordList.length}.`,
+        );
+    }
+
+    return ConceptStructureSchema.parse({
         conceptId: recordList[0].get("conceptId"),
         statementList: recordList[0].get("statementList"),
         relationshipList: recordList[0].get("relationshipList"),
         archiveIdList: recordList[0].get("archiveIdList"),
     });
-
-    return record;
 }
 
-export async function findEntities(
-    structure: Awaited<ReturnType<typeof getConceptStructure>>,
-) {
-    const conceptIdSet = new Set<string>([structure.conceptId]);
-    const archiveIdSet = new Set<string>(structure.archiveIdList);
+/**
+ * Collect all unique Entity references from a Concept structure.
+ */
+export function collectOntologyEntityReference(
+    conceptStructure: ConceptStructure,
+): OntologyEntityReference {
+    const conceptIdSet = new Set<string>([conceptStructure.conceptId]);
+    const archiveIdSet = new Set<string>(conceptStructure.archiveIdList);
 
-    function collectEntity(reference: {
-        id: string;
-        entityType: "CONCEPT" | "ARCHIVE";
-    }) {
+    function collectEntity(reference: EntityReference) {
         if (reference.entityType === "CONCEPT") {
             conceptIdSet.add(reference.id);
-        } else {
-            archiveIdSet.add(reference.id);
+            return;
         }
+
+        archiveIdSet.add(reference.id);
     }
 
-    for (const statement of structure.statementList) {
+    for (const statement of conceptStructure.statementList) {
         collectEntity(statement.subject);
 
-        for (const value of statement.values) {
-            collectEntity(value);
+        // Statement Value only references Concept.
+        for (const value of statement.valueList) {
+            conceptIdSet.add(value.id);
         }
 
         if (statement.keyConceptId) {
@@ -94,16 +93,26 @@ export async function findEntities(
         }
     }
 
-    for (const relationship of structure.relationshipList) {
+    for (const relationship of conceptStructure.relationshipList) {
         collectEntity(relationship.source);
         collectEntity(relationship.target);
     }
 
-    const [concepts, archives] = await Promise.all([
+    return {
+        conceptIdList: Array.from(conceptIdSet),
+        archiveIdList: Array.from(archiveIdSet),
+    };
+}
+
+/**
+ * Find Domain Entities using collected Entity references.
+ */
+export async function findOntologyEntity(reference: OntologyEntityReference) {
+    const [conceptList, archiveList] = await Promise.all([
         prisma.concept.findMany({
             where: {
                 id: {
-                    in: Array.from(conceptIdSet),
+                    in: reference.conceptIdList,
                 },
             },
         }),
@@ -111,14 +120,14 @@ export async function findEntities(
         prisma.archive.findMany({
             where: {
                 id: {
-                    in: Array.from(archiveIdSet),
+                    in: reference.archiveIdList,
                 },
             },
         }),
     ]);
 
     return {
-        concepts,
-        archives,
+        conceptList,
+        archiveList,
     };
 }

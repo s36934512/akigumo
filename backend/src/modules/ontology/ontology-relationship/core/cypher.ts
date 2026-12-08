@@ -1,16 +1,16 @@
 export const cypherQuery = `
-    MATCH (p:Concept { id: $conceptId })
+    MATCH (concept:Concept { id: $conceptId })
 
-    CALL (p) {
-        OPTIONAL MATCH (p)-[:WITH]->(subjectStatement:Statement)
+    CALL (concept) {
+        OPTIONAL MATCH (concept)-[:WITH]->(subjectStatement:Statement)
         WITH collect(DISTINCT subjectStatement) AS subjectStatementList
 
-        OPTIONAL MATCH (keyStatement:Statement)-[:ABOUT_KEY]->(p)
+        OPTIONAL MATCH (keyStatement:Statement)-[:ABOUT_KEY]->(concept)
         WITH
             subjectStatementList,
             collect(DISTINCT keyStatement) AS keyStatementList
 
-        OPTIONAL MATCH (valueStatement:Statement)-[:WITH]->(p)
+        OPTIONAL MATCH (valueStatement:Statement)-[:WITH]->(concept)
         WITH
             subjectStatementList,
             keyStatementList,
@@ -26,99 +26,101 @@ export const cypherQuery = `
         WITH DISTINCT statement
         WHERE statement IS NOT NULL
 
-        OPTIONAL MATCH (subject)-[:WITH]->(statement)
-        WHERE subject:Concept OR subject:Archive
+        OPTIONAL MATCH (subjectEntity)-[:WITH]->(statement)
+        WHERE subjectEntity:Concept OR subjectEntity:Archive
 
         WITH
             statement,
             collect(
                 DISTINCT CASE
-                    WHEN subject IS NULL THEN null
+                    WHEN subjectEntity IS NULL THEN null
                     ELSE {
-                        id: subject.id,
+                        id: subjectEntity.id,
                         entityType: CASE
-                            WHEN subject:Concept THEN "CONCEPT"
+                            WHEN subjectEntity:Concept THEN "CONCEPT"
                             ELSE "ARCHIVE"
                         END
                     }
                 END
-            ) AS subjectList
+            ) AS subjectEntityList
 
-        OPTIONAL MATCH (statement)-[:WITH]->(value:Concept)
+        WHERE size(subjectEntityList) > 0
+
+        OPTIONAL MATCH (statement)-[:WITH]->(valueConcept:Concept)
 
         WITH
             statement,
-            subjectList,
+            subjectEntityList,
             collect(
                 DISTINCT CASE
-                    WHEN value IS NULL THEN null
+                    WHEN valueConcept IS NULL THEN null
                     ELSE {
-                        id: value.id,
+                        id: valueConcept.id,
                         entityType: "CONCEPT"
                     }
                 END
-            ) AS valueList
+            ) AS valueEntityList
 
-        OPTIONAL MATCH (statement)-[:ABOUT_KEY]->(key:Concept)
+        OPTIONAL MATCH (statement)-[:ABOUT_KEY]->(keyConcept:Concept)
 
         WITH
             statement,
-            subjectList,
-            valueList,
-            collect(DISTINCT key.id) AS keyIdList
+            subjectEntityList,
+            valueEntityList,
+            collect(DISTINCT keyConcept.id) AS keyConceptIdList
 
         RETURN collect({
             id: elementId(statement),
             type: coalesce(statement.type, ""),
-            keyConceptId: head(keyIdList),
-            subject: head(subjectList),
-            values: valueList
+            keyConceptId: head(keyConceptIdList),
+            subject: head(subjectEntityList),
+            valueList: valueEntityList
         }) AS statementList
     }
 
-    CALL (p) {
-        OPTIONAL MATCH (p)-[r]-(related)
-        WHERE related:Concept OR related:Archive
+    CALL (concept) {
+        OPTIONAL MATCH (concept)-[relationship]-(relatedEntity)
+        WHERE relatedEntity:Concept OR relatedEntity:Archive
 
         RETURN collect(
             DISTINCT CASE
-                WHEN r IS NULL THEN null
+                WHEN relationship IS NULL THEN null
                 ELSE {
-                    id: elementId(r),
-                    type: type(r),
+                    id: elementId(relationship),
+                    type: type(relationship),
 
                     source: {
-                        id: startNode(r).id,
+                        id: startNode(relationship).id,
                         entityType: CASE
-                            WHEN "Concept" IN labels(startNode(r))
+                            WHEN "Concept" IN labels(startNode(relationship))
                                 THEN "CONCEPT"
                             ELSE "ARCHIVE"
                         END
                     },
 
                     target: {
-                        id: endNode(r).id,
+                        id: endNode(relationship).id,
                         entityType: CASE
-                            WHEN "Concept" IN labels(endNode(r))
+                            WHEN "Concept" IN labels(endNode(relationship))
                                 THEN "CONCEPT"
                             ELSE "ARCHIVE"
                         END
                     },
 
-                    properties: properties(r)
+                    properties: properties(relationship)
                 }
             END
         ) AS relationshipList
     }
 
-    CALL (p) {
-        OPTIONAL MATCH (p)-[:HAS_CONCEPT]-(archive:Archive)
+    CALL (concept) {
+        OPTIONAL MATCH (concept)-[:HAS_CONCEPT]-(archive:Archive)
 
         RETURN collect(DISTINCT archive.id) AS archiveIdList
     }
 
     RETURN
-        p.id AS conceptId,
+        concept.id AS conceptId,
         statementList,
         relationshipList,
         archiveIdList
