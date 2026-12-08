@@ -13,16 +13,16 @@ export const machine = setup({
         events: {} as MachineEvents,
     },
     actions: {
-        handleSaveSuccess: assign(machineActions.handleSaveSuccess),
+        handleReorderSuccess: assign(machineActions.handleReorderSuccess),
 
-        prepareSyncIntent: assign(({ context }) => {
+        handleFailure: assign(machineActions.handleFailure),
+
+        prepareGraphSyncIntent: assign(({ context }) => {
             if (
-                context.parent == null &&
+                context.parent === null ||
                 context.orderedArchiveIdList === null
             ) {
-                return {
-                    nextIntent: undefined,
-                };
+                return { nextIntent: null };
             }
 
             return {
@@ -34,16 +34,11 @@ export const machine = setup({
         }),
 
         clearNextIntent: assign({
-            nextIntent: undefined,
+            nextIntent: null,
         }),
-
-        handleFailure: assign(({ event }) => ({
-            error: "error" in event ? event.error : "Unknown error",
-            nextIntent: undefined,
-        })),
     },
 }).createMachine({
-    id: "reorderArchive",
+    id: "archiveReorder",
     initial: "RECEIVING_REQUEST",
     on: {
         "*": {
@@ -52,17 +47,17 @@ export const machine = setup({
         },
     },
     context: {
-        parent: null,
-        orderedArchiveIdList: null,
         error: null,
         nextIntent: null,
+        parent: null,
+        orderedArchiveIdList: null,
     },
     states: {
         RECEIVING_REQUEST: {
             on: {
                 ARCHIVE_REORDER_SUCCEEDED: {
                     target: "SYNCING_GRAPH",
-                    actions: ["handleSaveSuccess", "prepareSyncIntent"],
+                    actions: ["handleReorderSuccess", "prepareGraphSyncIntent"],
                 },
             },
         },
@@ -72,21 +67,21 @@ export const machine = setup({
                 GRAPH_INTENT_CREATED_SUCCEEDED: {
                     actions: "clearNextIntent",
                 },
+
                 GRAPH_OPERATION_RESULT_SUCCEEDED: {
                     target: "SUCCESS",
-                    actions: "clearNextIntent",
                 },
             },
         },
 
         SUCCESS: {
-            type: "final",
             entry: "clearNextIntent",
+            type: "final",
         },
 
         FAILED: {
-            type: "final",
             entry: "clearNextIntent",
+            type: "final",
         },
     },
 });

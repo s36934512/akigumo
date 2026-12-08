@@ -6,7 +6,7 @@ import { ArchiveReorderEvent } from "../core/processor/reorder.js";
 import type { MachineEvents } from "./schema.js";
 
 export const machineActions = {
-    handleSaveSuccess({ event }: { event: MachineEvents }) {
+    handleReorderSuccess({ event }: { event: MachineEvents }) {
         assertEvent(event, ArchiveReorderEvent.SUCCEEDED);
 
         return {
