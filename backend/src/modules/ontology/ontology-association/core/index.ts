@@ -1,5 +1,1 @@
-export {
-    ONTOLOGY_ASSOCIATION,
-    OntologyAssociationEvent,
-    ontologyAssociationProcessor,
-} from "./processor/association.js";
+export * from "./processor/association.js";

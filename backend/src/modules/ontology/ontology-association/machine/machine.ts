@@ -13,28 +13,22 @@ export const machine = setup({
         events: {} as MachineEvents,
     },
     guards: {
-        hasGraphSyncData: ({ context }) => {
-            if (
-                context.conceptPool === null ||
-                context.associationList === null
-            ) {
-                return false;
-            }
-
-            return true;
-        },
+        hasGraphSyncData: ({ context }) =>
+            context.conceptPool !== null && context.associationList !== null,
     },
     actions: {
         handleAssociationSuccess: assign(
             machineActions.handleAssociationSuccess,
         ),
 
+        handleFailure: assign(machineActions.handleFailure),
+
         prepareGraphSyncIntent: assign(({ context }) => {
             if (
                 context.conceptPool === null ||
                 context.associationList === null
             ) {
-                return { nextIntent: undefined };
+                return { nextIntent: null };
             }
 
             return {
@@ -45,9 +39,9 @@ export const machine = setup({
             };
         }),
 
-        handleFailure: assign(machineActions.handleFailure),
-
-        clearNextIntent: assign({ nextIntent: undefined }),
+        clearNextIntent: assign({
+            nextIntent: null,
+        }),
     },
 }).createMachine({
     id: "ontologyAssociation",
@@ -67,13 +61,10 @@ export const machine = setup({
     states: {
         INDEXING: {
             on: {
-                ONTOLOGY_ASSOCIATION_SUCCEEDED: [
-                    {
-                        actions: ["handleAssociationSuccess"],
-                    },
-                ],
+                ONTOLOGY_ASSOCIATION_SUCCEEDED: {
+                    actions: "handleAssociationSuccess",
+                },
             },
-
             always: {
                 guard: "hasGraphSyncData",
                 target: "SYNCING_GRAPH",

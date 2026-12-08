@@ -2,26 +2,24 @@ import { z } from "zod";
 
 import { defineEventContract } from "#app/contracts/index.js";
 import { defineProcessor } from "#app/kernel/index.js";
+import { ConceptRegistryWithIdSchema } from "#app/shared/schema/concept/index.js";
 
 import { OntologyAssociationSchema } from "../../api/schema.js";
 import { prepareConceptAssociation } from "../preparation.js";
-import {
-    ConceptAssociationSchema,
-    ConceptRegistryWithIdSchema,
-} from "../schema.js";
-import * as service from "../service.js";
+import { ConceptAssociationInputSchema } from "../schema.js";
+import { createConceptBatch } from "../service.js";
 
 export const ONTOLOGY_ASSOCIATION = "ONTOLOGY_ASSOCIATION";
 
 export const ontologyAssociationProcessor = defineProcessor(
     ONTOLOGY_ASSOCIATION,
-    OntologyAssociationSchema.array,
+    OntologyAssociationSchema.array(),
     async (input) => {
         const { conceptPool, associationList } = prepareConceptAssociation(
             input.payload,
         );
 
-        await service.createConceptBatch(conceptPool);
+        await createConceptBatch(conceptPool);
 
         return { conceptPool, associationList };
     },
@@ -34,7 +32,7 @@ export const OntologyAssociationEvent = defineEventContract(
             code: "SUCCEEDED",
             dataSchema: z.object({
                 conceptPool: ConceptRegistryWithIdSchema.array(),
-                associationList: ConceptAssociationSchema.array,
+                associationList: ConceptAssociationInputSchema.array(),
             }),
         },
     ],
