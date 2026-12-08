@@ -1,6 +1,16 @@
 import { ConceptRegistrySchema } from "@akigumo/contracts";
 import { z } from "zod";
 
+export const ConceptPairItemSchema = z.object({
+    keyConceptId: z.uuid(),
+    valueConceptIdList: z.uuid().array(),
+});
+
+export const ConceptPairAssociationSchema = z.object({
+    targetId: z.uuid(),
+    conceptPairList: ConceptPairItemSchema.array(),
+});
+
 export const ConceptAssociationInputSchema = z.object({
     targetId: z.uuid(),
     conceptIdList: z.uuid().array(),

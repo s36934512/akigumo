@@ -56,12 +56,12 @@ type NormalizedInput = ReturnType<typeof normalizeInput>;
 function buildConceptPool(normalizedInput: NormalizedInput) {
     const conceptPool: ConceptRegistryWithId[] = [];
     const officialIdByHash = new Map<string, string>(); // hash -> 正式 uuidv7
-    const officialIdByTempId = new Map<string, string>(); // _tempId -> 正式 uuidv7
+    const officialIdByTempId = new Map<string, string>(); // temporaryId -> 正式 uuidv7
 
     // 輔助函式：將單一物件進行去重與推入 pool
     const registerConcept = (concept: ConceptRegistryWithTemporaryId) => {
-        // 移除臨時的 _tempId 後計算雜湊
-        const conceptDataWithoutId = _.omit(concept, ["_tempId"]);
+        // 移除臨時的 temporaryId 後計算雜湊
+        const conceptDataWithoutId = _.omit(concept, ["temporaryId"]);
         const hash = uuidv5(
             JSON.stringify(normalizeValue(conceptDataWithoutId)),
             ONTOLOGY_NAMESPACE,

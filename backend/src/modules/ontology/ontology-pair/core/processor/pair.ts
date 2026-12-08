@@ -2,7 +2,10 @@ import { z } from "zod";
 
 import { defineEventContract } from "#app/contracts/index.js";
 import { defineProcessor } from "#app/kernel/index.js";
-import { ConceptRegistryWithIdSchema } from "#app/shared/schema/concept/index.js";
+import {
+    ConceptPairAssociationSchema,
+    ConceptRegistryWithIdSchema,
+} from "#app/shared/schema/concept/index.js";
 
 import { OntologyPairSchema } from "../../api/schema.js";
 import { prepareConceptPair } from "../preparation.js";
@@ -29,7 +32,7 @@ export const OntologyPairEvent = defineEventContract(ONTOLOGY_PAIR, [
         code: "SUCCEEDED",
         dataSchema: z.object({
             conceptPool: ConceptRegistryWithIdSchema.array(),
-            pairAssociationList: OntologyPairSchema.array(),
+            pairAssociationList: ConceptPairAssociationSchema.array(),
         }),
     },
 ]);

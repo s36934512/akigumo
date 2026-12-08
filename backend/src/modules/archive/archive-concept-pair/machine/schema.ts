@@ -4,17 +4,17 @@ import {
     GraphIntentCreatedEvent,
     GraphOperationResultEvent,
 } from "#app/contracts/index.js";
-import { MachineContextSchema } from "#app/workflow/index.js";
-
-import { ArchiveConceptPairEvent } from "../core/processor/archive-concept-pair.js";
 import {
     ConceptPairAssociationSchema,
     ConceptRegistryWithIdSchema,
-} from "../core/schema.js";
+} from "#app/shared/schema/concept/index.js";
+import { MachineContextSchema } from "#app/workflow/index.js";
+
+import { ArchiveConceptPairEvent } from "../core/processor/archive-concept-pair.js";
 
 const ContextSchema = MachineContextSchema.extend({
     conceptPool: ConceptRegistryWithIdSchema.array().nullable(),
-    pairAssociationList: ConceptPairAssociationSchema.array.nullable(),
+    pairAssociationList: ConceptPairAssociationSchema.array().nullable(),
 });
 
 export type MachineContext = z.infer<typeof ContextSchema>;
