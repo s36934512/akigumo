@@ -1,0 +1,92 @@
+<section class="flex min-w-0 flex-col gap-3 rounded-lg border p-3">
+    <h3 class="m-0 text-base font-semibold">Statement</h3>
+
+    <div class="flex flex-wrap gap-2">
+        <p-button
+            label="選取既有 Concept"
+            [severity]="mode() === 'existing' ? 'primary' : 'secondary'"
+            [outlined]="mode() !== 'existing'"
+            [disabled]="disabled()"
+            (onClick)="setMode('existing')"
+        />
+
+        <p-button
+            label="輸入新名稱"
+            [severity]="mode() === 'create' ? 'primary' : 'secondary'"
+            [outlined]="mode() !== 'create'"
+            [disabled]="disabled()"
+            (onClick)="setMode('create')"
+        />
+    </div>
+
+    @if (mode() === "existing") {
+        <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-medium">搜尋 Statement</span>
+
+            <input
+                pInputText
+                class="w-full box-border"
+                type="search"
+                [ngModel]="searchKeyword()"
+                (ngModelChange)="setSearchKeyword($event)"
+                [disabled]="disabled()"
+                placeholder="輸入名稱或描述"
+            />
+        </label>
+
+        @if (conceptListQuery.isPending()) {
+            <p class="select-statement-concept__message">正在載入 Concept…</p>
+        } @else if (conceptListQuery.isError()) {
+            <p class="select-statement-concept__message">載入 Concept 失敗，請稍後再試。</p>
+        } @else {
+            <label class="flex flex-col gap-1.5">
+                <span class="text-sm font-medium">選擇 Statement</span>
+
+                <select
+                    class="w-full box-border rounded-md border p-2"
+                    [ngModel]="selectedConcept()?.id ?? ''"
+                    (ngModelChange)="selectConcept($event)"
+                    [disabled]="disabled()"
+                >
+                    <option value="">請選擇 Statement</option>
+
+                    @for (concept of displayConceptList(); track concept.id) {
+                        <option [value]="concept.id">
+                            {{ concept.name }}
+                        </option>
+                    }
+                </select>
+            </label>
+
+            @if (conceptList().length === 0) {
+                <p class="select-statement-concept__message">沒有符合條件的 Statement。</p>
+            }
+
+            @if (conceptListQuery.hasNextPage()) {
+                <div class="flex justify-center">
+                    <p-button
+                        label="載入更多"
+                        severity="secondary"
+                        [outlined]="true"
+                        [disabled]="disabled() || conceptListQuery.isFetching()"
+                        [loading]="conceptListQuery.isFetching()"
+                        (onClick)="loadNextPage()"
+                    />
+                </div>
+            }
+        }
+    } @else {
+        <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-medium">Statement 名稱 *</span>
+
+            <input
+                pInputText
+                class="w-full box-border"
+                [ngModel]="newStatementName()"
+                (ngModelChange)="setNewStatementName($event)"
+                [disabled]="disabled()"
+                placeholder="例如：作者、類型、出版日期"
+            />
+        </label>
+    }
+</section>
