@@ -12,15 +12,18 @@ export const machine = setup({
         context: {} as MachineContext,
         events: {} as MachineEvents,
     },
-
+    guards: {
+        hasConceptToSync: ({ context }) =>
+            context.conceptIdList !== null && context.conceptIdList.length > 0,
+    },
     actions: {
         handleRegistrySuccess: assign(machineActions.handleRegistrySuccess),
 
         handleFailure: assign(machineActions.handleFailure),
 
         prepareGraphSyncIntent: assign(({ context }) => {
-            if (context.conceptIdList === null) {
-                return { nextIntent: undefined };
+            if (!context.conceptIdList?.length) {
+                return { nextIntent: null };
             }
 
             return {
@@ -31,7 +34,9 @@ export const machine = setup({
             };
         }),
 
-        clearNextIntent: assign({ nextIntent: undefined }),
+        clearNextIntent: assign({
+            nextIntent: null,
+        }),
     },
 }).createMachine({
     id: "ontologyRegistry",
@@ -50,21 +55,24 @@ export const machine = setup({
     states: {
         CREATING_CONCEPT: {
             on: {
-                ONTOLOGY_REGISTRY_SUCCEEDED: [
-                    {
-                        guard: ({ event }) =>
-                            event.data.conceptIdList.length > 0,
-                        target: "SYNCING_GRAPH",
-                        actions: [
-                            "handleRegistrySuccess",
-                            "prepareGraphSyncIntent",
-                        ],
-                    },
-                    {
-                        target: "SUCCESS",
-                    },
-                ],
+                ONTOLOGY_REGISTRY_SUCCEEDED: {
+                    target: "CHECK_GRAPH_SYNC",
+                    actions: "handleRegistrySuccess",
+                },
             },
+        },
+
+        CHECK_GRAPH_SYNC: {
+            always: [
+                {
+                    guard: "hasConceptToSync",
+                    target: "SYNCING_GRAPH",
+                    actions: "prepareGraphSyncIntent",
+                },
+                {
+                    target: "SUCCESS",
+                },
+            ],
         },
 
         SYNCING_GRAPH: {

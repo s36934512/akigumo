@@ -10,11 +10,9 @@ export const ONTOLOGY_REGISTRY = "ONTOLOGY_REGISTRY";
 
 export const ontologyRegistryProcessor = defineProcessor(
     ONTOLOGY_REGISTRY,
-    OntologyRegistrySchema.single,
+    OntologyRegistrySchema,
     async (input) => {
-        const conceptIdList = await service.createConceptBatch(
-            input.payload.registryList,
-        );
+        const conceptIdList = await service.createConceptBatch(input.payload);
 
         return { conceptIdList };
     },

@@ -1,14 +1,12 @@
+import type { ConceptRegistry } from "@akigumo/contracts";
 import { v5 as uuidv5 } from "uuid";
 
-import type { ConceptRegistry } from "#app/contracts/index.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { enqueueBatch } from "#app/infrastructure/search-sync/repository/search-sync-outbox-repository.js";
 
 import { ONTOLOGY_NAMESPACE } from "../../constants.js";
 
-export async function createConceptBatch(
-    conceptList: ConceptRegistry["array"],
-) {
+export async function createConceptBatch(conceptList: ConceptRegistry[]) {
     return prisma.$transaction(async (tx) => {
         const created = await tx.concept.createManyAndReturn({
             data: conceptList.map((concept) => ({
