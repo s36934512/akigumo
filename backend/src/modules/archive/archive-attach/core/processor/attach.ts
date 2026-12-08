@@ -1,3 +1,4 @@
+import { ArchiveParentSchema } from "@akigumo/contracts";
 import { z } from "zod";
 
 import { defineEventContract } from "#app/contracts/workflow.js";
@@ -9,12 +10,11 @@ export const ARCHIVE_ATTACH = "ARCHIVE_ATTACH";
 
 export const archiveAttachProcessor = defineProcessor(
     ARCHIVE_ATTACH,
-    ArchiveAttachSchema.single,
+    ArchiveAttachSchema,
     async (input) => {
-        return {
-            parent: input.payload.parent,
-            childArchiveIdList: input.payload.childArchiveIdList,
-        };
+        const { parent, childArchiveIdList } = input.payload;
+
+        return { parent, childArchiveIdList };
     },
 );
 
@@ -22,7 +22,7 @@ export const ArchiveAttachEvent = defineEventContract(ARCHIVE_ATTACH, [
     {
         code: "SUCCEEDED",
         dataSchema: z.object({
-            parent: ArchiveAttachSchema.single.shape.parent,
+            parent: ArchiveParentSchema,
             childArchiveIdList: z.uuid().array(),
         }),
     },

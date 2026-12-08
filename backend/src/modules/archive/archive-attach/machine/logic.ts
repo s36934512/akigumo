@@ -6,7 +6,7 @@ import { ArchiveAttachEvent } from "../core/processor/attach.js";
 import type { MachineEvents } from "./schema.js";
 
 export const machineActions = {
-    handleSaveSuccess({ event }: { event: MachineEvents }) {
+    handleAttachSuccess({ event }: { event: MachineEvents }) {
         assertEvent(event, ArchiveAttachEvent.SUCCEEDED);
 
         return {

@@ -12,14 +12,22 @@ export const machine = setup({
         context: {} as MachineContext,
         events: {} as MachineEvents,
     },
+    guards: {
+        hasArchiveToSync: ({ context }) =>
+            context.childArchiveIdList !== null &&
+            context.childArchiveIdList.length > 0,
+    },
     actions: {
-        handleSaveSuccess: assign(machineActions.handleSaveSuccess),
+        handleAttachSuccess: assign(machineActions.handleAttachSuccess),
 
-        prepareSyncIntent: assign(({ context }) => {
-            if (context.parent == null || context.childArchiveIdList === null) {
-                return {
-                    nextIntent: undefined,
-                };
+        handleFailure: assign(machineActions.handleFailure),
+
+        prepareGraphSyncIntent: assign(({ context }) => {
+            if (
+                context.parent === null ||
+                !context.childArchiveIdList?.length
+            ) {
+                return { nextIntent: null };
             }
 
             return {
@@ -31,17 +39,12 @@ export const machine = setup({
         }),
 
         clearNextIntent: assign({
-            nextIntent: undefined,
+            nextIntent: null,
         }),
-
-        handleFailure: assign(({ event }) => ({
-            error: "error" in event ? event.error : "Unknown error",
-            nextIntent: undefined,
-        })),
     },
 }).createMachine({
-    id: "attachArchive",
-    initial: "RECEIVING_REQUEST",
+    id: "archiveAttach",
+    initial: "SAVING_ARCHIVE",
     on: {
         "*": {
             target: ".FAILED",
@@ -55,13 +58,26 @@ export const machine = setup({
         nextIntent: null,
     },
     states: {
-        RECEIVING_REQUEST: {
+        SAVING_ARCHIVE: {
             on: {
                 ARCHIVE_ATTACH_SUCCEEDED: {
-                    target: "SYNCING_GRAPH",
-                    actions: ["handleSaveSuccess", "prepareSyncIntent"],
+                    target: "CHECK_GRAPH_SYNC",
+                    actions: "handleAttachSuccess",
                 },
             },
+        },
+
+        CHECK_GRAPH_SYNC: {
+            always: [
+                {
+                    guard: "hasArchiveToSync",
+                    target: "SYNCING_GRAPH",
+                    actions: "prepareGraphSyncIntent",
+                },
+                {
+                    target: "SUCCESS",
+                },
+            ],
         },
 
         SYNCING_GRAPH: {
@@ -69,21 +85,21 @@ export const machine = setup({
                 GRAPH_INTENT_CREATED_SUCCEEDED: {
                     actions: "clearNextIntent",
                 },
+
                 GRAPH_OPERATION_RESULT_SUCCEEDED: {
                     target: "SUCCESS",
-                    actions: "clearNextIntent",
                 },
             },
         },
 
         SUCCESS: {
-            type: "final",
             entry: "clearNextIntent",
+            type: "final",
         },
 
         FAILED: {
-            type: "final",
             entry: "clearNextIntent",
+            type: "final",
         },
     },
 });
