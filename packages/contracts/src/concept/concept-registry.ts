@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { MetadataSchema } from "../common/metadata.js";
+import { MetadataSchema } from "../common/index.js";
 
 export const ConceptRegistrySchema = z.object({
     name: z.string().regex(/\S/),

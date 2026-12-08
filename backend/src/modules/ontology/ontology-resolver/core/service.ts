@@ -1,81 +1,202 @@
+import type { PaginationQuery } from "@akigumo/contracts";
+
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
+import { uniqueArray } from "#app/utils/array.js";
 
-import { type QueryInput, QueryOperate } from "../contract/cypher.js";
-import { getAllCypher, getChildrenCypher, getRootCypher } from "./cypher.js";
+import type { OntologyResolver } from "../api/schema.js";
+import {
+    getNeighborsCypher,
+    getStatementParticipantCypher,
+} from "./cypher/neighbors.js";
+import {
+    countIsolatedConceptCypher,
+    countKeyOnlyConceptCypher,
+    getIsolatedConceptListCypher,
+    getKeyOnlyConceptListCypher,
+} from "./cypher/root.js";
+import type { StatementRecord } from "./mapper/type.js";
 
-export async function getConceptStructure(input: QueryInput) {
-    const { operate, showDeleted } = input;
+type NeighborsInput = Extract<OntologyResolver, { operation: "NEIGHBORS" }>;
 
-    let cypherQuery = getAllCypher;
-    const params: Record<string, unknown> = { showDeleted: !!showDeleted };
+type RootInput = Extract<OntologyResolver, { operation: "ROOT" }>;
 
-    switch (operate) {
-        case QueryOperate.ROOT:
-            cypherQuery = getRootCypher;
-            break;
-        case QueryOperate.CHILDREN:
-            cypherQuery = getChildrenCypher;
-            params.parentId = input.parentId;
-            break;
+function parseStatementCursor(cursor?: string) {
+    if (!cursor) {
+        return {
+            cursorOutboxId: null,
+            cursorFirstIndex: null,
+            cursorSecondIndex: null,
+        };
     }
 
-    const { records: recordList } = await driver.executeQuery(
-        cypherQuery,
-        params,
+    const partList = cursor.split("-");
+
+    if (
+        partList.length < 1 ||
+        partList.length > 3 ||
+        partList.some((part) => !/^\d+$/.test(part))
+    ) {
+        throw new Error("Invalid statement cursor");
+    }
+
+    const numberList = partList.map(Number);
+
+    if (!numberList.every(Number.isSafeInteger)) {
+        throw new Error("Statement cursor exceeds safe integer range");
+    }
+
+    return {
+        cursorOutboxId: numberList[0],
+        cursorFirstIndex: numberList[1] ?? -1,
+        cursorSecondIndex: numberList[2] ?? -1,
+    };
+}
+
+function getPaginationParams(pagination: PaginationQuery) {
+    return {
+        skip: (pagination.page - 1) * pagination.pageSize,
+        pageSize: pagination.pageSize,
+    };
+}
+
+function getPaginationResult(pagination: PaginationQuery, total: number) {
+    return {
+        page: pagination.page,
+        pageSize: pagination.pageSize,
+        total,
+        totalPage: Math.ceil(total / pagination.pageSize),
+        hasNextPage: pagination.page * pagination.pageSize < total,
+    };
+}
+
+async function getRootCategoryStructure(
+    pagination: PaginationQuery,
+    showDeleted: boolean,
+    query: string,
+    countQuery: string,
+) {
+    const [recordResult, countResult] = await Promise.all([
+        driver.executeQuery(
+            query,
+            {
+                ...getPaginationParams(pagination),
+                showDeleted,
+            },
+            { database: "neo4j" },
+        ),
+        driver.executeQuery(countQuery, { showDeleted }, { database: "neo4j" }),
+    ]);
+
+    const conceptIdList = recordResult.records.map(
+        (record) => record.get("id") as string,
+    );
+
+    const total = countResult.records[0].get("total").toNumber();
+
+    return {
+        nodeList: conceptIdList.map((id) => ({ id })),
+        pagination: getPaginationResult(pagination, total),
+    };
+}
+
+export async function getRootStructure(input: RootInput) {
+    const { isolated, keyOnly, showDeleted } = input;
+
+    const [isolatedStructure, keyOnlyStructure] = await Promise.all([
+        getRootCategoryStructure(
+            isolated,
+            showDeleted,
+            getIsolatedConceptListCypher,
+            countIsolatedConceptCypher,
+        ),
+        getRootCategoryStructure(
+            keyOnly,
+            showDeleted,
+            getKeyOnlyConceptListCypher,
+            countKeyOnlyConceptCypher,
+        ),
+    ]);
+
+    return {
+        isolated: isolatedStructure,
+        keyOnly: keyOnlyStructure,
+    };
+}
+
+export async function getNeighborsStructure(input: NeighborsInput) {
+    const { conceptId, limit, cursor, showDeleted } = input;
+
+    const cursorParams = parseStatementCursor(cursor);
+
+    const { records: statementRecordList } = await driver.executeQuery(
+        getNeighborsCypher,
+        {
+            conceptId,
+            showDeleted,
+            limitPlusOne: limit + 1,
+            ...cursorParams,
+        },
         {
             database: "neo4j",
         },
     );
 
-    const nodeMap = new Map();
-    const edgeMap = new Map();
+    const statementIdList = statementRecordList.map(
+        (record) => record.get("id") as string,
+    );
 
-    for (const r of recordList) {
-        const nodeId = r.get("id");
-        const position = Number(r.get("position"));
-        const relId = r.get("relId");
+    const hasNextPage = statementIdList.length > limit;
+    const currentStatementIdList = statementIdList.slice(0, limit);
 
-        // 1. 收集節點 (避免重複)
-        if (nodeId && !nodeMap.has(nodeId)) {
-            nodeMap.set(nodeId, {
-                data: {
-                    id: nodeId,
-                    position: position,
-                },
-            });
-        }
+    const nextCursor = hasNextPage
+        ? (currentStatementIdList.at(-1) ?? null)
+        : null;
 
-        // 2. 收集關係 (存在關係才放入)
-        if (relId !== null && relId !== undefined) {
-            const edgeKey = String(relId);
-            if (!edgeMap.has(edgeKey)) {
-                edgeMap.set(edgeKey, {
-                    data: {
-                        id: `e${relId}`, // 確保 ID 是字串
-                        source: r.get("sourceId"),
-                        target: r.get("targetId"),
-                        label: r.get("relType"), // 可選：顯示關係類型
-                    },
-                });
-            }
-        }
+    let statementList: StatementRecord[] = [];
+
+    if (currentStatementIdList.length > 0) {
+        const { records: participantRecordList } = await driver.executeQuery(
+            getStatementParticipantCypher,
+            {
+                statementIdList: currentStatementIdList,
+                showDeleted,
+            },
+            { database: "neo4j" },
+        );
+
+        statementList = participantRecordList.map((record) => ({
+            statementId: record.get("statementId") as string,
+            statementType: record.get("type") as string,
+            participantList: record.get(
+                "participantList",
+            ) as StatementRecord["participantList"],
+        }));
     }
 
-    // 回傳符合 Cytoscape elements 的格式
+    const nodeIdList = uniqueArray([
+        conceptId,
+        ...statementList.flatMap((statement) =>
+            statement.participantList.map(
+                (participant) => participant.conceptId,
+            ),
+        ),
+    ]);
+
     return {
-        nodeIdList: Array.from(nodeMap.keys()),
-        nodeList: Array.from(nodeMap.values()),
-        edgeList: Array.from(edgeMap.values()),
+        nodeIdList,
+        statementList,
+        pagination: {
+            hasNextPage,
+            nextCursor,
+        },
     };
 }
 
 export async function findConcept(conceptIdList: string[]) {
-    const conceptList = await prisma.concept.findMany({
+    return prisma.concept.findMany({
         where: {
             id: { in: conceptIdList },
         },
     });
-
-    return conceptList;
 }

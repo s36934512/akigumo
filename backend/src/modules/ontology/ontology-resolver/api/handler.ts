@@ -1,7 +1,7 @@
 import type { HttpBindings } from "@hono/node-server";
 import { OpenAPIHono } from "@hono/zod-openapi";
 
-import { ontologyResolverProcessor } from "../core/processors.js";
+import { ontologyResolverProcessor } from "../core/processors/resolver.js";
 import { route } from "./route.js";
 
 const app = new OpenAPIHono<{ Bindings: HttpBindings }>();
