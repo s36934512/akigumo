@@ -1,12 +1,9 @@
-import { z } from "@hono/zod-openapi";
+import { z } from "zod";
 
-import { ConceptRegistrySchema } from "#app/contracts/index.js";
-
-const ConceptRegistryWithIdSchema = ConceptRegistrySchema.single.extend({
-    id: z.uuid(),
-});
-
-type ConceptRegistryWithId = z.infer<typeof ConceptRegistryWithIdSchema>;
+import {
+    type ConceptRegistryWithId,
+    ConceptRegistryWithIdSchema,
+} from "#app/shared/schema/concept/index.js";
 
 export const EntrySchema = z.object({
     conceptPool: ConceptRegistryWithIdSchema.array(),

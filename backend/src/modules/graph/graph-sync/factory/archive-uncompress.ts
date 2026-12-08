@@ -1,4 +1,4 @@
-import { z } from "@hono/zod-openapi";
+import { z } from "zod";
 
 import { FileModelSchema } from "#app/generated/zod/schemas/index.js";
 

@@ -1,4 +1,4 @@
-import { z } from "@hono/zod-openapi";
+import { z } from "zod";
 
 const ItemContainInputSchema = z.object({
     itemId: z.uuid(),

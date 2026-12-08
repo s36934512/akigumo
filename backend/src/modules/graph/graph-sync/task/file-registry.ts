@@ -1,21 +1,13 @@
+import { ArchiveParentSchema } from "@akigumo/contracts";
 import { z } from "zod";
 
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { NonRetryableError } from "#app/kernel/index.js";
 import { uniqueArray } from "#app/utils/array.js";
+
 import { buildGraphOperation } from "../core/operation.js";
 import { defineGraphSyncTask } from "../core/task.js";
 import { buildFileRegistryTask } from "../factory/file-registry.js";
-
-export const ArchiveParentSchema = z.discriminatedUnion("type", [
-    z.object({
-        type: z.literal("ROOT"),
-    }),
-    z.object({
-        type: z.literal("ARCHIVE"),
-        id: z.uuid(),
-    }),
-]);
 
 const PayloadSchema = z.object({
     parent: ArchiveParentSchema,

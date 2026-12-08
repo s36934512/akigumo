@@ -1,5 +1,5 @@
-import { z } from "@hono/zod-openapi";
-import { ConceptRegistrySchema } from "#app/contracts/index.js";
+import { ConceptRegistrySchema } from "@akigumo/contracts";
+import { z } from "zod";
 
 export interface Neo4jImportRow {
     targetId: string;
@@ -8,7 +8,7 @@ export interface Neo4jImportRow {
     values: string[];
 }
 
-const PoolSchema = ConceptRegistrySchema.single.extend({
+const PoolSchema = ConceptRegistrySchema.extend({
     id: z.uuid(),
 });
 type Pool = z.infer<typeof PoolSchema>;

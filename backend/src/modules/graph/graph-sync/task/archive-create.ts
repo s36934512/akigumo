@@ -1,13 +1,14 @@
-import { ArchivePlacementParentSchema } from "@akigumo/contracts";
-
+import { ArchiveParentSchema } from "@akigumo/contracts";
 import { z } from "zod";
+
 import { prisma } from "#app/infrastructure/database/prisma.js";
+
 import { buildGraphOperation } from "../core/operation.js";
 import { defineGraphSyncTask } from "../core/task.js";
 
 const PayloadSchema = z.object({
     archiveId: z.uuid(),
-    parentList: z.array(ArchivePlacementParentSchema).default([]),
+    parentList: z.array(ArchiveParentSchema).default([]),
 });
 
 export const archiveCreateTask = defineGraphSyncTask({

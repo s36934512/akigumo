@@ -1,29 +1,14 @@
-import { z } from "@hono/zod-openapi";
+import { z } from "zod";
 
-import { ConceptRegistrySchema } from "#app/contracts/index.js";
-import { createFlexibleSchema } from "#app/schema/index.js";
-
-const ConceptRegistryWithIdSchema = ConceptRegistrySchema.single.extend({
-    id: z.uuid(),
-});
-
-type ConceptRegistryWithId = z.infer<typeof ConceptRegistryWithIdSchema>;
-
-const ConceptPairItemSchema = z.object({
-    keyConceptId: z.uuid(),
-    valueConceptIdList: z.uuid().array(),
-});
-
-export const ConceptPairAssociationSchema = createFlexibleSchema(
-    z.object({
-        targetId: z.uuid(),
-        conceptPairList: ConceptPairItemSchema.array(),
-    }),
-);
+import {
+    ConceptPairAssociationSchema,
+    type ConceptRegistryWithId,
+    ConceptRegistryWithIdSchema,
+} from "#app/shared/schema/concept/index.js";
 
 export const EntrySchema = z.object({
     conceptPool: ConceptRegistryWithIdSchema.array(),
-    pairAssociationList: ConceptPairAssociationSchema.array,
+    pairAssociationList: ConceptPairAssociationSchema.array(),
 });
 
 const PoolTaskPayloadSchema = ConceptRegistryWithIdSchema.transform((data) => {
