@@ -1,3 +1,3 @@
-import { capability as searchCapability } from "#app/modules/search/index.js";
+import { capability as statisticsOverviewCapability } from "./statistics-overview/index.js";
 
-export const capabilityList = [searchCapability];
+export const capabilityList = [statisticsOverviewCapability];
