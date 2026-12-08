@@ -15,5 +15,5 @@ export type PostApiV1ArchiveConceptPairBodyItemPairListItemValueItem = {
      * Arbitrary JSON value
      * @nullable
      */
-  metadata: string | number | boolean | { [key: string]: unknown } | unknown[] | null;
+  metadata?: string | number | boolean | { [key: string]: unknown } | unknown[] | null;
 };

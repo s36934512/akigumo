@@ -14,5 +14,5 @@ export type PostApiV1OntologyRegistryBodyItem = {
      * Arbitrary JSON value
      * @nullable
      */
-  metadata: PostApiV1OntologyRegistryBodyItemMetadata;
+  metadata?: PostApiV1OntologyRegistryBodyItemMetadata;
 };

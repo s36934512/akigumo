@@ -7,10 +7,20 @@ export const ArchiveByIdSchema = z.object({
 
 export const ArchiveByIdResponseSchema = ArchiveDetailSchema.extend({
     archive: ArchiveSchema.extend({
-        metadata: z.json().openapi({
-            type: ["string", "number", "boolean", "object", "array", "null"],
-            description: "Arbitrary JSON value",
-        }),
+        metadata: z
+            .json()
+            .optional()
+            .openapi({
+                type: [
+                    "string",
+                    "number",
+                    "boolean",
+                    "object",
+                    "array",
+                    "null",
+                ],
+                description: "Arbitrary JSON value",
+            }),
     }),
 });
 

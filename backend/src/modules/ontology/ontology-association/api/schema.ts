@@ -14,10 +14,20 @@ export type OntologyAssociation = z.infer<typeof OntologyAssociationSchema>;
 
 export const RequestSchema = OntologyAssociationSchema.extend({
     newConceptList: ConceptRegistrySchema.extend({
-        metadata: z.json().openapi({
-            type: ["string", "number", "boolean", "object", "array", "null"],
-            description: "Arbitrary JSON value",
-        }),
+        metadata: z
+            .json()
+            .optional()
+            .openapi({
+                type: [
+                    "string",
+                    "number",
+                    "boolean",
+                    "object",
+                    "array",
+                    "null",
+                ],
+                description: "Arbitrary JSON value",
+            }),
     }).array(),
 }).array();
 

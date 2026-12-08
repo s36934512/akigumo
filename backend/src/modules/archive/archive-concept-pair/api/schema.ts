@@ -20,10 +20,20 @@ const StatementInputSchema = z.union([
 const ConceptInputSchema = z.union([
     ExistingConceptSchema,
     ConceptRegistrySchema.extend({
-        metadata: z.json().openapi({
-            type: ["string", "number", "boolean", "object", "array", "null"],
-            description: "Arbitrary JSON value",
-        }),
+        metadata: z
+            .json()
+            .optional()
+            .openapi({
+                type: [
+                    "string",
+                    "number",
+                    "boolean",
+                    "object",
+                    "array",
+                    "null",
+                ],
+                description: "Arbitrary JSON value",
+            }),
     }),
 ]);
 

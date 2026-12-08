@@ -7,10 +7,20 @@ import { z } from "@hono/zod-openapi";
 const ConceptRegistryEditSchema = z.object({
     id: z.uuid(),
     registry: ConceptRegistrySchema.extend({
-        metadata: z.json().openapi({
-            type: ["string", "number", "boolean", "object", "array", "null"],
-            description: "Arbitrary JSON value",
-        }),
+        metadata: z
+            .json()
+            .optional()
+            .openapi({
+                type: [
+                    "string",
+                    "number",
+                    "boolean",
+                    "object",
+                    "array",
+                    "null",
+                ],
+                description: "Arbitrary JSON value",
+            }),
     }),
 });
 

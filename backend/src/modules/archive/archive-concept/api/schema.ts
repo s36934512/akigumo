@@ -14,10 +14,20 @@ export type ArchiveConcept = z.infer<typeof ArchiveConceptSchema>;
 
 export const RequestSchema = ArchiveConceptSchema.extend({
     newConceptList: ConceptRegistrySchema.extend({
-        metadata: z.json().openapi({
-            type: ["string", "number", "boolean", "object", "array", "null"],
-            description: "Arbitrary JSON value",
-        }),
+        metadata: z
+            .json()
+            .optional()
+            .openapi({
+                type: [
+                    "string",
+                    "number",
+                    "boolean",
+                    "object",
+                    "array",
+                    "null",
+                ],
+                description: "Arbitrary JSON value",
+            }),
     }).array(),
 }).array();
 

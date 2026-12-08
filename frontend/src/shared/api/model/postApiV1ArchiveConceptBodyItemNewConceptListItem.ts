@@ -14,5 +14,5 @@ export type PostApiV1ArchiveConceptBodyItemNewConceptListItem = {
      * Arbitrary JSON value
      * @nullable
      */
-  metadata: PostApiV1ArchiveConceptBodyItemNewConceptListItemMetadata;
+  metadata?: PostApiV1ArchiveConceptBodyItemNewConceptListItemMetadata;
 };
