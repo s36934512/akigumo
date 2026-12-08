@@ -1,3 +1,4 @@
+import { ArchiveParentSchema } from "@akigumo/contracts";
 import { z } from "zod";
 
 import {
@@ -9,7 +10,6 @@ import { WORKFLOW_BOOTSTRAP } from "#app/modules/system/workflow-bootstrap/index
 import { MachineContextSchema } from "#app/workflow/index.js";
 
 import { ArchiveDispatchEvent } from "../../archive-integration/index.js";
-import { ArchiveParentSchema } from "../api/schema.js";
 import { ArchiveUploadFinishedEvent } from "../core/processor/upload-finished.js";
 
 export const ArchiveIntentEvent = defineEventContract(WORKFLOW_BOOTSTRAP, [

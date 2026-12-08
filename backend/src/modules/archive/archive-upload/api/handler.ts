@@ -9,9 +9,9 @@ import * as Paths from "#app/infrastructure/storage/paths.js";
 import { NonRetryableError } from "#app/kernel/index.js";
 import { WORKFLOW_BOOTSTRAP } from "#app/modules/system/workflow-bootstrap/index.js";
 
-import { hasEnoughSpace } from "../../core/disk-guard.js";
-import { WORKFLOW_TYPE } from "../../machine/machine.js";
-import { route } from "../route.js";
+import { hasEnoughSpace } from "../core/disk-guard.js";
+import { WORKFLOW_TYPE } from "../machine/machine.js";
+import { route } from "./route.js";
 
 const app = new OpenAPIHono<{ Bindings: HttpBindings }>();
 

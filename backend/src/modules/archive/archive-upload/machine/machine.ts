@@ -14,31 +14,22 @@ export const machine = setup({
         events: {} as MachineEvents,
     },
     guards: {
-        isAllFilesUploaded: ({ context }) => {
-            const uploadedIdSet = new Set(
-                context.processingProgress.uploadedIdList,
-            );
-
-            return context.fileList.every((fileId) =>
-                uploadedIdSet.has(fileId),
-            );
-        },
-
-        isFlowCompleted: ({ context }) => {
-            const dispatchedIdSet = new Set(
-                context.processingProgress.dispatchedIdList,
-            );
-
-            return context.fileList.every((fileId) =>
-                dispatchedIdSet.has(fileId),
-            );
-        },
-
-        shouldDispatch: ({ context }) => {
+        hasPendingDispatch: ({ context }) => {
             const { pendingDispatchIdList } = context.processingProgress;
 
             return (
                 context.graphSyncCompleted && pendingDispatchIdList.length > 0
+            );
+        },
+
+        areAllFilesDispatched: ({ context }) => {
+            const dispatchedIdSet = new Set(
+                context.processingProgress.dispatchedIdList,
+            );
+
+            return (
+                context.graphSyncCompleted &&
+                context.fileList.every((fileId) => dispatchedIdSet.has(fileId))
             );
         },
     },
@@ -47,17 +38,15 @@ export const machine = setup({
 
         handleDispatchSuccess: assign(actions.handleDispatchSuccess),
 
-        prepareSyncTask: assign(({ context }) => {
-            return {
-                nextIntent: createSyncIntentOutbox("file-registry", {
-                    parent: context.parent,
-                    fileList: context.fileList.map((id) => ({
-                        fileId: id,
-                        archiveId: id,
-                    })),
-                }),
-            };
-        }),
+        prepareSyncTask: assign(({ context }) => ({
+            nextIntent: createSyncIntentOutbox("file-registry", {
+                parent: context.parent,
+                fileList: context.fileList.map((id) => ({
+                    fileId: id,
+                    archiveId: id,
+                })),
+            }),
+        })),
 
         handleSyncTaskSuccess: assign({
             graphSyncCompleted: true,
@@ -66,16 +55,9 @@ export const machine = setup({
         markFileUploaded: assign(actions.markFileUploaded),
 
         prepareDispatchIntent: assign(({ context }) => {
-            const { pendingDispatchIdList } = context.processingProgress;
-
-            if (
-                pendingDispatchIdList.length === 0 ||
-                context.graphSyncCompleted === false
-            ) {
-                return {};
-            }
-
-            const dispatchIdList = [...pendingDispatchIdList];
+            const dispatchIdList = [
+                ...context.processingProgress.pendingDispatchIdList,
+            ];
 
             return {
                 nextIntent: {
@@ -124,7 +106,7 @@ export const machine = setup({
                 WORKFLOW_BOOTSTRAP_SUCCEEDED: [
                     {
                         guard: ({ event }) => event.data.fileIdList.length > 0,
-                        target: "WAITING",
+                        target: "PROCESSING_UPLOAD",
                         actions: ["handleIntentSuccess", "prepareSyncTask"],
                     },
                     {
@@ -134,7 +116,7 @@ export const machine = setup({
             },
         },
 
-        WAITING: {
+        PROCESSING_UPLOAD: {
             initial: "COLLECTING",
 
             states: {
@@ -155,12 +137,12 @@ export const machine = setup({
 
                     always: [
                         {
-                            guard: "shouldDispatch",
+                            guard: "hasPendingDispatch",
                             target: "DISPATCHING",
                             actions: "prepareDispatchIntent",
                         },
                         {
-                            guard: "isFlowCompleted",
+                            guard: "areAllFilesDispatched",
                             target: "#archiveUpload.SUCCESS",
                         },
                     ],

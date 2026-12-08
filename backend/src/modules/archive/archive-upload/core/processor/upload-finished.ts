@@ -6,13 +6,13 @@ import * as Paths from "#app/infrastructure/storage/paths.js";
 import { defineProcessor } from "#app/kernel/index.js";
 
 import { ArchiveUploadFinishedSchema } from "../../api/schema.js";
-import * as service from "../service.js";
+import { updateFileAndIntegrationRequest } from "../service.js";
 
 export const ARCHIVE_UPLOAD_FINISHED = "ARCHIVE_UPLOAD_FINISHED";
 
 export const archiveUploadFinishedProcessor = defineProcessor(
     ARCHIVE_UPLOAD_FINISHED,
-    ArchiveUploadFinishedSchema.single,
+    ArchiveUploadFinishedSchema,
     async (input) => {
         const { fileId, uploadId } = input.payload;
 
@@ -24,7 +24,7 @@ export const archiveUploadFinishedProcessor = defineProcessor(
         await fs.move(sourcePath, originalFilePath, { overwrite: true });
         await fs.remove(sourceMetadataPath);
 
-        await service.updateFileAndIntegrationRequest({
+        await updateFileAndIntegrationRequest({
             fileId,
             originalFilePath,
         });
