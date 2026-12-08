@@ -1,1 +1,1 @@
-export * from "./concept-registry.js";
+export * from "./association.js";

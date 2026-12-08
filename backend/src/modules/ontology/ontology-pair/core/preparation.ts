@@ -2,26 +2,27 @@ import _ from "lodash";
 import { v5 as uuidv5, v7 as uuidv7 } from "uuid";
 
 import { ONTOLOGY_NAMESPACE } from "#app/modules/ontology/constants.js";
+import type {
+    ConceptRegistryWithId,
+    ConceptRegistryWithTemporaryId,
+} from "#app/shared/schema/concept/index.js";
 import { normalizeValue } from "#app/utils/object.js";
 
 import type { OntologyPair } from "../api/schema.js";
-import type {
-    ConceptRegistryWithId,
-    ConceptRegistryWithTempId,
-    IdObject,
-} from "./schema.js";
+
+type IdObject = { id: string };
 
 // ==========================================
 // 1. 補全與標準化階段 (Normalizer)
 // ==========================================
-function normalizeInput(input: OntologyPair["array"]) {
+function normalizeInput(input: OntologyPair[]) {
     return input.map((item) => ({
         targetId: item.targetId,
         pairList: item.pairList.map(({ statement, value }) => {
-            let normalizedStatement: ConceptRegistryWithTempId | IdObject;
+            let normalizedStatement: ConceptRegistryWithTemporaryId | IdObject;
 
             if ("name" in statement) {
-                normalizedStatement = { ...statement, _tempId: uuidv7() };
+                normalizedStatement = { ...statement, temporaryId: uuidv7() };
             } else if (statement.id) {
                 normalizedStatement = { id: statement.id };
             } else {
@@ -29,9 +30,9 @@ function normalizeInput(input: OntologyPair["array"]) {
             }
 
             const normalizedValue = value.map(
-                (v): ConceptRegistryWithTempId | IdObject => {
+                (v): ConceptRegistryWithTemporaryId | IdObject => {
                     if ("name" in v) {
-                        return { ...v, _tempId: uuidv7() };
+                        return { ...v, temporaryId: uuidv7() };
                     }
 
                     if ("id" in v && v.id) {
@@ -58,7 +59,7 @@ function buildConceptPool(normalizedInput: NormalizedInput) {
     const officialIdByTempId = new Map<string, string>(); // _tempId -> 正式 uuidv7
 
     // 輔助函式：將單一物件進行去重與推入 pool
-    const registerConcept = (concept: ConceptRegistryWithTempId) => {
+    const registerConcept = (concept: ConceptRegistryWithTemporaryId) => {
         // 移除臨時的 _tempId 後計算雜湊
         const conceptDataWithoutId = _.omit(concept, ["_tempId"]);
         const hash = uuidv5(
@@ -79,7 +80,7 @@ function buildConceptPool(normalizedInput: NormalizedInput) {
                 throw new Error("內容相同，但結構不同");
             }
 
-            officialIdByTempId.set(concept._tempId, existingOfficialId);
+            officialIdByTempId.set(concept.temporaryId, existingOfficialId);
         } else {
             const officialId = uuidv7();
 
@@ -89,7 +90,7 @@ function buildConceptPool(normalizedInput: NormalizedInput) {
             } as ConceptRegistryWithId);
 
             officialIdByHash.set(hash, officialId);
-            officialIdByTempId.set(concept._tempId, officialId);
+            officialIdByTempId.set(concept.temporaryId, officialId);
         }
     };
 
@@ -122,7 +123,9 @@ function assembleOutput(
             if ("id" in statement) {
                 statementId = statement.id;
             } else {
-                const officialId = officialIdByTempId.get(statement._tempId);
+                const officialId = officialIdByTempId.get(
+                    statement.temporaryId,
+                );
 
                 if (!officialId)
                     throw new Error(
@@ -135,7 +138,7 @@ function assembleOutput(
             const valueId = value.map((v) => {
                 if ("id" in v) return v.id;
 
-                const officialId = officialIdByTempId.get(v._tempId);
+                const officialId = officialIdByTempId.get(v.temporaryId);
                 if (!officialId)
                     throw new Error(
                         "Missing official ID for value temporary Concept ID",
@@ -162,7 +165,7 @@ function assembleOutput(
 // ==========================================
 // 主流程進入點 (Pipeline Entry)
 // ==========================================
-export function prepareConceptPair(input: OntologyPair["array"]) {
+export function prepareConceptPair(input: OntologyPair[]) {
     const normalized = normalizeInput(input);
 
     const { conceptPool, officialIdByTempId } = buildConceptPool(normalized);

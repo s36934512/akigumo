@@ -1,43 +1,42 @@
+import {
+    ConceptRegistrySchema,
+    WorkflowResponseSchema,
+} from "@akigumo/contracts";
 import { z } from "@hono/zod-openapi";
 
-import { WorkflowResponseSchema } from "#app/api/response.js";
-import { ConceptRegistrySchema } from "#app/contracts/index.js";
-import { createFlexibleSchema, type InferFlexible } from "#app/schema/index.js";
-
-const ExistingStatementSchema = z.object({
+const ExistingConceptSchema = z.strictObject({
     id: z.uuid(),
 });
 
-const NewStatementSchema = z.object({
-    name: z.string(),
+const NewStatementSchema = z.strictObject({
+    name: z.string().trim().min(1),
 });
 
-const StatementInputSchema = createFlexibleSchema(
-    ExistingStatementSchema.or(NewStatementSchema),
-);
+const StatementInputSchema = z.union([
+    ExistingConceptSchema,
+    NewStatementSchema,
+]);
 
-const OntologyPairItemSchema = createFlexibleSchema(
-    z.object({
-        statement: StatementInputSchema.single,
-        value: z
-            .object({ id: z.uuid() })
-            .or(ConceptRegistrySchema.single)
-            .array(),
+const ConceptInputSchema = z.union([
+    ExistingConceptSchema,
+    ConceptRegistrySchema,
+]);
+
+const OntologyPairItemSchema = z.object({
+    statement: StatementInputSchema,
+    value: ConceptInputSchema.array().min(1),
+});
+
+export const OntologyPairSchema = z.object({
+    targetId: z.uuid().openapi({
+        description: "目標 Concept",
+        example: "01a05759-5fea-766a-87ee-ca68fb72a6ca",
     }),
-);
+    pairList: OntologyPairItemSchema.array(),
+});
 
-export const OntologyPairSchema = createFlexibleSchema(
-    z.object({
-        targetId: z.uuid().openapi({
-            description: "目標 Concept",
-            example: "01a05759-5fea-766a-87ee-ca68fb72a6ca",
-        }),
-        pairList: OntologyPairItemSchema.array,
-    }),
-);
+export type OntologyPair = z.infer<typeof OntologyPairSchema>;
 
-export type OntologyPair = InferFlexible<typeof OntologyPairSchema>;
-
-export const RequestSchema = OntologyPairSchema.array;
+export const RequestSchema = OntologyPairSchema.array();
 
 export const ResponseSchema = WorkflowResponseSchema;

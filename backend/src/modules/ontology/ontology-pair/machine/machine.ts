@@ -13,26 +13,23 @@ export const machine = setup({
         events: {} as MachineEvents,
     },
     guards: {
-        hasGraphSyncData: ({ context }) => {
-            if (
-                context.conceptPool === null ||
-                context.pairAssociationList === null
-            ) {
-                return false;
-            }
-
-            return true;
-        },
+        hasPairToSync: ({ context }) =>
+            context.conceptPool !== null &&
+            context.pairAssociationList !== null &&
+            context.pairAssociationList.length > 0,
     },
     actions: {
         handlePairSuccess: assign(machineActions.handlePairSuccess),
 
+        handleFailure: assign(machineActions.handleFailure),
+
         prepareGraphSyncIntent: assign(({ context }) => {
             if (
                 context.conceptPool === null ||
-                context.pairAssociationList === null
+                context.pairAssociationList === null ||
+                context.pairAssociationList.length === 0
             ) {
-                return { nextIntent: undefined };
+                return { nextIntent: null };
             }
 
             return {
@@ -43,9 +40,9 @@ export const machine = setup({
             };
         }),
 
-        handleFailure: assign(machineActions.handleFailure),
-
-        clearNextIntent: assign({ nextIntent: undefined }),
+        clearNextIntent: assign({
+            nextIntent: null,
+        }),
     },
 }).createMachine({
     id: "ontologyPair",
@@ -65,18 +62,24 @@ export const machine = setup({
     states: {
         INDEXING: {
             on: {
-                ONTOLOGY_PAIR_SUCCEEDED: [
-                    {
-                        actions: ["handlePairSuccess"],
-                    },
-                ],
+                ONTOLOGY_PAIR_SUCCEEDED: {
+                    target: "CHECK_GRAPH_SYNC",
+                    actions: "handlePairSuccess",
+                },
             },
+        },
 
-            always: {
-                guard: "hasGraphSyncData",
-                target: "SYNCING_GRAPH",
-                actions: "prepareGraphSyncIntent",
-            },
+        CHECK_GRAPH_SYNC: {
+            always: [
+                {
+                    guard: "hasPairToSync",
+                    target: "SYNCING_GRAPH",
+                    actions: "prepareGraphSyncIntent",
+                },
+                {
+                    target: "SUCCESS",
+                },
+            ],
         },
 
         SYNCING_GRAPH: {
