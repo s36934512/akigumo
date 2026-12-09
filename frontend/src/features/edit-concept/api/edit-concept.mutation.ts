@@ -15,7 +15,7 @@ export class EditConceptMutation {
     private readonly queryClient = inject(QueryClient);
 
     readonly edit = injectMutation(() => ({
-        mutationFn: (input: PostApiV1OntologyEditorBody["registryList"]) =>
+        mutationFn: (input: PostApiV1OntologyEditorBody) =>
             this.editConceptApi.edit(input),
         onSuccess: () =>
             this.queryClient.invalidateQueries({

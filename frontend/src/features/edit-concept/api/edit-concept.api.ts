@@ -7,9 +7,7 @@ import type { PostApiV1OntologyEditorBody } from "#app/shared/api/model";
 export class EditConceptApi {
     private readonly api = inject(DefaultService);
 
-    edit(input: PostApiV1OntologyEditorBody["registryList"]) {
-        return this.api.postApiV1OntologyEditor({
-            registryList: input,
-        });
+    edit(input: PostApiV1OntologyEditorBody) {
+        return this.api.postApiV1OntologyEditor(input);
     }
 }

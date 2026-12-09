@@ -23,6 +23,26 @@
         ></textarea>
     </label>
 
+    <label class="flex flex-col gap-1.5">
+        <span class="text-sm font-medium">Metadata</span>
+
+        <textarea
+            class="w-full box-border font-mono text-sm"
+            [ngModel]="conceptMetadata()"
+            (ngModelChange)="conceptMetadata.set($event)"
+            [disabled]="isPending()"
+            placeholder='輸入 JSON，例如：{"source": "manual"}'
+            rows="6"
+            spellcheck="false"
+        ></textarea>
+
+        @if (!metadataValid()) {
+            <span class="text-sm text-red-500"> JSON 格式錯誤 </span>
+        }
+
+        <span class="text-xs text-gray-500"> 支援任意 JSON 格式，留空表示不修改 Metadata。 </span>
+    </label>
+
     <footer
         class="grid grid-cols-[1fr_auto] items-center gap-4 border-t pt-3 max-[30rem]:grid-cols-1"
     >

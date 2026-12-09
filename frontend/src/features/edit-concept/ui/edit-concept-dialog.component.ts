@@ -13,7 +13,6 @@ import { InputTextModule } from "@openng/optimus-ui/inputtext";
 
 import type { Concept } from "#app/entities/concept";
 import type { PostApiV1OntologyEditorBody } from "#app/shared/api/model";
-
 import { EditConceptApi } from "../api/edit-concept.api";
 import { EditConceptMutation } from "../api/edit-concept.mutation";
 
@@ -26,6 +25,7 @@ import { EditConceptMutation } from "../api/edit-concept.mutation";
 })
 export class EditConceptComponent {
     private readonly dialogRef = inject(DynamicDialogRef);
+    readonly editConceptMutation = inject(EditConceptMutation);
 
     readonly concept = input.required<Concept>();
 
@@ -35,35 +35,56 @@ export class EditConceptComponent {
         () => this.concept().description ?? "",
     );
 
+    readonly conceptMetadata = linkedSignal(() =>
+        this.concept().metadata === undefined
+            ? ""
+            : JSON.stringify(this.concept().metadata, null, 2),
+    );
+
     readonly saved = output<void>();
 
-    readonly editConceptMutation = inject(EditConceptMutation);
+    readonly metadataValid = computed(() => {
+        const value = this.conceptMetadata().trim();
+
+        if (!value) {
+            return true;
+        }
+
+        try {
+            JSON.parse(value);
+            return true;
+        } catch {
+            return false;
+        }
+    });
 
     readonly isPending = computed(() =>
         this.editConceptMutation.edit.isPending(),
     );
 
     readonly canSubmit = computed(() => {
-        return this.conceptName().trim().length > 0 && !this.isPending();
+        return (
+            this.conceptName().trim().length > 0 &&
+            this.metadataValid() &&
+            !this.isPending()
+        );
     });
 
     submit(): void {
         const name = this.conceptName().trim();
         const description = this.conceptDescription().trim();
+        const metadataText = this.conceptMetadata().trim();
 
         if (!this.canSubmit()) {
             return;
         }
 
-        const input: PostApiV1OntologyEditorBody["registryList"] = [
-            {
-                id: this.concept().id,
-                registry: {
-                    name,
-                    description,
-                },
-            },
-        ];
+        const input: PostApiV1OntologyEditorBody = {
+            id: this.concept().id,
+            name,
+            description,
+            ...(metadataText ? { metadata: JSON.parse(metadataText) } : {}),
+        };
 
         this.editConceptMutation.edit.mutate(input, {
             onSuccess: () => {
