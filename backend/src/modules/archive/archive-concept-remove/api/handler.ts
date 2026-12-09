@@ -1,9 +1,9 @@
 import type { HttpBindings } from "@hono/node-server";
 import { OpenAPIHono } from "@hono/zod-openapi";
 
-import { WORKFLOW_BOOTSTRAP } from "#app/modules/system/workflow-bootstrap/index.js";
 import { publishWorkflow } from "#app/workflow/index.js";
 
+import { ARCHIVE_CONCEPT_REMOVE } from "../core/processor/workflow-input.js";
 import { WORKFLOW_TYPE } from "../machine/machine.js";
 import { route } from "./route.js";
 
@@ -14,7 +14,7 @@ export const handleArchiveConceptRemove = app.openapi(route, async (c) => {
 
     const workflowId = await publishWorkflow({
         workflowType: WORKFLOW_TYPE,
-        operation: WORKFLOW_BOOTSTRAP,
+        operation: ARCHIVE_CONCEPT_REMOVE,
         payload,
     });
 

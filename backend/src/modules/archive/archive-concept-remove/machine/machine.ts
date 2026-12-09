@@ -54,7 +54,7 @@ export const machine = setup({
     states: {
         REMOVING_ASSOCIATION: {
             on: {
-                WORKFLOW_BOOTSTRAP_SUCCEEDED: {
+                ARCHIVE_CONCEPT_REMOVE_SUCCEEDED: {
                     target: "CHECK_GRAPH_SYNC",
                     actions: "handleSaveSuccess",
                 },

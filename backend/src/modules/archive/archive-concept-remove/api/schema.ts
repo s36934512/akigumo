@@ -3,7 +3,7 @@ import { z } from "@hono/zod-openapi";
 
 export const ArchiveConceptRemoveSchema = z.object({
     archiveId: z.uuid().openapi({
-        description: "目標archive",
+        description: "目標 Archive ID",
         example: "01a05759-5fea-766a-87ee-ca68fb72a6ca",
     }),
     conceptIdList: z.uuid().array().min(1).openapi({
@@ -11,6 +11,8 @@ export const ArchiveConceptRemoveSchema = z.object({
     }),
 });
 
-export const RequestSchema = ArchiveConceptRemoveSchema.array();
+export const RequestSchema = z.object({
+    archiveConceptRemoveList: ArchiveConceptRemoveSchema.array().min(1),
+});
 
 export const ResponseSchema = WorkflowResponseSchema;

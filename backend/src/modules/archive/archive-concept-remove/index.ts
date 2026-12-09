@@ -1,4 +1,5 @@
 import { handleArchiveConceptRemove } from "./api/handler.js";
+import { archiveConceptRemoveWorkflowInputProcessor } from "./core/processor/workflow-input.js";
 import { machine, WORKFLOW_TYPE } from "./machine/machine.js";
 
 export const capability = {
@@ -8,6 +9,8 @@ export const capability = {
             machine,
         },
     ],
+
+    processors: [archiveConceptRemoveWorkflowInputProcessor],
 
     routes: [handleArchiveConceptRemove],
 };

@@ -2,7 +2,7 @@ import { assertEvent } from "xstate";
 
 import { isWorkflowFailureEvent } from "#app/workflow/index.js";
 
-import { ArchiveConceptRemoveEvent } from "../core/processor/archive-concept-remove.js";
+import { ArchiveConceptRemoveEvent } from "../core/processor/workflow-input.js";
 import type { MachineEvents } from "./schema.js";
 
 export const machineActions = {
