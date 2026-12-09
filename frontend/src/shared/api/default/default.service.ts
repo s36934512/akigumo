@@ -32,7 +32,7 @@ import type {
   PostApiV1ArchiveConceptPair202,
   PostApiV1ArchiveConceptPairBodyItem,
   PostApiV1ArchiveConceptRemove202,
-  PostApiV1ArchiveConceptRemoveBodyItem,
+  PostApiV1ArchiveConceptRemoveBody,
   PostApiV1ArchiveCreate202,
   PostApiV1ArchiveCreateBody,
   PostApiV1ArchiveIntent200,
@@ -230,12 +230,12 @@ export class DefaultService {
  * @summary 移除 Archive 與 Concept 的關聯
  */
  postApiV1ArchiveConceptRemove<TData = PostApiV1ArchiveConceptRemove202>(
-    postApiV1ArchiveConceptRemoveBodyItem?: PostApiV1ArchiveConceptRemoveBodyItem[],
+    postApiV1ArchiveConceptRemoveBody?: PostApiV1ArchiveConceptRemoveBody,
     ) {
       return angularHttp<TData>(
       {url: `/api/v1/archive/concept-remove`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: postApiV1ArchiveConceptRemoveBodyItem
+      data: postApiV1ArchiveConceptRemoveBody
     },
       this.http,
       );

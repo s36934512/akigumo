@@ -5,8 +5,8 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export type PostApiV1ArchiveConceptRemoveBodyItem = {
-  /** 目標archive */
+export type PostApiV1ArchiveConceptRemoveBodyArchiveConceptRemoveListItem = {
+  /** 目標 Archive ID */
   archiveId: string;
   /**
      * 欲移除關聯的 Concept ID 清單
