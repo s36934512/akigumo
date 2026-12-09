@@ -8,6 +8,7 @@ export {
     type MachineEvent,
     MachineEventSchema,
 } from "./machine/schema.js";
-export { publishOperation, publishWorkflow } from "./publisher.js";
+export * from "./processor/input.js";
+export * from "./publisher.js";
 export { registerWorkflow, type WorkflowDefinition } from "./registry.js";
 export { PrismaWorkflowStore } from "./store/prisma-workflow-store.js";
