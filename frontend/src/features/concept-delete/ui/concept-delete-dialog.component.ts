@@ -41,7 +41,7 @@ export class ConceptDeleteDialogComponent {
         }
 
         const input: DeleteApiV1OntologyBody = {
-            idList: this.conceptIdList(),
+            id: this.conceptIdList(),
         };
 
         this.conceptDeleteMutation.delete.mutate(input, {
@@ -49,7 +49,7 @@ export class ConceptDeleteDialogComponent {
                 this.messageService.add({
                     severity: "success",
                     summary: "刪除成功",
-                    detail: `已送出 ${input.idList.length} 筆資料的刪除操作。`,
+                    detail: `已送出 ${input.id.length} 筆資料的刪除操作。`,
                 });
 
                 this.dialogRef.close({ submitted: true });

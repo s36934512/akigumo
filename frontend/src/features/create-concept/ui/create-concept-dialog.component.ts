@@ -4,7 +4,7 @@ import { ButtonModule } from "@openng/optimus-ui/button";
 import { DynamicDialogRef } from "@openng/optimus-ui/dynamicdialog";
 import { InputTextModule } from "@openng/optimus-ui/inputtext";
 
-import type { PostApiV1OntologyRegistryBody } from "#app/shared/api/model";
+import type { PostApiV1OntologyRegistryBodyItem } from "#app/shared/api/model";
 
 import { CreateConceptApi } from "../api/create-concept.api";
 import { CreateConceptMutation } from "../api/create-concept.mutation";
@@ -43,7 +43,7 @@ export class CreateConceptComponent {
             return;
         }
 
-        const input: PostApiV1OntologyRegistryBody["registryList"] = [
+        const input: PostApiV1OntologyRegistryBodyItem[] = [
             {
                 name,
                 ...(description ? { description } : {}),

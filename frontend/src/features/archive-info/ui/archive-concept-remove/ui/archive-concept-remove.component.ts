@@ -22,7 +22,7 @@ export class ArchiveConceptRemoveComponent {
     protected onRemove(): void {
         this.mutation.remove.mutate([
             {
-                targetId: this.archiveId(),
+                archiveId: this.archiveId(),
                 conceptIdList: [this.conceptId()],
             },
         ]);

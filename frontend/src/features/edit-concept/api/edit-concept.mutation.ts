@@ -4,7 +4,7 @@ import {
     QueryClient,
 } from "@tanstack/angular-query-experimental";
 
-import { conceptListQueryKey } from "#app/entities/concept";
+import { conceptQueryKey } from "#app/entities/concept";
 import type { PostApiV1OntologyEditorBody } from "#app/shared/api/model";
 
 import { EditConceptApi } from "./edit-concept.api";
@@ -19,7 +19,7 @@ export class EditConceptMutation {
             this.editConceptApi.edit(input),
         onSuccess: () =>
             this.queryClient.invalidateQueries({
-                queryKey: conceptListQueryKey,
+                queryKey: conceptQueryKey,
             }),
     }));
 }
