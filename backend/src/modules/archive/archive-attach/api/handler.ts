@@ -3,7 +3,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 
 import { publishWorkflow } from "#app/workflow/index.js";
 
-import { ARCHIVE_ATTACH } from "../core/processor/attach.js";
+import { ARCHIVE_ATTACH } from "../core/processor/workflow-input.js";
 import { WORKFLOW_TYPE } from "../machine/machine.js";
 import { route } from "./route.js";
 

@@ -2,21 +2,12 @@ import { ArchiveParentSchema } from "@akigumo/contracts";
 import { z } from "zod";
 
 import { defineEventContract } from "#app/contracts/workflow.js";
-import { defineProcessor } from "#app/kernel/index.js";
-
-import { ArchiveAttachSchema } from "../../api/schema.js";
+import { createWorkflowInputProcessor } from "#app/workflow/index.js";
 
 export const ARCHIVE_ATTACH = "ARCHIVE_ATTACH";
 
-export const archiveAttachProcessor = defineProcessor(
-    ARCHIVE_ATTACH,
-    ArchiveAttachSchema,
-    async (input) => {
-        const { parent, childArchiveIdList } = input.payload;
-
-        return { parent, childArchiveIdList };
-    },
-);
+export const archiveAttachWorkflowInputProcessor =
+    createWorkflowInputProcessor(ARCHIVE_ATTACH);
 
 export const ArchiveAttachEvent = defineEventContract(ARCHIVE_ATTACH, [
     {

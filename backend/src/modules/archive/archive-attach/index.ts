@@ -1,5 +1,5 @@
 import { handleArchiveAttach } from "./api/handler.js";
-import { archiveAttachProcessor } from "./core/processor/attach.js";
+import { archiveAttachWorkflowInputProcessor } from "./core/processor/workflow-input.js";
 import { machine, WORKFLOW_TYPE } from "./machine/machine.js";
 
 export const capability = {
@@ -10,7 +10,7 @@ export const capability = {
         },
     ],
 
-    processors: [archiveAttachProcessor],
+    processors: [archiveAttachWorkflowInputProcessor],
 
     routes: [handleArchiveAttach],
 };

@@ -7,7 +7,7 @@ import {
 } from "#app/contracts/index.js";
 import { MachineContextSchema } from "#app/workflow/index.js";
 
-import { ArchiveAttachEvent } from "../core/processor/attach.js";
+import { ArchiveAttachEvent } from "../core/processor/workflow-input.js";
 
 const ContextSchema = MachineContextSchema.extend({
     parent: ArchiveParentSchema.nullable(),
