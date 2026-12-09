@@ -22,15 +22,15 @@ export const StatisticsOverviewSchema = z.object({
     archive: z.object({
         total: z.int().nonnegative(),
         deleted: z.int().nonnegative(),
-        byType: z.array(ArchiveTypeStatisticSchema),
-        byStatus: z.array(ArchiveStatusStatisticSchema),
+        byType: ArchiveTypeStatisticSchema.array(),
+        byStatus: ArchiveStatusStatisticSchema.array(),
     }),
 
     file: z.object({
         total: z.int().nonnegative(),
         deleted: z.int().nonnegative(),
         totalSize: z.string(),
-        byMimeType: z.array(MimeTypeStatisticSchema),
+        byMimeType: MimeTypeStatisticSchema.array(),
     }),
 
     concept: z.object({

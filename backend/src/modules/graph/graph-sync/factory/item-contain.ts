@@ -3,7 +3,7 @@ import { z } from "zod";
 const ItemContainInputSchema = z.object({
     itemId: z.uuid(),
     itemName: z.string().nullish(),
-    childrenItemIds: z.array(z.uuid()).min(1, "至少包含一個子項目"),
+    childrenItemIds: z.uuid().array().min(1, "至少包含一個子項目"),
 });
 
 const TaskPayloadSchema = ItemContainInputSchema.transform((data) => ({

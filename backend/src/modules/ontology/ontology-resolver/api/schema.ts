@@ -26,7 +26,7 @@ export const StatementParticipantSchema = z.object({
 export const StatementSchema = z.object({
     statementId: z.string(),
     statementType: z.string(),
-    participantList: z.array(StatementParticipantSchema),
+    participantList: StatementParticipantSchema.array(),
 });
 
 export type StatementRole = z.infer<typeof StatementRoleSchema>;
@@ -64,7 +64,7 @@ export type OntologyResolver = z.infer<typeof OntologyResolverSchema>;
 // -----------------------------------------------------------------------------
 
 const RootCategoryResponseSchema = z.object({
-    nodeList: z.array(ConceptNodeSchema),
+    nodeList: ConceptNodeSchema.array(),
     pagination: PaginationSchema,
 });
 
@@ -74,8 +74,8 @@ const rootResponseSchema = z.object({
 });
 
 const neighborsResponseSchema = z.object({
-    nodeList: z.array(ConceptNodeSchema),
-    statementList: z.array(StatementSchema),
+    nodeList: ConceptNodeSchema.array(),
+    statementList: StatementSchema.array(),
     pagination: z.object({
         nextCursor: z.string().nullable(),
         hasNextPage: z.boolean(),

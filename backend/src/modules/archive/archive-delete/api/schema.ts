@@ -1,8 +1,10 @@
 import { WorkflowResponseSchema } from "@akigumo/contracts";
 import { z } from "@hono/zod-openapi";
 
+import { ArchiveIdListSchema } from "../../schema/archive-id-list.js";
+
 export const ArchiveDeleteSchema = z.object({
-    archiveIdList: z.array(z.uuid()).min(1),
+    archiveIdList: ArchiveIdListSchema,
 });
 
 export const RequestSchema = ArchiveDeleteSchema;

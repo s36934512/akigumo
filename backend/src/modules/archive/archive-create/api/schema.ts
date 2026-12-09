@@ -8,7 +8,7 @@ export const RequestSchema = z
     .object({
         type: z.enum(["WORK", "SERIES", "COLLECTION"]),
         name: z.string().trim().min(1),
-        parentList: z.array(ArchiveParentSchema).default([]),
+        parentList: ArchiveParentSchema.array().default([]),
     })
     .superRefine(({ parentList }, ctx) => {
         const hasRoot = parentList.some(({ type }) => type === "ROOT");

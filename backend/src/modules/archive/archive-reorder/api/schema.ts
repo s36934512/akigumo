@@ -4,15 +4,11 @@ import {
 } from "@akigumo/contracts";
 import { z } from "zod";
 
+import { ArchiveIdListSchema } from "../../schema/archive-id-list.js";
+
 export const ArchiveReorderSchema = z.object({
     parent: ArchiveParentSchema,
-    orderedArchiveIdList: z
-        .array(z.uuid())
-        .min(1)
-        .refine(
-            (idList) => new Set(idList).size === idList.length,
-            "Archive ID 不可重複",
-        ),
+    orderedArchiveIdList: ArchiveIdListSchema,
 });
 
 export const RequestSchema = ArchiveReorderSchema;

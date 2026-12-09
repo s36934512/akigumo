@@ -11,7 +11,7 @@ import {
 export const ArchiveStructureQuerySchema = z.object({
     scope: QueryScopeSchema,
     showDeleted: z.boolean().default(false),
-    archiveType: z.array(ArchiveTypeSchema).default([]),
+    archiveType: ArchiveTypeSchema.array().default([]),
     include: IncludeSchema.prefault({}),
 });
 export type ArchiveStructureQuery = z.infer<typeof ArchiveStructureQuerySchema>;

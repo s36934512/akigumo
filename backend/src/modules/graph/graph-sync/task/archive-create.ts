@@ -8,7 +8,7 @@ import { defineGraphSyncTask } from "../core/task.js";
 
 const PayloadSchema = z.object({
     archiveId: z.uuid(),
-    parentList: z.array(ArchiveParentSchema).default([]),
+    parentList: ArchiveParentSchema.array().default([]),
 });
 
 export const archiveCreateTask = defineGraphSyncTask({

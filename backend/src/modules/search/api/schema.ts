@@ -36,7 +36,7 @@ export const SearchResultSchema = z.discriminatedUnion("entityType", [
 ]);
 
 export const SearchResponseSchema = z.object({
-    resultList: z.array(SearchResultSchema),
+    resultList: SearchResultSchema.array(),
     total: z.number().int(),
     limit: z.number().int(),
     offset: z.number().int(),

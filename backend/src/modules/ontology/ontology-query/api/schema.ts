@@ -42,11 +42,9 @@ export type ConceptQuery = z.infer<typeof ConceptQuerySchema>;
 export const RequestSchema = ConceptQuerySchema;
 
 export const ResponseSchema = z.object({
-    conceptList: z.array(
-        ConceptModelSchema.omit({
-            systemMetadata: true,
-        }),
-    ),
+    conceptList: ConceptModelSchema.omit({
+        systemMetadata: true,
+    }).array(),
     pagination: PaginationSchema,
 });
 
