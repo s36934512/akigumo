@@ -1,20 +1,22 @@
+import { Prisma } from "#app/generated/prisma/client.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { enqueueBatch } from "#app/infrastructure/search-sync/repository/search-sync-outbox-repository.js";
 
 import type { OntologyEditor } from "../api/schema.js";
 
-export async function updateConceptList(input: OntologyEditor) {
-    const registryList = input.registryList;
-
+export async function updateConceptList(input: OntologyEditor[]) {
     return prisma.$transaction(async (tx) => {
         const updated = await Promise.all(
-            registryList.map((concept) =>
+            input.map((concept) =>
                 tx.concept.update({
                     where: { id: concept.id },
                     data: {
-                        name: concept.registry.name,
-                        description: concept.registry.description,
-                        metadata: concept.registry.metadata,
+                        name: concept.name,
+                        description: concept.description,
+                        metadata:
+                            concept.metadata === null
+                                ? Prisma.JsonNull
+                                : concept.metadata,
                     },
                 }),
             ),

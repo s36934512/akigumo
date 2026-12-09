@@ -5,7 +5,7 @@ import { RequestSchema, ResponseSchema } from "./schema.js";
 export const route = createRoute({
     method: "post",
     path: "/ontology/editor",
-    summary: "批次修改實體的 Registry",
+    summary: "更新實體的 Registry",
     request: {
         body: {
             content: {

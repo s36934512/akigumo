@@ -10,7 +10,7 @@ export const ONTOLOGY_EDITOR = "ONTOLOGY_EDITOR";
 
 export const ontologyEditorProcessor = defineProcessor(
     ONTOLOGY_EDITOR,
-    OntologyEditorSchema,
+    OntologyEditorSchema.array(),
     async (input) => {
         const conceptIdList = await updateConceptList(input.payload);
 

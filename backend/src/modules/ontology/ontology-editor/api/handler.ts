@@ -15,7 +15,7 @@ export const handleOntologyEditor = app.openapi(route, async (c) => {
     const workflowId = await publishWorkflow({
         workflowType: WORKFLOW_TYPE,
         operation: ONTOLOGY_EDITOR,
-        payload,
+        payload: [payload],
     });
 
     return c.json({ workflowId }, 202);

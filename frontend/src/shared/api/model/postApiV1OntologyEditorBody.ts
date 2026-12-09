@@ -4,9 +4,16 @@
  * My API
  * OpenAPI spec version: 1.0.0
  */
-import type { PostApiV1OntologyEditorBodyRegistryListItem } from './postApiV1OntologyEditorBodyRegistryListItem';
+import type { PostApiV1OntologyEditorBodyMetadata } from './postApiV1OntologyEditorBodyMetadata';
 
 export type PostApiV1OntologyEditorBody = {
-  /** @minItems 1 */
-  registryList: PostApiV1OntologyEditorBodyRegistryListItem[];
+  /** @pattern \S */
+  name: string;
+  description?: string;
+  /**
+     * Arbitrary JSON value
+     * @nullable
+     */
+  metadata?: PostApiV1OntologyEditorBodyMetadata;
+  id: string;
 };

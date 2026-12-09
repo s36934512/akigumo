@@ -46,6 +46,8 @@ import type {
   PostApiV1ArchiveRestore202,
   PostApiV1ArchiveRestoreBody,
   PostApiV1OntologyEditor202,
+  PostApiV1OntologyEditorBatch202,
+  PostApiV1OntologyEditorBatchBodyItem,
   PostApiV1OntologyEditorBody,
   PostApiV1OntologyPair202,
   PostApiV1OntologyPairBodyItem,
@@ -366,7 +368,7 @@ export class DefaultService {
       );
     }
   /**
- * @summary 批次修改實體的 Registry
+ * @summary 更新實體的 Registry
  */
  postApiV1OntologyEditor<TData = PostApiV1OntologyEditor202>(
     postApiV1OntologyEditorBody?: PostApiV1OntologyEditorBody,
@@ -375,6 +377,20 @@ export class DefaultService {
       {url: `/api/v1/ontology/editor`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: postApiV1OntologyEditorBody
+    },
+      this.http,
+      );
+    }
+  /**
+ * @summary 批次修改實體的 Registry
+ */
+ postApiV1OntologyEditorBatch<TData = PostApiV1OntologyEditorBatch202>(
+    postApiV1OntologyEditorBatchBodyItem?: PostApiV1OntologyEditorBatchBodyItem[],
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/ontology/editor/batch`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1OntologyEditorBatchBodyItem
     },
       this.http,
       );
@@ -519,6 +535,7 @@ export type GetApiV1ArchiveTrashClientResult = NonNullable<GetApiV1ArchiveTrash2
 export type PostApiV1ArchiveIntentClientResult = NonNullable<PostApiV1ArchiveIntent200>
 export type DeleteApiV1OntologyClientResult = NonNullable<DeleteApiV1Ontology202>
 export type PostApiV1OntologyEditorClientResult = NonNullable<PostApiV1OntologyEditor202>
+export type PostApiV1OntologyEditorBatchClientResult = NonNullable<PostApiV1OntologyEditorBatch202>
 export type PostApiV1OntologyPairClientResult = NonNullable<PostApiV1OntologyPair202>
 export type PostApiV1OntologyQueryClientResult = NonNullable<PostApiV1OntologyQuery200>
 export type PostApiV1OntologyRegistryClientResult = NonNullable<PostApiV1OntologyRegistry202>
