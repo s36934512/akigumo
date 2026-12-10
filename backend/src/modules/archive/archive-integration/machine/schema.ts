@@ -13,7 +13,10 @@ import {
     ArchiveTranscodeEvent,
     ArchiveUncompressEvent,
 } from "../core/processor/index.js";
-import { ArchiveIntegrationBootstrapEvent, StrategySchema } from "./events.js";
+import {
+    ArchiveIntegrationEvent,
+    StrategySchema,
+} from "../core/processor/workflow-input.js";
 
 const ChildResultSchema = z.enum(["SUCCESS", "FAILURE"]);
 export type ChildResult = z.infer<typeof ChildResultSchema>;
@@ -38,7 +41,7 @@ export const ContextSchema = MachineContextSchema.extend({
 export type MachineContext = z.infer<typeof ContextSchema>;
 
 export const EVENT_SCHEMA_LIST = [
-    ...ArchiveIntegrationBootstrapEvent.schemaList,
+    ...ArchiveIntegrationEvent.schemaList,
     ...ArchiveNotifyBootstrapEvent.schemaList,
     ...ArchiveNotifyEvent.schemaList,
     ...ArchiveStorageEvent.schemaList,

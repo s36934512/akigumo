@@ -4,7 +4,7 @@ import {
     ConceptPairAssociationSchema,
     type ConceptRegistryWithId,
     ConceptRegistryWithIdSchema,
-} from "#app/shared/schema/concept/index.js";
+} from "#app/modules/ontology/schema/index.js";
 
 export const EntrySchema = z.object({
     conceptPool: ConceptRegistryWithIdSchema.array(),

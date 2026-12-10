@@ -1,5 +1,6 @@
-import { WorkflowResponseSchema } from "@akigumo/contracts";
 import { z } from "@hono/zod-openapi";
+
+import { WorkflowResponseSchema } from "#app/shared/schema/index.js";
 
 export const ArchiveConceptRemoveSchema = z.object({
     archiveId: z.uuid().openapi({

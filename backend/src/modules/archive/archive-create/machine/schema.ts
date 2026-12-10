@@ -1,10 +1,10 @@
-import { ArchiveParentSchema } from "@akigumo/contracts";
 import { z } from "zod";
 
 import {
     GraphIntentCreatedEvent,
     GraphOperationResultEvent,
 } from "#app/contracts/index.js";
+import { ArchiveParentSchema } from "#app/modules/archive/schema/index.js";
 import { MachineContextSchema } from "#app/workflow/index.js";
 
 import { ArchiveCreateEvent } from "../core/processor/create.js";

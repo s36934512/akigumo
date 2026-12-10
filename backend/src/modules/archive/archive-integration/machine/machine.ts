@@ -240,7 +240,7 @@ export const machine = setup({
     states: {
         BOOTSTRAPPING: {
             on: {
-                WORKFLOW_BOOTSTRAP_SUCCEEDED: {
+                ARCHIVE_INTEGRATION_SUCCEEDED: {
                     target: "DECIDING_PROCESS",
                     actions: "handleIntegrationBootstrapSuccess",
                 },

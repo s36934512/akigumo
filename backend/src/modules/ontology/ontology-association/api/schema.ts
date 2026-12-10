@@ -1,9 +1,10 @@
+import { z } from "@hono/zod-openapi";
+
 import {
     ConceptAssociationSchema,
-    ConceptRegistrySchema,
-    WorkflowResponseSchema,
-} from "@akigumo/contracts";
-import { z } from "@hono/zod-openapi";
+    ConceptRegistryOpenapiSchema,
+} from "#app/modules/ontology/schema/index.js";
+import { WorkflowResponseSchema } from "#app/shared/schema/index.js";
 
 export const OntologyAssociationSchema = z.object({
     conceptId: z.uuid(),
@@ -13,22 +14,7 @@ export const OntologyAssociationSchema = z.object({
 export type OntologyAssociation = z.infer<typeof OntologyAssociationSchema>;
 
 export const RequestSchema = OntologyAssociationSchema.extend({
-    newConceptList: ConceptRegistrySchema.extend({
-        metadata: z
-            .json()
-            .optional()
-            .openapi({
-                type: [
-                    "string",
-                    "number",
-                    "boolean",
-                    "object",
-                    "array",
-                    "null",
-                ],
-                description: "Arbitrary JSON value",
-            }),
-    }).array(),
+    newConceptList: ConceptRegistryOpenapiSchema.array(),
 }).array();
 
 export const ResponseSchema = WorkflowResponseSchema;

@@ -5,7 +5,7 @@ import { defineProcessor } from "#app/kernel/index.js";
 import {
     ConceptAssociationInputSchema,
     ConceptRegistryWithIdSchema,
-} from "#app/shared/schema/concept/index.js";
+} from "#app/modules/ontology/schema/index.js";
 
 import { OntologyAssociationSchema } from "../../api/schema.js";
 import { prepareConceptAssociation } from "../preparation.js";

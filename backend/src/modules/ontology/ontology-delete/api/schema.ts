@@ -1,8 +1,10 @@
-import { WorkflowResponseSchema } from "@akigumo/contracts";
-import { z } from "@hono/zod-openapi";
+import { z } from "zod";
+
+import { ConceptIdListSchema } from "#app/modules/ontology/schema/index.js";
+import { WorkflowResponseSchema } from "#app/shared/schema/index.js";
 
 export const OntologyDeleteSchema = z.object({
-    id: z.uuid().array().min(1),
+    conceptIdList: ConceptIdListSchema,
 });
 
 export const RequestSchema = OntologyDeleteSchema;

@@ -1,7 +1,7 @@
-import { ArchiveParentSchema } from "@akigumo/contracts";
 import { z } from "zod";
 
 import { prisma } from "#app/infrastructure/database/prisma.js";
+import { ArchiveParentSchema } from "#app/modules/archive/schema/index.js";
 
 import { buildGraphOperation } from "../core/operation.js";
 import { defineGraphSyncTask } from "../core/task.js";

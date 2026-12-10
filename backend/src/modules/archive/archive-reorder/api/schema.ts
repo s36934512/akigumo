@@ -1,10 +1,10 @@
-import {
-    ArchiveParentSchema,
-    WorkflowResponseSchema,
-} from "@akigumo/contracts";
 import { z } from "zod";
 
-import { ArchiveIdListSchema } from "../../schema/archive-id-list.js";
+import {
+    ArchiveIdListSchema,
+    ArchiveParentSchema,
+} from "#app/modules/archive/schema/index.js";
+import { WorkflowResponseSchema } from "#app/shared/schema/index.js";
 
 export const ArchiveReorderSchema = z.object({
     parent: ArchiveParentSchema,

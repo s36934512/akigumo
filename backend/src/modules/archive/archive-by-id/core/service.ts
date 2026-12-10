@@ -1,7 +1,8 @@
-import { ArchiveDetailSchema } from "@akigumo/contracts";
 import { z } from "zod";
+
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
+
 import { query } from "./cypher.js";
 
 export async function getArchiveById(archiveId: string) {
@@ -17,9 +18,13 @@ export async function getArchiveById(archiveId: string) {
 
     const structure = {
         currentFileId: z.uuid().nullable().parse(record.get("currentFileId")),
-        conceptList: ArchiveDetailSchema.shape.conceptList.parse(
-            record.get("conceptList"),
-        ),
+        conceptList: z
+            .object({
+                conceptId: z.uuid(),
+                type: z.string().nullable(),
+            })
+            .array()
+            .parse(record.get("conceptList")),
     };
 
     const conceptTypeMap = new Map(
@@ -49,10 +54,9 @@ export async function getArchiveById(archiveId: string) {
     return {
         archive,
         currentFileId: structure.currentFileId,
-        conceptList: concept.map(({ id, ...concept }) => ({
-            conceptId: id,
-            ...concept,
-            type: conceptTypeMap.get(id) ?? null,
+        conceptList: concept.map((concept) => ({
+            concept,
+            type: conceptTypeMap.get(concept.id) ?? null,
         })),
     };
 }

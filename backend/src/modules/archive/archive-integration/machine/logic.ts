@@ -8,12 +8,12 @@ import {
     ArchiveTranscodeEvent,
     ArchiveUncompressEvent,
 } from "../core/processor/index.js";
-import { ArchiveIntegrationBootstrapEvent } from "./events.js";
+import { ArchiveIntegrationEvent } from "../core/processor/workflow-input.js";
 import type { ChildResult, MachineContext, MachineEvents } from "./schema.js";
 
 export const actions = {
     handleBootstrapSucceeded({ event }: { event: MachineEvents }) {
-        assertEvent(event, ArchiveIntegrationBootstrapEvent.SUCCEEDED);
+        assertEvent(event, ArchiveIntegrationEvent.SUCCEEDED);
 
         return {
             currentFileId: event.data.fileId,

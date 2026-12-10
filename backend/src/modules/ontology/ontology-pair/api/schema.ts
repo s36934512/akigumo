@@ -1,8 +1,7 @@
-import {
-    ConceptRegistrySchema,
-    WorkflowResponseSchema,
-} from "@akigumo/contracts";
 import { z } from "@hono/zod-openapi";
+
+import { ConceptRegistryOpenapiSchema } from "#app/modules/ontology/schema/index.js";
+import { WorkflowResponseSchema } from "#app/shared/schema/index.js";
 
 const ExistingConceptSchema = z.strictObject({
     id: z.uuid(),
@@ -19,10 +18,7 @@ const StatementInputSchema = z.union([
 
 const ConceptInputSchema = z.union([
     ExistingConceptSchema,
-    ConceptRegistrySchema.openapi({
-        type: ["string", "number", "boolean", "object", "array", "null"],
-        description: "Arbitrary JSON value",
-    }),
+    ConceptRegistryOpenapiSchema,
 ]);
 
 const OntologyPairItemSchema = z.object({

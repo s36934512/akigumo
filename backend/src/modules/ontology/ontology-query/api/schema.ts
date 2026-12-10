@@ -1,7 +1,7 @@
-import { PaginationSchema } from "@akigumo/contracts";
 import { z } from "zod";
 
 import { ConceptModelSchema } from "#app/generated/zod/schemas/index.js";
+import { PaginationSchema } from "#app/shared/schema/index.js";
 
 const SortFieldSchema = z.enum([
     "name",

@@ -1,5 +1,9 @@
-import { PaginationQuerySchema, PaginationSchema } from "@akigumo/contracts";
 import { z } from "@hono/zod-openapi";
+
+import {
+    PaginationQuerySchema,
+    PaginationSchema,
+} from "#app/shared/schema/index.js";
 
 // -----------------------------------------------------------------------------
 // Concept

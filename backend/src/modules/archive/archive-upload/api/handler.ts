@@ -7,9 +7,9 @@ import { prisma } from "#app/infrastructure/database/prisma.js";
 import { enqueueBatch } from "#app/infrastructure/search-sync/repository/search-sync-outbox-repository.js";
 import * as Paths from "#app/infrastructure/storage/paths.js";
 import { NonRetryableError } from "#app/kernel/index.js";
-import { WORKFLOW_BOOTSTRAP } from "#app/modules/system/workflow-bootstrap/index.js";
-
+import { toPrismaJson } from "#app/shared/lib/prisma-json.js";
 import { hasEnoughSpace } from "../core/disk-guard.js";
+import { ARCHIVE_UPLOAD_INTENT } from "../core/processor/workflow-input.js";
 import { WORKFLOW_TYPE } from "../machine/machine.js";
 import { route } from "./route.js";
 
@@ -49,7 +49,10 @@ export const handleArchiveIntent = app.openapi(route, async (c) => {
 
     await prisma.$transaction(async (tx) => {
         await tx.file.createMany({
-            data: completeFileList,
+            data: completeFileList.map((file) => ({
+                ...file,
+                metadata: toPrismaJson(file.metadata),
+            })),
         });
 
         await tx.archive.createMany({
@@ -67,7 +70,7 @@ export const handleArchiveIntent = app.openapi(route, async (c) => {
         await tx.outbox.create({
             data: {
                 workflowId,
-                operation: WORKFLOW_BOOTSTRAP,
+                operation: ARCHIVE_UPLOAD_INTENT,
                 payload: {
                     parent,
                     fileIdList: fileList.map((f) => f.id),

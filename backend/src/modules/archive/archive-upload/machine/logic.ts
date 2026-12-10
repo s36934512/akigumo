@@ -4,15 +4,12 @@ import { isWorkflowFailureEvent } from "#app/workflow/index.js";
 
 import { ArchiveDispatchEvent } from "../../archive-integration/index.js";
 import { ArchiveUploadFinishedEvent } from "../core/processor/upload-finished.js";
-import {
-    ArchiveIntentEvent,
-    type MachineContext,
-    type MachineEvents,
-} from "./schema.js";
+import { ArchiveUploadIntentEvent } from "../core/processor/workflow-input.js";
+import type { MachineContext, MachineEvents } from "./schema.js";
 
 export const actions = {
     handleIntentSuccess({ event }: { event: MachineEvents }) {
-        assertEvent(event, ArchiveIntentEvent.SUCCEEDED);
+        assertEvent(event, ArchiveUploadIntentEvent.SUCCEEDED);
 
         return {
             parent: event.data.parent,

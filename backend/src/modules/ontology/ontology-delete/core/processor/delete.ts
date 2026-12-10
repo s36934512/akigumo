@@ -12,7 +12,9 @@ export const ontologyDeleteProcessor = defineProcessor(
     ONTOLOGY_DELETE,
     OntologyDeleteSchema,
     async (input) => {
-        const conceptIdList = await deleteConceptList(input.payload.id);
+        const conceptIdList = await deleteConceptList(
+            input.payload.conceptIdList,
+        );
 
         return { conceptIdList };
     },

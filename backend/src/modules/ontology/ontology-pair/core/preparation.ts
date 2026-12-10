@@ -5,7 +5,7 @@ import { ONTOLOGY_NAMESPACE } from "#app/modules/ontology/constants.js";
 import type {
     ConceptRegistryWithId,
     ConceptRegistryWithTemporaryId,
-} from "#app/shared/schema/concept/index.js";
+} from "#app/modules/ontology/schema/index.js";
 import { normalizeValue } from "#app/utils/object.js";
 
 import type { OntologyPair } from "../api/schema.js";

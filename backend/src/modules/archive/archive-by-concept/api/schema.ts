@@ -1,5 +1,6 @@
-import { ArchiveTypeSchema } from "@akigumo/contracts";
 import { z } from "zod";
+
+import { ArchiveTypeSchema } from "#app/generated/zod/schemas/index.js";
 
 export const ArchiveByConceptSchema = z.object({
     conceptId: z.uuid(),

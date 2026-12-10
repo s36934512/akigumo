@@ -103,7 +103,7 @@ export const machine = setup({
     states: {
         VALIDATING_INTENT: {
             on: {
-                WORKFLOW_BOOTSTRAP_SUCCEEDED: [
+                ARCHIVE_UPLOAD_INTENT_SUCCEEDED: [
                     {
                         guard: ({ event }) => event.data.fileIdList.length > 0,
                         target: "PROCESSING_UPLOAD",

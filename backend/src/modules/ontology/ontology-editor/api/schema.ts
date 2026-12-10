@@ -1,18 +1,10 @@
-import {
-    ConceptRegistrySchema,
-    WorkflowResponseSchema,
-} from "@akigumo/contracts";
 import { z } from "@hono/zod-openapi";
 
-export const OntologyEditorSchema = ConceptRegistrySchema.extend({
+import { ConceptRegistryOpenapiSchema } from "#app/modules/ontology/schema/index.js";
+import { WorkflowResponseSchema } from "#app/shared/schema/index.js";
+
+export const OntologyEditorSchema = ConceptRegistryOpenapiSchema.extend({
     id: z.uuid(),
-    metadata: z
-        .json()
-        .optional()
-        .openapi({
-            type: ["string", "number", "boolean", "object", "array", "null"],
-            description: "Arbitrary JSON value",
-        }),
 });
 
 export type OntologyEditor = z.infer<typeof OntologyEditorSchema>;

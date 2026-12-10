@@ -1,7 +1,7 @@
-import { ArchiveParentSchema } from "@akigumo/contracts";
 import { z } from "zod";
 
 import { defineEventContract } from "#app/contracts/workflow.js";
+import { ArchiveParentSchema } from "#app/modules/archive/schema/index.js";
 import { createWorkflowInputProcessor } from "#app/workflow/index.js";
 
 export const ARCHIVE_ATTACH = "ARCHIVE_ATTACH";

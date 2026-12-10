@@ -1,10 +1,10 @@
 import type { Prisma } from "#app/generated/prisma/client.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { NonRetryableError } from "#app/kernel/index.js";
-import { WORKFLOW_BOOTSTRAP } from "#app/modules/system/workflow-bootstrap/index.js";
 
 import { WORKFLOW_TYPE } from "../workflow.js";
 import { analyzeFile } from "./file-analysis.js";
+import { ARCHIVE_INTEGRATION } from "./processor/workflow-input.js";
 import { resolveFileProcessingStrategy } from "./strategy.js";
 
 export async function dispatchFile({
@@ -111,7 +111,7 @@ export async function dispatchFile({
             await tx.outbox.create({
                 data: {
                     workflowId: fileId,
-                    operation: WORKFLOW_BOOTSTRAP,
+                    operation: ARCHIVE_INTEGRATION,
                     payload: {
                         fileId,
                         remainingUncompressDepth,

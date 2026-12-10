@@ -1,8 +1,8 @@
-import { ArchiveParentSchema } from "@akigumo/contracts";
 import { z } from "zod";
 
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { NonRetryableError } from "#app/kernel/index.js";
+import { ArchiveParentSchema } from "#app/modules/archive/schema/index.js";
 import { uniqueArray } from "#app/utils/array.js";
 
 import { buildGraphOperation } from "../core/operation.js";

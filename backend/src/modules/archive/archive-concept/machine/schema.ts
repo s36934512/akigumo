@@ -7,7 +7,7 @@ import {
 import {
     ConceptAssociationInputSchema,
     ConceptRegistryWithIdSchema,
-} from "#app/shared/schema/concept/index.js";
+} from "#app/modules/ontology/schema/index.js";
 import { MachineContextSchema } from "#app/workflow/index.js";
 
 import { ArchiveConceptEvent } from "../core/processor/archive-concept.js";

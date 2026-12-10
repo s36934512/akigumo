@@ -1,7 +1,7 @@
-import { WorkflowResponseSchema } from "@akigumo/contracts";
 import { z } from "@hono/zod-openapi";
 
-import { ArchiveIdListSchema } from "../../schema/archive-id-list.js";
+import { ArchiveIdListSchema } from "#app/modules/archive/schema/index.js";
+import { WorkflowResponseSchema } from "#app/shared/schema/index.js";
 
 export const ArchiveDeleteSchema = z.object({
     archiveIdList: ArchiveIdListSchema,

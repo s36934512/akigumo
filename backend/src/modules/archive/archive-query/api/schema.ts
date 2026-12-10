@@ -1,10 +1,10 @@
-import {
-    ArchiveCollectionItemSchema,
-    ArchiveQueryResponseSchema,
-    ArchiveSchema,
-} from "@akigumo/contracts";
-
 import { z } from "zod";
+import { ArchiveTypeSchema } from "#app/generated/zod/schemas/index.js";
+import {
+    ArchiveOpenapiSchema,
+    ArchiveParentSchema,
+} from "#app/modules/archive/schema/index.js";
+import { PaginationSchema } from "#app/shared/schema/index.js";
 
 export const QueryScopeSchema = z.discriminatedUnion("type", [
     z.object({
@@ -31,15 +31,34 @@ export const IncludeSchema = z.object({
     conceptCount: z.boolean().default(false),
 });
 
+export const ArchivePlacementSchema = z.object({
+    parent: ArchiveParentSchema,
+    position: z.string(),
+});
+
+export const ArchiveCollectionItemSchema = z.object({
+    archive: ArchiveOpenapiSchema,
+    placement: ArchivePlacementSchema,
+
+    currentFileId: z.uuid().nullable().optional(),
+    conceptList: z
+        .array(
+            z.object({
+                conceptId: z.uuid(),
+                type: z.string().nullable(),
+            }),
+        )
+        .optional(),
+
+    conceptCount: z.int().nonnegative().optional(),
+});
+
 export const ArchiveQuerySchema = z.object({
     scope: QueryScopeSchema,
     showDeleted: z.boolean().default(false),
     search: z.string().trim().default(""),
-    archiveType: z
-        .array(z.enum(["WORK", "SERIES", "COLLECTION", "FILE_CONTAINER"]))
-        .default([]),
-    sort: z
-        .array(SortSchema)
+    archiveType: ArchiveTypeSchema.array().default([]),
+    sort: SortSchema.array()
         .default([{ field: "position", direction: "asc" }])
         .superRefine((sortList, ctx) => {
             const fieldList = sortList.map((item) => item.field);
@@ -53,20 +72,21 @@ export const ArchiveQuerySchema = z.object({
         }),
     page: z.int().min(1).default(1),
     pageSize: z.int().min(1).max(100).default(30),
-    include: IncludeSchema.prefault({}),
+    include: IncludeSchema.default({
+        currentFile: false,
+        conceptList: false,
+        conceptCount: false,
+    }),
 });
 export type ArchiveQuery = z.infer<typeof ArchiveQuerySchema>;
 
 export const RequestSchema = ArchiveQuerySchema;
 
-const ArchiveCollectionItemOpenAPISchema = ArchiveCollectionItemSchema.extend({
-    archive: ArchiveSchema.extend({
-        metadata: z.unknown(),
-    }),
+export const ArchiveQueryResponseSchema = z.object({
+    archiveList: ArchiveCollectionItemSchema.array(),
+    pagination: PaginationSchema,
 });
 
-export const ResponseSchema = ArchiveQueryResponseSchema.extend({
-    archiveList: ArchiveCollectionItemOpenAPISchema.array(),
-});
+export const ResponseSchema = ArchiveQueryResponseSchema;
 
 export type ArchiveQueryResponse = z.infer<typeof ResponseSchema>;

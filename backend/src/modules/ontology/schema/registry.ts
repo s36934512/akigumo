@@ -1,19 +1,17 @@
-import { ConceptRegistrySchema } from "@akigumo/contracts";
 import { z } from "zod";
 
-export const ConceptPairItemSchema = z.object({
-    keyConceptId: z.uuid(),
-    valueConceptIdList: z.uuid().array(),
+import { JsonValueSchema } from "#app/shared/schema/json.js";
+
+export const ConceptRegistrySchema = z.object({
+    name: z.string().regex(/\S/),
+    description: z.string().optional(),
+    metadata: z.json().optional(),
 });
 
-export const ConceptPairAssociationSchema = z.object({
-    targetId: z.uuid(),
-    conceptPairList: ConceptPairItemSchema.array(),
-});
+export type ConceptRegistry = z.infer<typeof ConceptRegistrySchema>;
 
-export const ConceptAssociationInputSchema = z.object({
-    targetId: z.uuid(),
-    conceptIdList: z.uuid().array(),
+export const ConceptRegistryOpenapiSchema = ConceptRegistrySchema.extend({
+    metadata: JsonValueSchema.optional(),
 });
 
 export const ConceptRegistryWithIdSchema = ConceptRegistrySchema.extend({

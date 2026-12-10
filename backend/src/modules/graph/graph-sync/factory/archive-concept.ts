@@ -1,5 +1,6 @@
-import { ConceptRegistrySchema } from "@akigumo/contracts";
 import { z } from "zod";
+
+import { ConceptRegistryWithIdSchema } from "#app/modules/ontology/schema/index.js";
 
 export interface Neo4jImportRow {
     targetId: string;
@@ -8,9 +9,7 @@ export interface Neo4jImportRow {
     values: string[];
 }
 
-const PoolSchema = ConceptRegistrySchema.extend({
-    id: z.uuid(),
-});
+const PoolSchema = ConceptRegistryWithIdSchema;
 type Pool = z.infer<typeof PoolSchema>;
 
 export const EntrySchema = z.object({

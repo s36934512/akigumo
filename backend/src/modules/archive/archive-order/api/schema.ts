@@ -1,5 +1,6 @@
-import { ArchiveParentSchema } from "@akigumo/contracts";
 import { z } from "zod";
+
+import { ArchiveParentSchema } from "#app/modules/archive/schema/index.js";
 
 export const ArchiveOrderListQuerySchema = z.object({
     parent: ArchiveParentSchema,
