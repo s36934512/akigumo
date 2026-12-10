@@ -20,11 +20,9 @@ export class ArchiveConceptRemoveComponent {
     protected readonly isPending = this.mutation.remove.isPending;
 
     protected onRemove(): void {
-        this.mutation.remove.mutate([
-            {
-                archiveId: this.archiveId(),
-                conceptIdList: [this.conceptId()],
-            },
-        ]);
+        this.mutation.remove.mutate({
+            archiveId: this.archiveId(),
+            conceptIdList: [this.conceptId()],
+        });
     }
 }

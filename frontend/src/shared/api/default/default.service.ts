@@ -32,6 +32,8 @@ import type {
   PostApiV1ArchiveConceptPair202,
   PostApiV1ArchiveConceptPairBodyItem,
   PostApiV1ArchiveConceptRemove202,
+  PostApiV1ArchiveConceptRemoveBatch202,
+  PostApiV1ArchiveConceptRemoveBatchBodyItem,
   PostApiV1ArchiveConceptRemoveBody,
   PostApiV1ArchiveCreate202,
   PostApiV1ArchiveCreateBody,
@@ -238,6 +240,21 @@ export class DefaultService {
       {url: `/api/v1/archive/concept-remove`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: postApiV1ArchiveConceptRemoveBody
+    },
+      this.http,
+      );
+    }
+  /**
+ * 提交 Archive 與 Concept 的關聯移除請求，並回傳流程追蹤 ID。
+ * @summary 批次移除 Archive 與 Concept 的關聯
+ */
+ postApiV1ArchiveConceptRemoveBatch<TData = PostApiV1ArchiveConceptRemoveBatch202>(
+    postApiV1ArchiveConceptRemoveBatchBodyItem?: PostApiV1ArchiveConceptRemoveBatchBodyItem[],
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/concept-remove/batch`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ArchiveConceptRemoveBatchBodyItem
     },
       this.http,
       );
@@ -525,6 +542,7 @@ export type GetApiV1IdArchiveIdClientResult = NonNullable<GetApiV1IdArchiveId200
 export type PostApiV1ArchiveConceptClientResult = NonNullable<PostApiV1ArchiveConcept202>
 export type PostApiV1ArchiveConceptPairClientResult = NonNullable<PostApiV1ArchiveConceptPair202>
 export type PostApiV1ArchiveConceptRemoveClientResult = NonNullable<PostApiV1ArchiveConceptRemove202>
+export type PostApiV1ArchiveConceptRemoveBatchClientResult = NonNullable<PostApiV1ArchiveConceptRemoveBatch202>
 export type PostApiV1ArchiveCreateClientResult = NonNullable<PostApiV1ArchiveCreate202>
 export type DeleteApiV1ArchiveClientResult = NonNullable<DeleteApiV1Archive202>
 export type PostApiV1ArchiveOrderListClientResult = NonNullable<PostApiV1ArchiveOrderList200>

@@ -11,8 +11,8 @@ export const ArchiveConceptRemoveSchema = z.object({
     }),
 });
 
-export const RequestSchema = z.object({
-    archiveConceptRemoveList: ArchiveConceptRemoveSchema.array().min(1),
-});
+export const RequestSchema = ArchiveConceptRemoveSchema;
+
+export const RequestBatchSchema = ArchiveConceptRemoveSchema.array().min(1);
 
 export const ResponseSchema = WorkflowResponseSchema;

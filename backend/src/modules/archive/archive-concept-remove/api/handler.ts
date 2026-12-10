@@ -15,7 +15,7 @@ export const handleArchiveConceptRemove = app.openapi(route, async (c) => {
     const workflowId = await publishWorkflow({
         workflowType: WORKFLOW_TYPE,
         operation: ARCHIVE_CONCEPT_REMOVE,
-        payload,
+        payload: [payload],
     });
 
     return c.json({ workflowId }, 202);

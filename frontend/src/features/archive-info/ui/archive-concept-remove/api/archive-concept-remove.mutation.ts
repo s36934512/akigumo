@@ -1,7 +1,7 @@
 import { Injectable, inject } from "@angular/core";
 import { injectMutation } from "@tanstack/angular-query-experimental";
 
-import type { PostApiV1ArchiveConceptRemoveBodyItem } from "#app/shared/api/model";
+import type { PostApiV1ArchiveConceptRemoveBody } from "#app/shared/api/model";
 
 import { ArchiveConceptRemoveApi } from "./archive-concept-remove.api";
 
@@ -10,7 +10,7 @@ export class ArchiveConceptRemoveMutation {
     private readonly archiveConceptRemoveApi = inject(ArchiveConceptRemoveApi);
 
     readonly remove = injectMutation(() => ({
-        mutationFn: (input: PostApiV1ArchiveConceptRemoveBodyItem[]) =>
+        mutationFn: (input: PostApiV1ArchiveConceptRemoveBody) =>
             this.archiveConceptRemoveApi.remove(input),
     }));
 }

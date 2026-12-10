@@ -4,9 +4,13 @@
  * My API
  * OpenAPI spec version: 1.0.0
  */
-import type { PostApiV1ArchiveConceptRemoveBodyArchiveConceptRemoveListItem } from './postApiV1ArchiveConceptRemoveBodyArchiveConceptRemoveListItem';
 
 export type PostApiV1ArchiveConceptRemoveBody = {
-  /** @minItems 1 */
-  archiveConceptRemoveList: PostApiV1ArchiveConceptRemoveBodyArchiveConceptRemoveListItem[];
+  /** 目標 Archive ID */
+  archiveId: string;
+  /**
+     * 欲移除關聯的 Concept ID 清單
+     * @minItems 1
+     */
+  conceptIdList: string[];
 };
