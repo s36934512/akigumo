@@ -11,6 +11,7 @@ import {
     effect,
     inject,
     input,
+    output,
     type TemplateRef,
     ViewContainerRef,
 } from "@angular/core";
@@ -44,6 +45,12 @@ const POSITIONS: ConnectedPosition[] = [
     },
 })
 export class OverlayPanelDirective {
+    private readonly overlay = inject(Overlay);
+    private readonly elementRef = inject(ElementRef<HTMLElement>);
+    private readonly viewContainerRef = inject(ViewContainerRef);
+    private readonly coordinator = inject(OverlayCoordinatorService);
+    private readonly destroyRef = inject(DestroyRef);
+
     readonly contentTemplate = input.required<TemplateRef<unknown>>({
         alias: "sharedOverlayPanel",
     });
@@ -51,11 +58,8 @@ export class OverlayPanelDirective {
         alias: "sharedOverlayPanelDirectiveDisabled",
     });
 
-    private readonly overlay = inject(Overlay);
-    private readonly elementRef = inject(ElementRef<HTMLElement>);
-    private readonly viewContainerRef = inject(ViewContainerRef);
-    private readonly coordinator = inject(OverlayCoordinatorService);
-    private readonly destroyRef = inject(DestroyRef);
+    readonly opened = output<void>();
+    readonly closed = output<void>();
 
     private overlayRef: OverlayRef | null = null;
     private removeOverlayListenerList: Array<() => void> = [];
@@ -65,10 +69,12 @@ export class OverlayPanelDirective {
             onOpen: () => {
                 this.coordinator.register(this.overlayActor);
                 this.open();
+                this.opened.emit();
             },
             onClose: () => {
                 this.close();
                 this.coordinator.deregister(this.overlayActor);
+                this.closed.emit();
             },
         }),
     );

@@ -57,7 +57,7 @@ export class AddArchiveConceptComponent {
         () =>
             this.archiveDetailQuery
                 .data()
-                ?.conceptList.map((item) => item.conceptId) ?? [],
+                ?.conceptList.map((item) => item.concept.id) ?? [],
     );
 
     readonly isPending = computed(() =>

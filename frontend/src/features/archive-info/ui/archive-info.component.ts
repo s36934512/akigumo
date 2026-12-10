@@ -1,8 +1,7 @@
-import type { Archive, ArchiveDetail } from "@akigumo/contracts";
-import { Component, computed, inject, input } from "@angular/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import { Component, computed, input } from "@angular/core";
 
-import { ConceptChipComponent, ConceptQuery } from "#app/entities/concept";
+import { ConceptChipComponent } from "#app/entities/concept";
+import type { GetApiV1IdArchiveId200 } from "#app/shared/api/model";
 
 import { ArchiveConceptRemoveComponent } from "./archive-concept-remove";
 
@@ -14,31 +13,9 @@ import { ArchiveConceptRemoveComponent } from "./archive-concept-remove";
     styleUrl: "./archive-info.component.scss",
 })
 export class ArchiveInfoComponent {
-    private readonly conceptQuery = inject(ConceptQuery);
+    readonly archiveDetail = input.required<GetApiV1IdArchiveId200>();
 
-    readonly archive = input.required<Archive>();
-    readonly conceptList = input.required<ArchiveDetail["conceptList"]>();
-
-    readonly conceptListQuery = injectQuery(() => this.conceptQuery.list());
-
-    readonly conceptNodeMap = computed(() => {
-        const nodes = this.conceptListQuery.data()?.nodes ?? [];
-
-        return new Map(nodes.map((concept) => [concept.id, concept]));
-    });
-
-    readonly conceptEntryList = computed(() => {
-        const conceptList = this.conceptList();
-        const conceptNodeMap = this.conceptNodeMap();
-
-        return conceptList.flatMap((item) => {
-            const concept = conceptNodeMap.get(item.conceptId);
-
-            if (!concept) {
-                return [];
-            }
-
-            return [{ concept, type: item.type }];
-        });
+    readonly conceptList = computed(() => {
+        return this.archiveDetail().conceptList;
     });
 }

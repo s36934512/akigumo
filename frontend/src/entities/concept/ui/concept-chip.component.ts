@@ -1,7 +1,7 @@
 import { Component, input } from "@angular/core";
 import { ChipModule } from "@openng/optimus-ui/chip";
 
-import type { PostApiV1OntologyQuery200ConceptListItem } from "#app/shared/api/model";
+import type { ConceptDisplayItem } from "../model/concept.schema";
 
 @Component({
     selector: "entity-concept-chip",
@@ -10,6 +10,5 @@ import type { PostApiV1OntologyQuery200ConceptListItem } from "#app/shared/api/m
     templateUrl: "./concept-chip.component.html",
 })
 export class ConceptChipComponent {
-    readonly concept =
-        input.required<PostApiV1OntologyQuery200ConceptListItem>();
+    readonly concept = input.required<ConceptDisplayItem>();
 }

@@ -27,7 +27,6 @@ export class ConceptQuery {
     public list(query: PostApiV1OntologyQueryBody) {
         return queryOptions({
             queryKey: conceptListQueryKey(query),
-
             queryFn: () => this.conceptApi.getList(query),
         });
     }

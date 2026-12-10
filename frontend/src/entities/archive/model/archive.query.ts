@@ -1,11 +1,3 @@
-import {
-    ArchiveCollectionItemSchema,
-    ArchiveDeletionSummarySchema,
-    type ArchiveDetail,
-    ArchiveDetailSchema,
-    ArchiveSchema,
-} from "@akigumo/contracts";
-
 import { inject, Service } from "@angular/core";
 import {
     infiniteQueryOptions,
@@ -61,10 +53,8 @@ export class ArchiveQuery {
                 ? archiveDetailQueryKey(archiveId)
                 : [...archiveQueryKey, "detail", "disabled"],
             queryFn: archiveId
-                ? async (): Promise<ArchiveDetail> => {
-                      const response = await this.archiveApi.getById(archiveId);
-
-                      return ArchiveDetailSchema.parse(response);
+                ? () => {
+                      return this.archiveApi.getById(archiveId);
                   }
                 : skipToken,
         });
@@ -73,25 +63,7 @@ export class ArchiveQuery {
     public trash(parentId?: string) {
         return queryOptions({
             queryKey: archiveTrashQueryKey(parentId),
-            queryFn: async () => {
-                const response = await this.archiveApi.getTrash(parentId);
-
-                if (response.type === "trash") {
-                    return {
-                        ...response,
-                        deletionList: response.deletionList.map((deletion) =>
-                            ArchiveDeletionSummarySchema.parse(deletion),
-                        ),
-                    };
-                }
-
-                return {
-                    ...response,
-                    archiveList: response.archiveList.map((archive) =>
-                        ArchiveSchema.parse(archive),
-                    ),
-                };
-            },
+            queryFn: async () => this.archiveApi.getTrash(parentId),
         });
     }
 
@@ -126,13 +98,6 @@ export class ArchiveQuery {
     }
 
     public async fetchCollection(query: PostApiV1ArchiveQueryBody) {
-        const response = await this.archiveApi.query(query);
-
-        return {
-            archiveList: response.archiveList.map((item) =>
-                ArchiveCollectionItemSchema.parse(item),
-            ),
-            pagination: response.pagination,
-        };
+        return this.archiveApi.query(query);
     }
 }

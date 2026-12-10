@@ -70,11 +70,11 @@
             </nav>
 
             <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-                @if (activeSection() === "info") {
+                @let detail = archiveDetail();
+                @if (activeSection() === "info" && detail !== null) {
                     <feature-archive-info
                         class="block min-h-0 min-w-0 flex-1 overflow-hidden"
-                        [archive]="currentArchive"
-                        [conceptList]="archiveDetail()?.conceptList ?? []"
+                        [archiveDetail]="detail"
                     />
                 } @else if (activeSection() === "content") {
                     @if (downloadUrl(); as url) {

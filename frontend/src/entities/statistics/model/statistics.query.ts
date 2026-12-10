@@ -17,7 +17,6 @@ export class StatisticsQuery {
     public overview() {
         return queryOptions({
             queryKey: statisticsOverviewQueryKey,
-
             queryFn: () => this.statisticsApi.getOverview(),
         });
     }

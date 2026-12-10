@@ -1,5 +1,3 @@
-import { type ArchiveDisplayItem, ArchiveTypeSchema } from "@akigumo/contracts";
-
 import {
     Component,
     computed,
@@ -9,13 +7,21 @@ import {
     output,
     signal,
 } from "@angular/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import {
+    injectInfiniteQuery,
+    injectQuery,
+} from "@tanstack/angular-query-experimental";
 
+import type { GetApiV1IdArchiveId200Output } from "#app/shared/api/generated-zod/model";
 import { OverlayPanelDirective } from "#app/shared/ui/overlay-panel";
 
 import { getArchiveImageUrl } from "../../lib/archive-image";
-import { ArchiveQuery } from "../../model/archive.query";
+import {
+    type ArchivePreviewItem,
+    ArchiveTypeSchema,
+} from "../../model/archive.schema";
 import { getArchiveIconPath } from "../../model/archive-icon";
+import { ArchivePreviewQuery } from "../../model/archive-preview.query";
 import { ArchivePreviewService } from "../../model/archive-preview.service";
 import { ArchiveItemInteractionDirective } from "../archive-item-interaction/archive-item-interaction.directive";
 
@@ -28,10 +34,11 @@ import { ArchiveItemInteractionDirective } from "../archive-item-interaction/arc
     providers: [ArchivePreviewService],
 })
 export class ArchiveCardComponent {
-    private readonly archiveQuery = inject(ArchiveQuery);
-    readonly preview = inject(ArchivePreviewService);
+    private readonly preview = inject(ArchivePreviewService);
+    private readonly archivePreviewQuery = inject(ArchivePreviewQuery);
 
-    readonly item = input.required<ArchiveDisplayItem>();
+    readonly item =
+        input.required<Omit<GetApiV1IdArchiveId200Output, "conceptList">>();
     readonly selected = input(false);
     readonly overlayDisabled = input(false);
 
@@ -41,58 +48,60 @@ export class ArchiveCardComponent {
 
     readonly imageErrorFileId = signal<string | null>(null);
     readonly previewErrorFileId = signal<string | null>(null);
+    readonly isActive = signal(false);
+    readonly isFetchingPreview = signal(false);
 
     readonly archive = computed(() => this.item().archive);
     readonly currentFileId = computed(() => this.item().currentFileId ?? null);
+
     readonly iconPath = computed(() => getArchiveIconPath(this.archive().type));
 
-    readonly previewItemList = computed<ArchiveDisplayItem[]>(() => {
-        if (this.archive().type === ArchiveTypeSchema.enum.FILE_CONTAINER) {
-            return [this.item()];
+    readonly isFileContainer = computed(
+        () => this.archive().type === ArchiveTypeSchema.enum.FILE_CONTAINER,
+    );
+
+    readonly coverQuery = injectQuery(() => ({
+        ...this.archivePreviewQuery.cover(this.archive().id),
+        enabled: !this.isFileContainer(),
+    }));
+
+    readonly previewQuery = injectInfiniteQuery(() => ({
+        ...this.archivePreviewQuery.collection(this.archive().id),
+        enabled: this.isActive() && !this.isFileContainer(),
+    }));
+
+    readonly coverFileId = computed(() => {
+        if (this.isFileContainer()) {
+            return this.currentFileId();
         }
 
-        return (
-            this.childrenQuery
-                .data()
-                ?.archiveList.filter(
-                    (item) =>
-                        item.archive.type ===
-                        ArchiveTypeSchema.enum.FILE_CONTAINER,
-                )
-                .map((item) => ({
-                    archive: item.archive,
-                    currentFileId: item.currentFileId ?? null,
-                })) ?? []
-        );
+        return this.coverQuery.data()?.archiveList[0]?.currentFileId ?? null;
     });
-
-    readonly coverFileId = computed(
-        () => this.previewItemList()[0]?.currentFileId ?? null,
-    );
 
     readonly coverUrl = computed(() =>
         getArchiveImageUrl(this.coverFileId(), this.imageErrorFileId()),
     );
+
+    readonly previewItemList = computed<ArchivePreviewItem[]>(() => {
+        if (this.isFileContainer()) {
+            return [this.item()];
+        }
+
+        return (
+            this.previewQuery.data()?.pages.flatMap((page) =>
+                page.archiveList.map((item) => ({
+                    archive: { id: item.archive.id, name: item.archive.name },
+                    currentFileId: item.currentFileId ?? null,
+                })),
+            ) ?? []
+        );
+    });
 
     readonly previewUrl = computed(() =>
         getArchiveImageUrl(
             this.preview.previewFileId(),
             this.previewErrorFileId(),
         ),
-    );
-
-    readonly childrenQuery = injectQuery(() =>
-        this.archiveQuery.collection({
-            scope: {
-                type: "PARENT",
-                parentId: this.archive().id,
-            },
-            page: 1,
-            pageSize: 100,
-            include: {
-                currentFile: true,
-            },
-        }),
     );
 
     constructor() {
@@ -110,26 +119,18 @@ export class ArchiveCardComponent {
     }
 
     protected onPreviewWheel(event: WheelEvent): void {
-        if (this.preview.previewList().length <= 1) {
-            return;
-        }
-
         event.preventDefault();
 
         const delta = Math.sign(event.deltaY);
 
-        if (delta === 0) {
-            return;
-        }
-
         if (delta > 0) {
-            this.preview.showNext();
-        } else {
+            void this.showNextPreview();
+        } else if (delta < 0) {
             this.preview.showPrevious();
         }
     }
 
-    onImageError(): void {
+    protected onImageError(): void {
         const fileId = this.coverFileId();
 
         if (fileId) {
@@ -137,11 +138,54 @@ export class ArchiveCardComponent {
         }
     }
 
-    onPreviewImageError(): void {
+    protected onPreviewImageError(): void {
         const fileId = this.preview.previewFileId();
 
         if (fileId) {
             this.previewErrorFileId.set(fileId);
+        }
+    }
+
+    protected onPreviewOpen(): void {
+        this.isActive.set(true);
+    }
+
+    protected onPreviewClose(): void {
+        this.isActive.set(false);
+    }
+
+    protected async showNextPreview(): Promise<void> {
+        if (this.isFetchingPreview()) {
+            return;
+        }
+
+        if (!this.preview.isAtEnd()) {
+            this.preview.showNext();
+            return;
+        }
+
+        if (!this.previewQuery.hasNextPage()) {
+            this.preview.showNext();
+            return;
+        }
+
+        this.isFetchingPreview.set(true);
+
+        try {
+            const currentLength = this.preview.previewList().length;
+
+            while (this.previewQuery.hasNextPage()) {
+                await this.previewQuery.fetchNextPage();
+
+                if (this.preview.previewList().length > currentLength) {
+                    this.preview.showNext();
+                    return;
+                }
+            }
+
+            this.preview.showNext();
+        } finally {
+            this.isFetchingPreview.set(false);
         }
     }
 }

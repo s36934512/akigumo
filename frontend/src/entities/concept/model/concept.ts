@@ -1,7 +1,3 @@
-import type { PostApiV1OntologyQuery200ConceptListItem } from "#app/shared/api/model";
-
-export type Concept = PostApiV1OntologyQuery200ConceptListItem;
-
 export type RelationshipEntityType = "CONCEPT" | "ARCHIVE";
 
 export interface RelationshipEntityReference {

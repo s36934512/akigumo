@@ -11,8 +11,9 @@ import { ButtonModule } from "@openng/optimus-ui/button";
 import { DynamicDialogRef } from "@openng/optimus-ui/dynamicdialog";
 import { InputTextModule } from "@openng/optimus-ui/inputtext";
 
-import type { Concept } from "#app/entities/concept";
+import type { Concept } from "#app/entities/concept/model/concept.schema";
 import type { PostApiV1OntologyEditorBody } from "#app/shared/api/model";
+
 import { EditConceptApi } from "../api/edit-concept.api";
 import { EditConceptMutation } from "../api/edit-concept.mutation";
 

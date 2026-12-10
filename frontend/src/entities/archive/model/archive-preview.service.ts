@@ -1,10 +1,10 @@
-import type { ArchiveDisplayItem } from "@akigumo/contracts";
-
 import { computed, Injectable, signal } from "@angular/core";
+
+import type { ArchivePreviewItem } from "./archive.schema";
 
 @Injectable()
 export class ArchivePreviewService {
-    private readonly itemList = signal<ArchiveDisplayItem[]>([]);
+    private readonly itemList = signal<ArchivePreviewItem[]>([]);
     private readonly selectedArchiveId = signal<string | null>(null);
 
     readonly previewList = computed(() =>
@@ -31,7 +31,13 @@ export class ArchivePreviewService {
         () => this.previewItem()?.archive.name ?? null,
     );
 
-    setItemList(itemList: ArchiveDisplayItem[]): void {
+    readonly isAtEnd = computed(() => {
+        const list = this.previewList();
+
+        return list.length > 0 && this.previewIndex() === list.length - 1;
+    });
+
+    setItemList(itemList: ArchivePreviewItem[]): void {
         const selectedId = this.selectedArchiveId();
 
         this.itemList.set(itemList);

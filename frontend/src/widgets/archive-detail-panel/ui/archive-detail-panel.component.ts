@@ -1,11 +1,10 @@
-import type { ArchiveDeletionSummary } from "@akigumo/contracts";
-
 import { Component, computed, inject, input, output } from "@angular/core";
 import { MessageService } from "@openng/optimus-ui/api";
 import { ButtonModule } from "@openng/optimus-ui/button";
 import { DialogService } from "@openng/optimus-ui/dynamicdialog";
 import { ProgressSpinnerModule } from "@openng/optimus-ui/progressspinner";
 import { injectQuery } from "@tanstack/angular-query-experimental";
+import type { z } from "zod";
 
 import { ArchiveQuery } from "#app/entities/archive/model/archive.query";
 import { AddArchiveConceptComponent } from "#app/features/archive-concept";
@@ -16,8 +15,13 @@ import {
     ArchiveRestoreMutation,
     archiveRestoreProviders,
 } from "#app/features/archive-restore";
+import type { GetApiV1ArchiveTrash200 } from "#app/shared/api/generated-zod/model";
 
 type ArchiveDetailMode = "normal" | "trash";
+type ArchiveDeletionItem = Extract<
+    z.infer<typeof GetApiV1ArchiveTrash200>,
+    { type: "trash" }
+>["deletionList"][number];
 
 @Component({
     selector: "widget-archive-detail-panel",
@@ -34,7 +38,7 @@ export class ArchiveDetailPanelComponent {
 
     readonly archiveId = input.required<string>();
     readonly mode = input<ArchiveDetailMode>("normal");
-    readonly deletion = input<ArchiveDeletionSummary | null>(null);
+    readonly deletion = input<ArchiveDeletionItem | null>(null);
 
     readonly closed = output<void>();
     readonly restored = output<void>();

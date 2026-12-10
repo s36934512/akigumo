@@ -1,5 +1,3 @@
-import type { ArchiveType } from "@akigumo/contracts";
-
 import {
     CdkDrag,
     CdkDragPlaceholder,
@@ -25,6 +23,7 @@ import {
     ArchiveListItemComponent,
     ArchiveQuery,
 } from "#app/entities/archive";
+import type { ArchiveType } from "#app/entities/archive/model/archive.schema";
 import { ArchiveAttachApi } from "#app/features/archive-attach";
 import { ArchiveAttachDialogComponent } from "#app/features/archive-attach/ui/archive-attach-dialog.component";
 import {
@@ -225,7 +224,7 @@ export class ArchiveCollectionComponent {
 
     private readonly orderListQuery = injectQuery(() => ({
         ...this.archiveQuery.orderList({
-            scope: this.scope(),
+            parent: { type: "ROOT" },
         }),
         enabled: false,
     }));

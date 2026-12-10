@@ -8,7 +8,7 @@
             >
                 <dt class="shrink-0 text-sm">類型</dt>
                 <dd class="m-0 min-w-0 text-right text-sm [overflow-wrap:anywhere]">
-                    {{ archive().type }}
+                    {{ archiveDetail().archive.type }}
                 </dd>
             </div>
         </dl>
@@ -22,9 +22,9 @@
         <div
             class="archive-info__concept-scroll min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto"
         >
-            @if (conceptEntryList().length > 0) {
+            @if (conceptList().length > 0) {
                 <ul class="m-0 flex list-none flex-col gap-2 p-0">
-                    @for (entry of conceptEntryList(); track entry.concept.id) {
+                    @for (item of conceptList(); track item.concept.id) {
                         <li
                             class="archive-info__concept-item flex min-w-0 items-center justify-between gap-3 rounded-lg border px-3 py-2.5"
                         >
@@ -32,16 +32,16 @@
                                 <span
                                     class="archive-info__concept-type shrink-0 text-xs font-medium"
                                 >
-                                    {{ entry.type }}
+                                    {{ item.type }}
                                 </span>
 
-                                <entity-concept-chip [concept]="entry.concept" />
+                                <entity-concept-chip [concept]="item.concept" />
                             </div>
 
                             <feature-archive-info-archive-concept-remove
                                 class="shrink-0"
-                                [archiveId]="archive().id"
-                                [conceptId]="entry.concept.id"
+                                [archiveId]="archiveDetail().archive.id"
+                                [conceptId]="item.concept.id"
                             />
                         </li>
                     }
