@@ -7,5 +7,5 @@
 
 export type DeleteApiV1OntologyBody = {
   /** @minItems 1 */
-  id: string[];
+  conceptIdList: string[];
 };

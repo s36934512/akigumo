@@ -8,6 +8,7 @@ import * as zod from 'zod';
 
 export const postApiV1OntologyPairBodyItemPairListItemStatementTwoNameMin = 1;
 
+export const postApiV1OntologyPairBodyItemPairListItemValueItemTwoNameRegExp = new RegExp('\\S');
 export const postApiV1OntologyPairBodyItemPairListItemValueMin = 1;
 
 
@@ -21,9 +22,13 @@ export const PostApiV1OntologyPairBody = zod.array(zod.object({
 })]),
   "value": zod.array(zod.union([zod.object({
   "id": zod.uuid()
-}),zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
+}),zod.object({
+  "name": zod.string().regex(postApiV1OntologyPairBodyItemPairListItemValueItemTwoNameRegExp),
+  "description": zod.string().optional(),
+  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
 
-}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value')])).min(postApiV1OntologyPairBodyItemPairListItemValueMin)
+}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullish().describe('Arbitrary JSON value')
+})])).min(postApiV1OntologyPairBodyItemPairListItemValueMin)
 }))
 }))
 

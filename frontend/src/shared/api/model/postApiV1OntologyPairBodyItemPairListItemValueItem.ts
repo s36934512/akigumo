@@ -7,4 +7,13 @@
 
 export type PostApiV1OntologyPairBodyItemPairListItemValueItem = {
   id: string;
-} | string | number | boolean | { [key: string]: unknown } | unknown[] | null;
+} | {
+  /** @pattern \S */
+  name: string;
+  description?: string;
+  /**
+     * Arbitrary JSON value
+     * @nullable
+     */
+  metadata?: string | number | boolean | { [key: string]: unknown } | unknown[] | null;
+};

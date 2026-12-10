@@ -22,10 +22,8 @@ export type GetApiV1IdArchiveId200Archive = {
   status: GetApiV1IdArchiveId200ArchiveStatus;
   /** @nullable */
   publishedDate: string | null;
-  /** @nullable */
-  createdAt: string | null;
-  /** @nullable */
-  updatedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
   /** @nullable */
   deletedAt: string | null;
 };

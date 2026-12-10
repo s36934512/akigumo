@@ -6,6 +6,7 @@
  */
 
 /**
- * 警告，目前 @hono/zod-openapi@1.6.3 不支援 zod@4.6.5 的z.json()，需要自行覆蓋預設才能正常開啟swagger
+ * Arbitrary JSON value
+ * @nullable
  */
-export type PostApiV1ArchiveIntentBodyFileListItemMetadata = { [key: string]: unknown };
+export type PostApiV1ArchiveIntentBodyFileListItemMetadata = string | number | boolean | { [key: string]: unknown } | unknown[] | null;

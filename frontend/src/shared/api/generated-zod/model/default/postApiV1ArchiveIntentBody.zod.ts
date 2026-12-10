@@ -20,9 +20,9 @@ export const PostApiV1ArchiveIntentBody = zod.object({
   "id": zod.uuid(),
   "name": zod.string(),
   "size": zod.int().min(postApiV1ArchiveIntentBodyFileListItemSizeMin),
-  "metadata": zod.looseObject({
+  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
 
-}).optional().describe('警告，目前 @hono/zod-openapi@1.6.3 不支援 zod@4.6.5 的z.json()，需要自行覆蓋預設才能正常開啟swagger')
+}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullish().describe('Arbitrary JSON value')
 }))
 })
 

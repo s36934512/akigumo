@@ -8,7 +8,7 @@ import * as zod from 'zod';
 
 export const GetApiV1IdArchiveId200 = zod.object({
   "archive": zod.object({
-  "id": zod.uuid(),
+  "id": zod.string(),
   "name": zod.string(),
   "description": zod.string().nullable(),
   "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
@@ -17,25 +17,26 @@ export const GetApiV1IdArchiveId200 = zod.object({
   "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
   "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
   "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
-  "createdAt": zod.iso.datetime({"offset":true}).nullable(),
-  "updatedAt": zod.iso.datetime({"offset":true}).nullable(),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "updatedAt": zod.iso.datetime({"offset":true}),
   "deletedAt": zod.iso.datetime({"offset":true}).nullable()
 }),
   "currentFileId": zod.uuid().nullable(),
   "conceptList": zod.array(zod.object({
   "concept": zod.object({
-  "id": zod.uuid(),
+  "id": zod.string(),
   "name": zod.string(),
   "description": zod.string().nullable(),
   "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
 
 }).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value'),
-  "version": zod.number(),
-  "createdAt": zod.iso.datetime({"offset":true}).nullable(),
-  "updatedAt": zod.iso.datetime({"offset":true}).nullable(),
+  "systemMetadata": zod.unknown().optional(),
+  "version": zod.int(),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "updatedAt": zod.iso.datetime({"offset":true}),
   "deletedAt": zod.iso.datetime({"offset":true}).nullable(),
   "verifiedAt": zod.iso.datetime({"offset":true}).nullable(),
-  "verifiedBy": zod.uuid().nullable()
+  "verifiedBy": zod.string().nullable()
 }),
   "type": zod.string().nullable()
 }))

@@ -59,7 +59,7 @@ export const GetApiV1IdArchiveIdParams = zod.object({
 
 export const GetApiV1IdArchiveIdResponse = zod.object({
   "archive": zod.object({
-  "id": zod.uuid(),
+  "id": zod.string(),
   "name": zod.string(),
   "description": zod.string().nullable(),
   "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
@@ -68,25 +68,26 @@ export const GetApiV1IdArchiveIdResponse = zod.object({
   "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
   "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
   "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
-  "createdAt": zod.iso.datetime({"offset":true}).nullable(),
-  "updatedAt": zod.iso.datetime({"offset":true}).nullable(),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "updatedAt": zod.iso.datetime({"offset":true}),
   "deletedAt": zod.iso.datetime({"offset":true}).nullable()
 }),
   "currentFileId": zod.uuid().nullable(),
   "conceptList": zod.array(zod.object({
   "concept": zod.object({
-  "id": zod.uuid(),
+  "id": zod.string(),
   "name": zod.string(),
   "description": zod.string().nullable(),
   "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
 
 }).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value'),
-  "version": zod.number(),
-  "createdAt": zod.iso.datetime({"offset":true}).nullable(),
-  "updatedAt": zod.iso.datetime({"offset":true}).nullable(),
+  "systemMetadata": zod.unknown().optional(),
+  "version": zod.int(),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "updatedAt": zod.iso.datetime({"offset":true}),
   "deletedAt": zod.iso.datetime({"offset":true}).nullable(),
   "verifiedAt": zod.iso.datetime({"offset":true}).nullable(),
-  "verifiedBy": zod.uuid().nullable()
+  "verifiedBy": zod.string().nullable()
 }),
   "type": zod.string().nullable()
 }))
@@ -288,15 +289,17 @@ export const postApiV1ArchiveQueryResponseArchiveListItemConceptCountMin = 0;
 export const PostApiV1ArchiveQueryResponse = zod.object({
   "archiveList": zod.array(zod.object({
   "archive": zod.object({
-  "id": zod.uuid(),
+  "id": zod.string(),
   "name": zod.string(),
   "description": zod.string().nullable(),
-  "metadata": zod.unknown().optional(),
+  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
+
+}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value'),
   "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
   "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
   "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
-  "createdAt": zod.iso.datetime({"offset":true}).nullable(),
-  "updatedAt": zod.iso.datetime({"offset":true}).nullable(),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "updatedAt": zod.iso.datetime({"offset":true}),
   "deletedAt": zod.iso.datetime({"offset":true}).nullable()
 }),
   "placement": zod.object({
@@ -500,9 +503,9 @@ export const PostApiV1ArchiveIntentBody = zod.object({
   "id": zod.uuid(),
   "name": zod.string(),
   "size": zod.int().min(postApiV1ArchiveIntentBodyFileListItemSizeMin),
-  "metadata": zod.looseObject({
+  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
 
-}).optional().describe('警告，目前 @hono/zod-openapi@1.6.3 不支援 zod@4.6.5 的z.json()，需要自行覆蓋預設才能正常開啟swagger')
+}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullish().describe('Arbitrary JSON value')
 }))
 })
 
@@ -514,12 +517,12 @@ export const PostApiV1ArchiveIntentResponse = zod.object({
  * 提交指定實體的刪除請求。
  * @summary 刪除實體
  */
-export const deleteApiV1OntologyBodyIdMin = 1;
+export const deleteApiV1OntologyBodyConceptIdListMin = 1;
 
 
 
 export const DeleteApiV1OntologyBody = zod.object({
-  "id": zod.array(zod.uuid()).min(deleteApiV1OntologyBodyIdMin)
+  "conceptIdList": zod.array(zod.uuid()).min(deleteApiV1OntologyBodyConceptIdListMin)
 })
 
 export const DeleteApiV1OntologyResponse = zod.object({
@@ -567,6 +570,7 @@ export const PostApiV1OntologyEditorBatchResponse = zod.object({
 
 export const postApiV1OntologyPairBodyPairListItemStatementTwoNameMin = 1;
 
+export const postApiV1OntologyPairBodyPairListItemValueItemTwoNameRegExp = new RegExp('\\S');
 export const postApiV1OntologyPairBodyPairListItemValueMin = 1;
 
 
@@ -581,9 +585,13 @@ export const PostApiV1OntologyPairBodyItem = zod.object({
 })]),
   "value": zod.array(zod.union([zod.object({
   "id": zod.uuid()
-}),zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
+}),zod.object({
+  "name": zod.string().regex(postApiV1OntologyPairBodyPairListItemValueItemTwoNameRegExp),
+  "description": zod.string().optional(),
+  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
 
-}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value')])).min(postApiV1OntologyPairBodyPairListItemValueMin)
+}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullish().describe('Arbitrary JSON value')
+})])).min(postApiV1OntologyPairBodyPairListItemValueMin)
 }))
 })
 export const PostApiV1OntologyPairBody = zod.array(PostApiV1OntologyPairBodyItem)

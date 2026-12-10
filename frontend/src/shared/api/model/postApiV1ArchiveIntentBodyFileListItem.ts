@@ -11,6 +11,9 @@ export type PostApiV1ArchiveIntentBodyFileListItem = {
   name: string;
   /** @minimum 0 */
   size: number;
-  /** 警告，目前 @hono/zod-openapi@1.6.3 不支援 zod@4.6.5 的z.json()，需要自行覆蓋預設才能正常開啟swagger */
+  /**
+     * Arbitrary JSON value
+     * @nullable
+     */
   metadata?: PostApiV1ArchiveIntentBodyFileListItemMetadata;
 };

@@ -6,11 +6,11 @@
  */
 import * as zod from 'zod';
 
-export const deleteApiV1OntologyBodyIdMin = 1;
+export const deleteApiV1OntologyBodyConceptIdListMin = 1;
 
 
 export const DeleteApiV1OntologyBody = zod.object({
-  "id": zod.array(zod.uuid()).min(deleteApiV1OntologyBodyIdMin)
+  "conceptIdList": zod.array(zod.uuid()).min(deleteApiV1OntologyBodyConceptIdListMin)
 })
 
 export type DeleteApiV1OntologyBody = zod.input<typeof DeleteApiV1OntologyBody>;

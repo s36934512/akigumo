@@ -67,6 +67,7 @@ export * from './postApiV1ArchiveOrderListBodyParent';
 export * from './postApiV1ArchiveQuery200';
 export * from './postApiV1ArchiveQuery200ArchiveListItem';
 export * from './postApiV1ArchiveQuery200ArchiveListItemArchive';
+export * from './postApiV1ArchiveQuery200ArchiveListItemArchiveMetadata';
 export * from './postApiV1ArchiveQuery200ArchiveListItemArchiveStatus';
 export * from './postApiV1ArchiveQuery200ArchiveListItemArchiveType';
 export * from './postApiV1ArchiveQuery200ArchiveListItemConceptListItem';

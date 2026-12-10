@@ -4,6 +4,7 @@
  * My API
  * OpenAPI spec version: 1.0.0
  */
+import type { PostApiV1ArchiveQuery200ArchiveListItemArchiveMetadata } from './postApiV1ArchiveQuery200ArchiveListItemArchiveMetadata';
 import type { PostApiV1ArchiveQuery200ArchiveListItemArchiveStatus } from './postApiV1ArchiveQuery200ArchiveListItemArchiveStatus';
 import type { PostApiV1ArchiveQuery200ArchiveListItemArchiveType } from './postApiV1ArchiveQuery200ArchiveListItemArchiveType';
 
@@ -12,15 +13,17 @@ export type PostApiV1ArchiveQuery200ArchiveListItemArchive = {
   name: string;
   /** @nullable */
   description: string | null;
-  metadata?: unknown;
+  /**
+     * Arbitrary JSON value
+     * @nullable
+     */
+  metadata: PostApiV1ArchiveQuery200ArchiveListItemArchiveMetadata;
   type: PostApiV1ArchiveQuery200ArchiveListItemArchiveType;
   status: PostApiV1ArchiveQuery200ArchiveListItemArchiveStatus;
   /** @nullable */
   publishedDate: string | null;
-  /** @nullable */
-  createdAt: string | null;
-  /** @nullable */
-  updatedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
   /** @nullable */
   deletedAt: string | null;
 };
