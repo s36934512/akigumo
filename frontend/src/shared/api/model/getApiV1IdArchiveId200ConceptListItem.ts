@@ -4,22 +4,10 @@
  * My API
  * OpenAPI spec version: 1.0.0
  */
+import type { GetApiV1IdArchiveId200ConceptListItemConcept } from './getApiV1IdArchiveId200ConceptListItemConcept';
 
 export type GetApiV1IdArchiveId200ConceptListItem = {
-  name: string;
-  /** @nullable */
-  description: string | null;
-  metadata?: unknown;
-  version: number;
-  createdAt: string;
-  updatedAt: string;
-  /** @nullable */
-  deletedAt: string | null;
-  /** @nullable */
-  verifiedAt: string | null;
-  /** @nullable */
-  verifiedBy: string | null;
-  conceptId: string;
+  concept: GetApiV1IdArchiveId200ConceptListItemConcept;
   /** @nullable */
   type: string | null;
 };

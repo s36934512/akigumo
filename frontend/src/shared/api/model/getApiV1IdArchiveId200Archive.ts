@@ -17,7 +17,7 @@ export type GetApiV1IdArchiveId200Archive = {
      * Arbitrary JSON value
      * @nullable
      */
-  metadata?: GetApiV1IdArchiveId200ArchiveMetadata;
+  metadata: GetApiV1IdArchiveId200ArchiveMetadata;
   type: GetApiV1IdArchiveId200ArchiveType;
   status: GetApiV1IdArchiveId200ArchiveStatus;
   /** @nullable */

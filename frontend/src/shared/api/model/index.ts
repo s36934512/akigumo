@@ -20,6 +20,8 @@ export * from './getApiV1IdArchiveId200ArchiveMetadata';
 export * from './getApiV1IdArchiveId200ArchiveStatus';
 export * from './getApiV1IdArchiveId200ArchiveType';
 export * from './getApiV1IdArchiveId200ConceptListItem';
+export * from './getApiV1IdArchiveId200ConceptListItemConcept';
+export * from './getApiV1IdArchiveId200ConceptListItemConceptMetadata';
 export * from './getApiV1RawFileId404';
 export * from './getApiV1Search200';
 export * from './getApiV1Search200ResultListItem';
