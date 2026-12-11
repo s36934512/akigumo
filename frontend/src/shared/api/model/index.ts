@@ -7,6 +7,7 @@
 
 export * from './deleteApiV1Archive202';
 export * from './deleteApiV1ArchiveBody';
+export * from './deleteApiV1ArchiveBodyParent';
 export * from './deleteApiV1Ontology202';
 export * from './deleteApiV1OntologyBody';
 export * from './getApiV1ArchiveReferenceConceptId200Item';

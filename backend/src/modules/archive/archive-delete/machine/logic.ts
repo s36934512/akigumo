@@ -10,7 +10,7 @@ export const machineActions = {
         assertEvent(event, ArchiveDeleteEvent.SUCCEEDED);
 
         return {
-            archiveIdList: event.data.archiveIdList,
+            deletionId: event.data.deletionId,
         };
     },
 

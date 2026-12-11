@@ -4,8 +4,10 @@
  * My API
  * OpenAPI spec version: 1.0.0
  */
+import type { DeleteApiV1ArchiveBodyParent } from './deleteApiV1ArchiveBodyParent';
 
 export type DeleteApiV1ArchiveBody = {
+  parent: DeleteApiV1ArchiveBodyParent;
   /** @minItems 1 */
   archiveIdList: string[];
 };

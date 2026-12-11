@@ -13,8 +13,7 @@ export const machine = setup({
         events: {} as MachineEvents,
     },
     guards: {
-        hasArchiveToSync: ({ context }) =>
-            context.archiveIdList !== null && context.archiveIdList.length > 0,
+        hasArchiveToSync: ({ context }) => context.deletionId !== null,
     },
     actions: {
         handleDeleteSuccess: assign(machineActions.handleDeleteSuccess),
@@ -22,14 +21,14 @@ export const machine = setup({
         handleFailure: assign(machineActions.handleFailure),
 
         prepareGraphSyncIntent: assign(({ context }) => {
-            if (!context.archiveIdList?.length) {
+            if (!context.deletionId) {
                 return { nextIntent: null };
             }
 
             return {
                 nextIntent: createSyncIntentOutbox(
                     "archive-delete",
-                    context.archiveIdList,
+                    context.deletionId,
                 ),
             };
         }),
@@ -50,7 +49,7 @@ export const machine = setup({
     context: {
         error: null,
         nextIntent: null,
-        archiveIdList: null,
+        deletionId: null,
     },
     states: {
         SAVING_ARCHIVE: {

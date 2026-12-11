@@ -220,6 +220,12 @@ export const deleteApiV1ArchiveBodyArchiveIdListMin = 1;
 
 
 export const DeleteApiV1ArchiveBody = zod.object({
+  "parent": zod.union([zod.object({
+  "type": zod.enum(['ROOT'])
+}),zod.object({
+  "type": zod.enum(['ARCHIVE']),
+  "archiveId": zod.uuid()
+})]),
   "archiveIdList": zod.array(zod.uuid()).min(deleteApiV1ArchiveBodyArchiveIdListMin)
 })
 
@@ -375,24 +381,42 @@ export const GetApiV1ArchiveTrashResponse = zod.union([zod.object({
   "rootArchiveId": zod.uuid(),
   "deletedAt": zod.iso.datetime({"offset":true}).nullable(),
   "archive": zod.union([zod.object({
-  "id": zod.uuid(),
+  "archive": zod.object({
+  "id": zod.string(),
   "name": zod.string(),
+  "description": zod.string().nullable(),
+  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
+
+}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value'),
+  "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
+  "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
   "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
-  "createdAt": zod.iso.datetime({"offset":true}).nullable(),
-  "updatedAt": zod.iso.datetime({"offset":true}).nullable(),
-  "currentFileId": zod.uuid().nullable(),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "updatedAt": zod.iso.datetime({"offset":true}),
+  "deletedAt": zod.iso.datetime({"offset":true}).nullable()
+}),
+  "currentFileId": zod.uuid().nullish(),
   "conceptList": zod.array(zod.object({
   "conceptId": zod.uuid(),
   "type": zod.string().nullable()
 })),
   "type": zod.enum(['FILE_CONTAINER'])
 }),zod.object({
-  "id": zod.uuid(),
+  "archive": zod.object({
+  "id": zod.string(),
   "name": zod.string(),
+  "description": zod.string().nullable(),
+  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
+
+}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value'),
+  "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
+  "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
   "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
-  "createdAt": zod.iso.datetime({"offset":true}).nullable(),
-  "updatedAt": zod.iso.datetime({"offset":true}).nullable(),
-  "currentFileId": zod.uuid().nullable(),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "updatedAt": zod.iso.datetime({"offset":true}),
+  "deletedAt": zod.iso.datetime({"offset":true}).nullable()
+}),
+  "currentFileId": zod.uuid().nullish(),
   "conceptList": zod.array(zod.object({
   "conceptId": zod.uuid(),
   "type": zod.string().nullable()
@@ -400,12 +424,21 @@ export const GetApiV1ArchiveTrashResponse = zod.union([zod.object({
   "type": zod.enum(['WORK']),
   "count": zod.int()
 }),zod.object({
-  "id": zod.uuid(),
+  "archive": zod.object({
+  "id": zod.string(),
   "name": zod.string(),
+  "description": zod.string().nullable(),
+  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
+
+}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value'),
+  "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
+  "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
   "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
-  "createdAt": zod.iso.datetime({"offset":true}).nullable(),
-  "updatedAt": zod.iso.datetime({"offset":true}).nullable(),
-  "currentFileId": zod.uuid().nullable(),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "updatedAt": zod.iso.datetime({"offset":true}),
+  "deletedAt": zod.iso.datetime({"offset":true}).nullable()
+}),
+  "currentFileId": zod.uuid().nullish(),
   "conceptList": zod.array(zod.object({
   "conceptId": zod.uuid(),
   "type": zod.string().nullable()
@@ -413,12 +446,21 @@ export const GetApiV1ArchiveTrashResponse = zod.union([zod.object({
   "type": zod.enum(['SERIES']),
   "count": zod.int()
 }),zod.object({
-  "id": zod.uuid(),
+  "archive": zod.object({
+  "id": zod.string(),
   "name": zod.string(),
+  "description": zod.string().nullable(),
+  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
+
+}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value'),
+  "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
+  "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
   "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
-  "createdAt": zod.iso.datetime({"offset":true}).nullable(),
-  "updatedAt": zod.iso.datetime({"offset":true}).nullable(),
-  "currentFileId": zod.uuid().nullable(),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "updatedAt": zod.iso.datetime({"offset":true}),
+  "deletedAt": zod.iso.datetime({"offset":true}).nullable()
+}),
+  "currentFileId": zod.uuid().nullish(),
   "conceptList": zod.array(zod.object({
   "conceptId": zod.uuid(),
   "type": zod.string().nullable()
@@ -430,58 +472,27 @@ export const GetApiV1ArchiveTrashResponse = zod.union([zod.object({
 }))
 }),zod.object({
   "type": zod.enum(['children']),
-  "archiveList": zod.array(zod.union([zod.object({
-  "id": zod.uuid(),
+  "archiveList": zod.array(zod.object({
+  "archive": zod.object({
+  "id": zod.string(),
   "name": zod.string(),
+  "description": zod.string().nullable(),
+  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
+
+}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value'),
+  "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
+  "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
   "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
-  "createdAt": zod.iso.datetime({"offset":true}).nullable(),
-  "updatedAt": zod.iso.datetime({"offset":true}).nullable(),
-  "currentFileId": zod.uuid().nullable(),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "updatedAt": zod.iso.datetime({"offset":true}),
+  "deletedAt": zod.iso.datetime({"offset":true}).nullable()
+}),
+  "currentFileId": zod.uuid().nullish(),
   "conceptList": zod.array(zod.object({
   "conceptId": zod.uuid(),
   "type": zod.string().nullable()
-})),
-  "type": zod.enum(['FILE_CONTAINER'])
-}),zod.object({
-  "id": zod.uuid(),
-  "name": zod.string(),
-  "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
-  "createdAt": zod.iso.datetime({"offset":true}).nullable(),
-  "updatedAt": zod.iso.datetime({"offset":true}).nullable(),
-  "currentFileId": zod.uuid().nullable(),
-  "conceptList": zod.array(zod.object({
-  "conceptId": zod.uuid(),
-  "type": zod.string().nullable()
-})),
-  "type": zod.enum(['WORK']),
-  "count": zod.int()
-}),zod.object({
-  "id": zod.uuid(),
-  "name": zod.string(),
-  "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
-  "createdAt": zod.iso.datetime({"offset":true}).nullable(),
-  "updatedAt": zod.iso.datetime({"offset":true}).nullable(),
-  "currentFileId": zod.uuid().nullable(),
-  "conceptList": zod.array(zod.object({
-  "conceptId": zod.uuid(),
-  "type": zod.string().nullable()
-})),
-  "type": zod.enum(['SERIES']),
-  "count": zod.int()
-}),zod.object({
-  "id": zod.uuid(),
-  "name": zod.string(),
-  "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
-  "createdAt": zod.iso.datetime({"offset":true}).nullable(),
-  "updatedAt": zod.iso.datetime({"offset":true}).nullable(),
-  "currentFileId": zod.uuid().nullable(),
-  "conceptList": zod.array(zod.object({
-  "conceptId": zod.uuid(),
-  "type": zod.string().nullable()
-})),
-  "type": zod.enum(['COLLECTION']),
-  "count": zod.int()
-})]))
+}))
+}))
 })])
 
 /**

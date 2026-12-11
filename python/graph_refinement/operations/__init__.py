@@ -1,9 +1,7 @@
-from graph_refinement.operations.archive import (
-    ArchiveCreateOperation,
-    ArchiveDeleteOperation,
-    ArchiveRestoreOperation,
-    ArchiveUncompressOperation,
-)
+from graph_refinement.operations.archive_create import ArchiveCreateOperation
+from graph_refinement.operations.archive_delete import ArchiveDeleteOperation
+from graph_refinement.operations.archive_restore import ArchiveRestoreOperation
+from graph_refinement.operations.archive_uncompress import ArchiveUncompressOperation
 from graph_refinement.operations.concept import (
     ConceptAssociationOperation,
     ConceptAssociationRemoveOperation,

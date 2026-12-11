@@ -9,7 +9,7 @@ import { MachineContextSchema } from "#app/workflow/index.js";
 import { ArchiveDeleteEvent } from "../core/processor/delete.js";
 
 const ContextSchema = MachineContextSchema.extend({
-    archiveIdList: z.uuid().array().nullable(),
+    deletionId: z.uuid().nullable(),
 });
 
 export type MachineContext = z.infer<typeof ContextSchema>;

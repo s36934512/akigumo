@@ -13,16 +13,27 @@ export type GetApiV1ArchiveTrash200 = {
   /** @nullable */
   deletedAt: string | null;
   archive?: {
+  archive: {
   id: string;
   name: string;
   /** @nullable */
+  description: string | null;
+  /**
+     * Arbitrary JSON value
+     * @nullable
+     */
+  metadata: string | number | boolean | { [key: string]: unknown } | unknown[] | null;
+  type: 'WORK' | 'SERIES' | 'COLLECTION' | 'FILE_CONTAINER';
+  status: 'ONGOING' | 'COMPLETED' | 'HIATUS' | 'UPCOMING' | 'DRAFT' | 'PRIVATE' | 'ACTIVE' | 'ARCHIVED' | 'LOCKED' | 'HIDDEN' | 'PROCESSING' | 'DELETED' | 'FAILED';
+  /** @nullable */
   publishedDate: string | null;
+  createdAt: string;
+  updatedAt: string;
   /** @nullable */
-  createdAt: string | null;
+  deletedAt: string | null;
+};
   /** @nullable */
-  updatedAt: string | null;
-  /** @nullable */
-  currentFileId: string | null;
+  currentFileId?: string | null;
   conceptList: ({
   conceptId: string;
   /** @nullable */
@@ -30,16 +41,27 @@ export type GetApiV1ArchiveTrash200 = {
 })[];
   type: 'FILE_CONTAINER';
 } | {
+  archive: {
   id: string;
   name: string;
   /** @nullable */
+  description: string | null;
+  /**
+     * Arbitrary JSON value
+     * @nullable
+     */
+  metadata: string | number | boolean | { [key: string]: unknown } | unknown[] | null;
+  type: 'WORK' | 'SERIES' | 'COLLECTION' | 'FILE_CONTAINER';
+  status: 'ONGOING' | 'COMPLETED' | 'HIATUS' | 'UPCOMING' | 'DRAFT' | 'PRIVATE' | 'ACTIVE' | 'ARCHIVED' | 'LOCKED' | 'HIDDEN' | 'PROCESSING' | 'DELETED' | 'FAILED';
+  /** @nullable */
   publishedDate: string | null;
+  createdAt: string;
+  updatedAt: string;
   /** @nullable */
-  createdAt: string | null;
+  deletedAt: string | null;
+};
   /** @nullable */
-  updatedAt: string | null;
-  /** @nullable */
-  currentFileId: string | null;
+  currentFileId?: string | null;
   conceptList: ({
   conceptId: string;
   /** @nullable */
@@ -48,16 +70,27 @@ export type GetApiV1ArchiveTrash200 = {
   type: 'WORK';
   count: number;
 } | {
+  archive: {
   id: string;
   name: string;
   /** @nullable */
+  description: string | null;
+  /**
+     * Arbitrary JSON value
+     * @nullable
+     */
+  metadata: string | number | boolean | { [key: string]: unknown } | unknown[] | null;
+  type: 'WORK' | 'SERIES' | 'COLLECTION' | 'FILE_CONTAINER';
+  status: 'ONGOING' | 'COMPLETED' | 'HIATUS' | 'UPCOMING' | 'DRAFT' | 'PRIVATE' | 'ACTIVE' | 'ARCHIVED' | 'LOCKED' | 'HIDDEN' | 'PROCESSING' | 'DELETED' | 'FAILED';
+  /** @nullable */
   publishedDate: string | null;
+  createdAt: string;
+  updatedAt: string;
   /** @nullable */
-  createdAt: string | null;
+  deletedAt: string | null;
+};
   /** @nullable */
-  updatedAt: string | null;
-  /** @nullable */
-  currentFileId: string | null;
+  currentFileId?: string | null;
   conceptList: ({
   conceptId: string;
   /** @nullable */
@@ -66,16 +99,27 @@ export type GetApiV1ArchiveTrash200 = {
   type: 'SERIES';
   count: number;
 } | {
+  archive: {
   id: string;
   name: string;
   /** @nullable */
+  description: string | null;
+  /**
+     * Arbitrary JSON value
+     * @nullable
+     */
+  metadata: string | number | boolean | { [key: string]: unknown } | unknown[] | null;
+  type: 'WORK' | 'SERIES' | 'COLLECTION' | 'FILE_CONTAINER';
+  status: 'ONGOING' | 'COMPLETED' | 'HIATUS' | 'UPCOMING' | 'DRAFT' | 'PRIVATE' | 'ACTIVE' | 'ARCHIVED' | 'LOCKED' | 'HIDDEN' | 'PROCESSING' | 'DELETED' | 'FAILED';
+  /** @nullable */
   publishedDate: string | null;
+  createdAt: string;
+  updatedAt: string;
   /** @nullable */
-  createdAt: string | null;
+  deletedAt: string | null;
+};
   /** @nullable */
-  updatedAt: string | null;
-  /** @nullable */
-  currentFileId: string | null;
+  currentFileId?: string | null;
   conceptList: ({
   conceptId: string;
   /** @nullable */
@@ -89,75 +133,31 @@ export type GetApiV1ArchiveTrash200 = {
 } | {
   type: 'children';
   archiveList: ({
+  archive: {
   id: string;
   name: string;
   /** @nullable */
+  description: string | null;
+  /**
+     * Arbitrary JSON value
+     * @nullable
+     */
+  metadata: string | number | boolean | { [key: string]: unknown } | unknown[] | null;
+  type: 'WORK' | 'SERIES' | 'COLLECTION' | 'FILE_CONTAINER';
+  status: 'ONGOING' | 'COMPLETED' | 'HIATUS' | 'UPCOMING' | 'DRAFT' | 'PRIVATE' | 'ACTIVE' | 'ARCHIVED' | 'LOCKED' | 'HIDDEN' | 'PROCESSING' | 'DELETED' | 'FAILED';
+  /** @nullable */
   publishedDate: string | null;
+  createdAt: string;
+  updatedAt: string;
   /** @nullable */
-  createdAt: string | null;
+  deletedAt: string | null;
+};
   /** @nullable */
-  updatedAt: string | null;
-  /** @nullable */
-  currentFileId: string | null;
+  currentFileId?: string | null;
   conceptList: ({
   conceptId: string;
   /** @nullable */
   type: string | null;
 })[];
-  type: 'FILE_CONTAINER';
-} | {
-  id: string;
-  name: string;
-  /** @nullable */
-  publishedDate: string | null;
-  /** @nullable */
-  createdAt: string | null;
-  /** @nullable */
-  updatedAt: string | null;
-  /** @nullable */
-  currentFileId: string | null;
-  conceptList: ({
-  conceptId: string;
-  /** @nullable */
-  type: string | null;
-})[];
-  type: 'WORK';
-  count: number;
-} | {
-  id: string;
-  name: string;
-  /** @nullable */
-  publishedDate: string | null;
-  /** @nullable */
-  createdAt: string | null;
-  /** @nullable */
-  updatedAt: string | null;
-  /** @nullable */
-  currentFileId: string | null;
-  conceptList: ({
-  conceptId: string;
-  /** @nullable */
-  type: string | null;
-})[];
-  type: 'SERIES';
-  count: number;
-} | {
-  id: string;
-  name: string;
-  /** @nullable */
-  publishedDate: string | null;
-  /** @nullable */
-  createdAt: string | null;
-  /** @nullable */
-  updatedAt: string | null;
-  /** @nullable */
-  currentFileId: string | null;
-  conceptList: ({
-  conceptId: string;
-  /** @nullable */
-  type: string | null;
-})[];
-  type: 'COLLECTION';
-  count: number;
 })[];
 };

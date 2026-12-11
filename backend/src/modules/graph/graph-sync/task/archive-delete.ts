@@ -1,20 +1,38 @@
 import { z } from "zod";
 
+import { prisma } from "#app/infrastructure/database/prisma.js";
+
 import { buildGraphOperation } from "../core/operation.js";
 import { defineGraphSyncTask } from "../core/task.js";
 
-const PayloadSchema = z.uuid().array();
+const PayloadSchema = z.uuid();
 
 export const archiveDeleteTask = defineGraphSyncTask({
     name: "archive-delete",
     schema: PayloadSchema,
-    execute: async (payload) => {
-        const task = payload.map((id) => {
-            return {
-                archiveId: id,
-            };
+    execute: async (deletionId) => {
+        const deletion = await prisma.archiveDeletion.findUniqueOrThrow({
+            where: {
+                id: deletionId,
+            },
+            include: {
+                itemList: {
+                    select: {
+                        archiveId: true,
+                    },
+                },
+            },
         });
 
-        return buildGraphOperation("ARCHIVE_DELETE", { itemList: task });
+        return buildGraphOperation("ARCHIVE_DELETE", {
+            deletionId: deletion.id,
+            parent: {
+                type: deletion.parentType,
+                ...(deletion.parentType === "ARCHIVE"
+                    ? { archiveId: deletion.parentId }
+                    : {}),
+            },
+            archiveIdList: deletion.itemList.map(({ archiveId }) => archiveId),
+        });
     },
 });

@@ -10,6 +10,12 @@ export const deleteApiV1ArchiveBodyArchiveIdListMin = 1;
 
 
 export const DeleteApiV1ArchiveBody = zod.object({
+  "parent": zod.union([zod.object({
+  "type": zod.enum(['ROOT'])
+}),zod.object({
+  "type": zod.enum(['ARCHIVE']),
+  "archiveId": zod.uuid()
+})]),
   "archiveIdList": zod.array(zod.uuid()).min(deleteApiV1ArchiveBodyArchiveIdListMin)
 })
 

@@ -5,7 +5,7 @@ import { defineProcessor } from "#app/kernel/index.js";
 import { uniqueArray } from "#app/utils/array.js";
 
 import { ArchiveDeleteSchema } from "../../api/schema.js";
-import { getArchiveDescendantPathList } from "../graph-repository.js";
+import { validateArchiveChildren } from "../graph-repository.js";
 import { createArchiveDeletion } from "../service.js";
 
 export const ARCHIVE_DELETE = "ARCHIVE_DELETE";
@@ -14,30 +14,26 @@ export const archiveDeleteProcessor = defineProcessor(
     ARCHIVE_DELETE,
     ArchiveDeleteSchema,
     async (input) => {
-        const rootIdList = uniqueArray(input.payload.archiveIdList);
+        const archiveIdList = uniqueArray(input.payload.archiveIdList);
 
-        const descendantPathList =
-            await getArchiveDescendantPathList(rootIdList);
-
-        const foundRootIdSet = new Set(
-            descendantPathList.map(({ rootArchiveId }) => rootArchiveId),
+        const isValid = await validateArchiveChildren(
+            input.payload.parent,
+            archiveIdList,
         );
 
-        const missingRootIdList = rootIdList.filter(
-            (id) => !foundRootIdSet.has(id),
-        );
-
-        if (missingRootIdList.length > 0) {
+        if (!isValid) {
             throw new Error(
-                `Archive nodes are missing in Neo4j: ${missingRootIdList.join(", ")}`,
+                "Selected archives are not direct children of the parent.",
             );
         }
 
-        const result = await createArchiveDeletion(descendantPathList);
+        const result = await createArchiveDeletion({
+            parent: input.payload.parent,
+            archiveIdList,
+        });
 
         return {
-            deletionIdList: result.deletionIdList,
-            archiveIdList: result.archiveIdList,
+            deletionId: result.deletionId,
         };
     },
 );
@@ -46,8 +42,7 @@ export const ArchiveDeleteEvent = defineEventContract(ARCHIVE_DELETE, [
     {
         code: "SUCCEEDED",
         dataSchema: z.object({
-            deletionIdList: z.uuid().array(),
-            archiveIdList: z.uuid().array(),
+            deletionId: z.uuid(),
         }),
     },
 ]);
