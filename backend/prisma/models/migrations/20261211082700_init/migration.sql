@@ -8,6 +8,9 @@ CREATE TYPE "ArchiveStatus" AS ENUM ('ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING
 CREATE TYPE "ArchiveDeletionResolution" AS ENUM ('RESTORED', 'PERMANENTLY_DELETED');
 
 -- CreateEnum
+CREATE TYPE "ArchiveParentType" AS ENUM ('ROOT', 'ARCHIVE');
+
+-- CreateEnum
 CREATE TYPE "OutboxStatus" AS ENUM ('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED');
 
 -- CreateEnum
@@ -52,7 +55,8 @@ CREATE TABLE "concept" (
 -- CreateTable
 CREATE TABLE "ArchiveDeletion" (
     "id" UUID NOT NULL,
-    "rootArchiveId" UUID NOT NULL,
+    "parentType" "ArchiveParentType" NOT NULL,
+    "parentId" UUID,
     "deletedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "restoredAt" TIMESTAMP(3),
     "permanentlyDeletedAt" TIMESTAMP(3),
