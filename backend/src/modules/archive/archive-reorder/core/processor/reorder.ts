@@ -1,8 +1,8 @@
-import { ArchiveParentSchema } from "@akigumo/contracts";
 import { z } from "zod";
 
 import { defineEventContract } from "#app/contracts/workflow.js";
 import { defineProcessor } from "#app/kernel/index.js";
+import { ArchiveParentSchema } from "#app/modules/archive/schema/index.js";
 
 import { ArchiveReorderSchema } from "../../api/schema.js";
 

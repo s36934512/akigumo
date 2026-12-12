@@ -560,10 +560,13 @@ class ContainsPositionOperation(BaseOperation):
             query = """
             MATCH (parent:Root {singletonKey: $singletonKey})
             UNWIND $updates AS item
+
             MATCH (parent)-[relationship:CONTAINS]->
                 (child:Archive {id: item.childId})
-            WHERE NOT child:Delete
+            WHERE relationship.deletedAt IS NULL
+
             SET relationship.position = item.position
+
             RETURN child.id AS childId, relationship.position AS position
             """
 
@@ -575,10 +578,13 @@ class ContainsPositionOperation(BaseOperation):
             query = """
             MATCH (parent:Archive {id: $parentId})
             UNWIND $updates AS item
+
             MATCH (parent)-[relationship:CONTAINS]->
                 (child:Archive {id: item.childId})
-            WHERE NOT child:Delete
+            WHERE relationship.deletedAt IS NULL
+
             SET relationship.position = item.position
+            
             RETURN child.id AS childId, relationship.position AS position
             """
 
