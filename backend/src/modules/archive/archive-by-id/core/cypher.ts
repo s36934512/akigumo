@@ -1,6 +1,22 @@
 export const query = `
-    MATCH (a:Archive { id: $id })
-    WHERE NOT a:Delete
+    MATCH (a:Archive { id: $archiveId })
+
+    WHERE
+        EXISTS {
+            MATCH (:Archive)-[r:CONTAINS]->(a)
+            WHERE r.deletedAt IS NULL
+        }
+        OR (
+            $showDeleted
+            AND EXISTS {
+                MATCH (:Archive)-[r:CONTAINS]->(a)
+                WHERE r.deletedAt IS NOT NULL
+            }
+            AND NOT EXISTS {
+                MATCH (:Archive)-[r:CONTAINS]->(a)
+                WHERE r.deletedAt IS NULL
+            }
+        )
 
     OPTIONAL MATCH (a)-[:DISPLAY_AS]->(f:File)
 

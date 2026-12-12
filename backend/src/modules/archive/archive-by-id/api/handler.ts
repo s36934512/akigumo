@@ -7,9 +7,9 @@ import { route } from "./route.js";
 const app = new OpenAPIHono<{ Bindings: HttpBindings }>();
 
 export const handleArchiveById = app.openapi(route, async (c) => {
-    const { archiveId } = c.req.valid("param");
+    const payload = c.req.valid("param");
 
-    const archiveDetail = await getArchiveById(archiveId);
+    const archiveDetail = await getArchiveById(payload);
 
     if (!archiveDetail) {
         return c.body(null, 404);

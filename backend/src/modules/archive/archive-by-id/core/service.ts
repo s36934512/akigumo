@@ -3,12 +3,18 @@ import { z } from "zod";
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 
+import type { ArchiveById } from "../api/schema.js";
 import { query } from "./cypher.js";
 
-export async function getArchiveById(archiveId: string) {
+export async function getArchiveById(payload: ArchiveById) {
+    const { archiveId, showDeleted } = payload;
+
     const { records } = await driver.executeQuery(
         query,
-        { id: archiveId },
+        {
+            archiveId,
+            showDeleted,
+        },
         { database: "neo4j" },
     );
 
