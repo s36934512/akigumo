@@ -1,22 +1,22 @@
 import { z } from "zod";
 
+import { ArchiveParentSchema } from "#app/modules/archive/schema/index.js";
+
 import { buildGraphOperation } from "../core/operation.js";
 import { defineGraphSyncTask } from "../core/task.js";
 
-const PayloadSchema = z.uuid().array();
+const ArchiveRestoreCommandSchema = z.object({
+    deletionId: z.uuid(),
+    parent: ArchiveParentSchema,
+    excludedArchiveIdList: z.uuid().array(),
+});
 
 export const archiveRestoreTask = defineGraphSyncTask({
     name: "archive-restore",
-    schema: PayloadSchema,
+    schema: ArchiveRestoreCommandSchema.array(),
     execute: async (payload) => {
-        const task = payload.map((id) => {
-            return {
-                archiveId: id,
-            };
-        });
-
         return buildGraphOperation("ARCHIVE_RESTORE", {
-            itemList: task,
+            itemList: payload,
         });
     },
 });

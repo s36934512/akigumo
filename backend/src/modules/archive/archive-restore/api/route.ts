@@ -5,8 +5,8 @@ import { RequestSchema, ResponseSchema } from "./schema.js";
 export const route = createRoute({
     method: "post",
     path: "/archive/restore",
-    summary: "",
-    description: "",
+    summary: "還原檔案",
+    description: "提交檔案還原請求，並回傳流程追蹤 ID。",
     request: {
         body: {
             content: {

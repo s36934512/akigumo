@@ -1,7 +1,7 @@
 import { assign, setup } from "xstate";
 
 import { createSyncIntentOutbox } from "#app/modules/graph/graph-sync/index.js";
-
+import { ARCHIVE_RESTORE_RESULT } from "../core/processor/restore-result.js";
 import { machineActions } from "./logic.js";
 import type { MachineContext, MachineEvents } from "./schema.js";
 
@@ -14,23 +14,41 @@ export const machine = setup({
     },
     guards: {
         hasArchiveToSync: ({ context }) =>
-            context.archiveIdList !== null && context.archiveIdList.length > 0,
+            context.restoreCommandList !== null &&
+            context.restoreCommandList.length > 0,
     },
     actions: {
         handleRestoreSuccess: assign(machineActions.handleRestoreSuccess),
 
+        handleRestoreResultSuccess: assign(
+            machineActions.handleRestoreResultSuccess,
+        ),
+
         handleFailure: assign(machineActions.handleFailure),
 
         prepareGraphSyncIntent: assign(({ context }) => {
-            if (!context.archiveIdList?.length) {
+            if (!context.restoreCommandList?.length) {
                 return { nextIntent: null };
             }
 
             return {
                 nextIntent: createSyncIntentOutbox(
                     "archive-restore",
-                    context.archiveIdList,
+                    context.restoreCommandList,
                 ),
+            };
+        }),
+
+        prepareRestoreResultIntent: assign(({ context }) => {
+            if (!context.restoreResult?.length) {
+                return { nextIntent: null };
+            }
+
+            return {
+                nextIntent: {
+                    operation: ARCHIVE_RESTORE_RESULT,
+                    payload: context.restoreResult,
+                },
             };
         }),
 
@@ -50,7 +68,8 @@ export const machine = setup({
     context: {
         error: null,
         nextIntent: null,
-        archiveIdList: null,
+        restoreCommandList: null,
+        restoreResult: null,
     },
     states: {
         RESTORING_ARCHIVE: {
@@ -82,6 +101,18 @@ export const machine = setup({
                 },
 
                 GRAPH_OPERATION_RESULT_SUCCEEDED: {
+                    target: "UPDATING_PRISMA",
+                    actions: [
+                        "handleRestoreResultSuccess",
+                        "prepareRestoreResultIntent",
+                    ],
+                },
+            },
+        },
+
+        UPDATING_PRISMA: {
+            on: {
+                ARCHIVE_RESTORE_RESULT_SUCCEEDED: {
                     target: "SUCCESS",
                 },
             },

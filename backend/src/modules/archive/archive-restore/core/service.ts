@@ -1,13 +1,15 @@
 import { prisma } from "#app/infrastructure/database/prisma.js";
-import { enqueueBatch } from "#app/infrastructure/search-sync/repository/search-sync-outbox-repository.js";
 
-export async function restoreArchiveDeletion(deletionIdList: string[]) {
+import type { ArchiveRestore } from "../api/schema.js";
+import type { ArchiveRestoreResult } from "./schema.js";
+
+export async function restoreArchiveDeletion(itemList: ArchiveRestore[]) {
     return prisma.$transaction(async (tx) => {
-        const restoredAt = new Date();
+        const commandList = [];
 
-        const restoredArchiveIdList: string[] = [];
+        for (const item of itemList) {
+            const { deletionId, excludedArchiveIdList } = item;
 
-        for (const deletionId of new Set(deletionIdList)) {
             const deletion = await tx.archiveDeletion.findFirst({
                 where: {
                     id: deletionId,
@@ -16,6 +18,8 @@ export async function restoreArchiveDeletion(deletionIdList: string[]) {
                 },
                 select: {
                     id: true,
+                    parentType: true,
+                    parentId: true,
                     itemList: {
                         where: {
                             resolvedAt: null,
@@ -27,88 +31,55 @@ export async function restoreArchiveDeletion(deletionIdList: string[]) {
                 },
             });
 
-            if (!deletion) {
+            if (!deletion || deletion.itemList.length === 0) {
                 continue;
             }
 
-            const archiveIdList = deletion.itemList.map(
-                ({ archiveId }) => archiveId,
-            );
-
-            // 先取得這筆 Deletion 的處理權
-            const claimed = await tx.archiveDeletion.updateMany({
-                where: {
-                    id: deletionId,
-                    restoredAt: null,
-                    permanentlyDeletedAt: null,
-                },
-                data: {
-                    restoredAt,
-                },
+            commandList.push({
+                deletionId: deletion.id,
+                parent:
+                    deletion.parentType === "ROOT"
+                        ? { type: "ROOT" as const }
+                        : {
+                              type: "ARCHIVE" as const,
+                              archiveId: deletion.parentId,
+                          },
+                excludedArchiveIdList,
             });
-
-            if (claimed.count === 0) {
-                continue;
-            }
-
-            if (archiveIdList.length > 0) {
-                const updatedArchiveList = await tx.archive.updateManyAndReturn(
-                    {
-                        where: {
-                            id: {
-                                in: archiveIdList,
-                            },
-                            deletedAt: {
-                                not: null,
-                            },
-                        },
-                        data: {
-                            deletedAt: null,
-                        },
-                        select: {
-                            id: true,
-                        },
-                    },
-                );
-
-                if (updatedArchiveList.length !== archiveIdList.length) {
-                    throw new Error(
-                        "Archive restoration scope changed during processing.",
-                    );
-                }
-
-                restoredArchiveIdList.push(
-                    ...updatedArchiveList.map(({ id }) => id),
-                );
-
-                const resolved = await tx.archiveDeletionItem.updateMany({
-                    where: {
-                        deletionId,
-                        resolvedAt: null,
-                    },
-                    data: {
-                        resolvedAt: restoredAt,
-                        resolution: "RESTORED",
-                    },
-                });
-
-                if (resolved.count !== archiveIdList.length) {
-                    throw new Error(
-                        "Archive deletion items changed during restoration.",
-                    );
-                }
-            }
         }
 
-        await enqueueBatch(
-            tx,
-            restoredArchiveIdList.map((id) => ({
-                entityType: "ARCHIVE",
-                entityId: id,
-                operation: "UPSERT",
-            })),
-        );
+        if (commandList.length === 0) {
+            return [];
+        }
 
-        return restoredArchiveIdList;
+        return commandList;
+    });
+}
+
+export async function updateArchiveDeletion(
+    resultList: ArchiveRestoreResult[],
+) {
+    return prisma.$transaction(async (tx) => {
+        const resolvedAt = new Date();
+
+        for (const result of resultList) {
+            const { deletionId, remainingArchiveIdList } = result;
+
+            await tx.archiveDeletionItem.updateMany({
+                where: {
+                    deletionId,
+                    resolvedAt: null,
+                    archiveId: {
+                        notIn: remainingArchiveIdList,
+                    },
+                },
+                data: {
+                    resolvedAt,
+                    resolution: "RESTORED",
+                },
+            });
+        }
+
+        return resultList.length;
     });
 }
