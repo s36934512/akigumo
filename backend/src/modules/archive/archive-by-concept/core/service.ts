@@ -3,12 +3,16 @@ import { z } from "zod";
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 
+import type { ArchiveByConcept } from "../api/schema.js";
 import { query } from "./cypher.js";
 
-export async function getArchiveByConcept(conceptId: string) {
+export async function getArchiveByConcept(payload: ArchiveByConcept) {
     const { records } = await driver.executeQuery(
         query,
-        { conceptId },
+        {
+            conceptId: payload.conceptId,
+            showDeleted: payload.showDeleted,
+        },
         { database: "neo4j" },
     );
 

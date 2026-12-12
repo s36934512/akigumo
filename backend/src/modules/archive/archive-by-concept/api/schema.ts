@@ -4,7 +4,10 @@ import { ArchiveTypeSchema } from "#app/generated/zod/schemas/index.js";
 
 export const ArchiveByConceptSchema = z.object({
     conceptId: z.uuid(),
+    showDeleted: z.boolean().default(false),
 });
+
+export type ArchiveByConcept = z.infer<typeof ArchiveByConceptSchema>;
 
 export const ArchiveByConceptResponseSchema = z
     .object({
