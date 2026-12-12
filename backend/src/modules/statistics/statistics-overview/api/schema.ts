@@ -1,6 +1,9 @@
-import { ArchiveStatusSchema, ArchiveTypeSchema } from "@akigumo/contracts";
-
 import { z } from "@hono/zod-openapi";
+
+import {
+    ArchiveStatusSchema,
+    ArchiveTypeSchema,
+} from "#app/generated/zod/schemas/index.js";
 
 const ArchiveTypeStatisticSchema = z.object({
     type: ArchiveTypeSchema,

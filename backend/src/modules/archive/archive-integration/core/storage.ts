@@ -1,4 +1,5 @@
-import path from "path";
+import path from "node:path";
+
 import { Prisma } from "#app/generated/prisma/client.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import * as Paths from "#app/infrastructure/storage/paths.js";
