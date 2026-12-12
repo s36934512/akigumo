@@ -32,7 +32,9 @@ export const PostApiV1ArchiveQuery200 = zod.object({
   "type": zod.enum(['ARCHIVE']),
   "archiveId": zod.uuid()
 })]),
-  "position": zod.string()
+  "position": zod.string(),
+  "deletionId": zod.uuid().nullable(),
+  "deletedAt": zod.iso.datetime({"offset":true}).nullable()
 }),
   "currentFileId": zod.uuid().nullish(),
   "conceptList": zod.array(zod.object({

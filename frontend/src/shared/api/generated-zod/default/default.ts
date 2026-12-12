@@ -38,26 +38,32 @@ export const PostApiV1ArchiveAttachResponse = zod.object({
  * Returns the IDs of non-deleted archives that reference the specified concept.
  * @summary List archives referencing a concept
  */
-export const GetApiV1ArchiveReferenceConceptIdParams = zod.object({
-  "conceptId": zod.uuid()
+export const postApiV1ArchiveReferenceBodyShowDeletedDefault = false;
+
+export const PostApiV1ArchiveReferenceBody = zod.object({
+  "conceptId": zod.uuid(),
+  "showDeleted": zod.boolean().default(postApiV1ArchiveReferenceBodyShowDeletedDefault)
 })
 
-export const GetApiV1ArchiveReferenceConceptIdResponseItem = zod.object({
+export const PostApiV1ArchiveReferenceResponseItem = zod.object({
   "id": zod.uuid(),
   "name": zod.string(),
   "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER'])
 })
-export const GetApiV1ArchiveReferenceConceptIdResponse = zod.array(GetApiV1ArchiveReferenceConceptIdResponseItem)
+export const PostApiV1ArchiveReferenceResponse = zod.array(PostApiV1ArchiveReferenceResponseItem)
 
 /**
  * 根據 Archive ID 取得 Archive 詳細資料及其結構。
  * @summary 取得 Archive 結構
  */
-export const GetApiV1IdArchiveIdParams = zod.object({
-  "archiveId": zod.uuid()
+export const getApiV1IdBodyShowDeletedDefault = false;
+
+export const GetApiV1IdBody = zod.object({
+  "archiveId": zod.uuid(),
+  "showDeleted": zod.boolean().default(getApiV1IdBodyShowDeletedDefault)
 })
 
-export const GetApiV1IdArchiveIdResponse = zod.object({
+export const GetApiV1IdResponse = zod.object({
   "archive": zod.object({
   "id": zod.string(),
   "name": zod.string(),
@@ -315,7 +321,9 @@ export const PostApiV1ArchiveQueryResponse = zod.object({
   "type": zod.enum(['ARCHIVE']),
   "archiveId": zod.uuid()
 })]),
-  "position": zod.string()
+  "position": zod.string(),
+  "deletionId": zod.uuid().nullable(),
+  "deletedAt": zod.iso.datetime({"offset":true}).nullable()
 }),
   "currentFileId": zod.uuid().nullish(),
   "conceptList": zod.array(zod.object({
@@ -355,32 +363,70 @@ export const PostApiV1ArchiveReorderResponse = zod.object({
   "workflowId": zod.uuid()
 })
 
-export const postApiV1ArchiveRestoreBodyDeletionIdListMin = 1;
+/**
+ * 提交檔案還原請求，並回傳流程追蹤 ID。
+ * @summary 還原檔案
+ */
+export const postApiV1ArchiveRestoreBodyExcludedArchiveIdListDefault = [];
 
-
-
-export const PostApiV1ArchiveRestoreBody = zod.object({
-  "deletionIdList": zod.array(zod.uuid()).min(postApiV1ArchiveRestoreBodyDeletionIdListMin)
+export const PostApiV1ArchiveRestoreBodyItem = zod.object({
+  "deletionId": zod.uuid(),
+  "excludedArchiveIdList": zod.array(zod.uuid()).default(postApiV1ArchiveRestoreBodyExcludedArchiveIdListDefault)
 })
+export const PostApiV1ArchiveRestoreBody = zod.array(PostApiV1ArchiveRestoreBodyItem).min(1)
 
 export const PostApiV1ArchiveRestoreResponse = zod.object({
   "workflowId": zod.uuid()
 })
 
 /**
- * @summary 瀏覽 已刪除 檔案
+ * 查詢已刪除的 Archive，支援搜尋、篩選及分頁。
+ * @summary 查詢垃圾桶
  */
-export const GetApiV1ArchiveTrashQueryParams = zod.object({
-  "parentId": zod.uuid().optional().describe('父節點 ID，省略則為頂層')
-})
+export const postApiV1ArchiveTrashQueryBodyOnePageDefault = 1;
+export const postApiV1ArchiveTrashQueryBodyOnePageMin = 1;
 
-export const GetApiV1ArchiveTrashResponse = zod.union([zod.object({
-  "type": zod.enum(['trash']),
+export const postApiV1ArchiveTrashQueryBodyOnePageSizeDefault = 30;
+export const postApiV1ArchiveTrashQueryBodyOnePageSizeMin = 1;
+export const postApiV1ArchiveTrashQueryBodyOnePageSizeMax = 100;
+
+export const postApiV1ArchiveTrashQueryBodyTwoPageDefault = 1;
+export const postApiV1ArchiveTrashQueryBodyTwoPageMin = 1;
+
+export const postApiV1ArchiveTrashQueryBodyTwoPageSizeDefault = 30;
+export const postApiV1ArchiveTrashQueryBodyTwoPageSizeMin = 1;
+export const postApiV1ArchiveTrashQueryBodyTwoPageSizeMax = 100;
+
+
+
+export const PostApiV1ArchiveTrashQueryBody = zod.union([zod.object({
+  "type": zod.enum(['TRASH']),
+  "page": zod.int().min(postApiV1ArchiveTrashQueryBodyOnePageMin).default(postApiV1ArchiveTrashQueryBodyOnePageDefault),
+  "pageSize": zod.int().min(postApiV1ArchiveTrashQueryBodyOnePageSizeMin).max(postApiV1ArchiveTrashQueryBodyOnePageSizeMax).default(postApiV1ArchiveTrashQueryBodyOnePageSizeDefault)
+}),zod.object({
+  "type": zod.enum(['TRASH_CHILDREN']),
+  "deletionId": zod.uuid(),
+  "parentId": zod.uuid(),
+  "page": zod.int().min(postApiV1ArchiveTrashQueryBodyTwoPageMin).default(postApiV1ArchiveTrashQueryBodyTwoPageDefault),
+  "pageSize": zod.int().min(postApiV1ArchiveTrashQueryBodyTwoPageSizeMin).max(postApiV1ArchiveTrashQueryBodyTwoPageSizeMax).default(postApiV1ArchiveTrashQueryBodyTwoPageSizeDefault)
+})])
+
+export const postApiV1ArchiveTrashQueryResponseOneDeletionListItemAffectedArchiveCountMin = 0;
+
+
+
+export const PostApiV1ArchiveTrashQueryResponse = zod.union([zod.object({
+  "type": zod.enum(['TRASH']),
   "deletionList": zod.array(zod.object({
   "id": zod.uuid(),
-  "rootArchiveId": zod.uuid(),
+  "parent": zod.union([zod.object({
+  "type": zod.enum(['ROOT'])
+}),zod.object({
+  "type": zod.enum(['ARCHIVE']),
+  "archiveId": zod.uuid()
+})]),
   "deletedAt": zod.iso.datetime({"offset":true}).nullable(),
-  "archive": zod.union([zod.object({
+  "selectedArchiveList": zod.array(zod.object({
   "archive": zod.object({
   "id": zod.string(),
   "name": zod.string(),
@@ -395,83 +441,23 @@ export const GetApiV1ArchiveTrashResponse = zod.union([zod.object({
   "updatedAt": zod.iso.datetime({"offset":true}),
   "deletedAt": zod.iso.datetime({"offset":true}).nullable()
 }),
-  "currentFileId": zod.uuid().nullish(),
+  "currentFileId": zod.uuid().nullable(),
   "conceptList": zod.array(zod.object({
   "conceptId": zod.uuid(),
   "type": zod.string().nullable()
-})),
-  "type": zod.enum(['FILE_CONTAINER'])
-}),zod.object({
-  "archive": zod.object({
-  "id": zod.string(),
-  "name": zod.string(),
-  "description": zod.string().nullable(),
-  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
-
-}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value'),
-  "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
-  "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
-  "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
-  "createdAt": zod.iso.datetime({"offset":true}),
-  "updatedAt": zod.iso.datetime({"offset":true}),
-  "deletedAt": zod.iso.datetime({"offset":true}).nullable()
-}),
-  "currentFileId": zod.uuid().nullish(),
-  "conceptList": zod.array(zod.object({
-  "conceptId": zod.uuid(),
-  "type": zod.string().nullable()
-})),
-  "type": zod.enum(['WORK']),
-  "count": zod.int()
-}),zod.object({
-  "archive": zod.object({
-  "id": zod.string(),
-  "name": zod.string(),
-  "description": zod.string().nullable(),
-  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
-
-}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value'),
-  "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
-  "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
-  "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
-  "createdAt": zod.iso.datetime({"offset":true}),
-  "updatedAt": zod.iso.datetime({"offset":true}),
-  "deletedAt": zod.iso.datetime({"offset":true}).nullable()
-}),
-  "currentFileId": zod.uuid().nullish(),
-  "conceptList": zod.array(zod.object({
-  "conceptId": zod.uuid(),
-  "type": zod.string().nullable()
-})),
-  "type": zod.enum(['SERIES']),
-  "count": zod.int()
-}),zod.object({
-  "archive": zod.object({
-  "id": zod.string(),
-  "name": zod.string(),
-  "description": zod.string().nullable(),
-  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
-
-}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value'),
-  "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
-  "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
-  "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
-  "createdAt": zod.iso.datetime({"offset":true}),
-  "updatedAt": zod.iso.datetime({"offset":true}),
-  "deletedAt": zod.iso.datetime({"offset":true}).nullable()
-}),
-  "currentFileId": zod.uuid().nullish(),
-  "conceptList": zod.array(zod.object({
-  "conceptId": zod.uuid(),
-  "type": zod.string().nullable()
-})),
-  "type": zod.enum(['COLLECTION']),
-  "count": zod.int()
-})]).optional(),
-  "archiveCount": zod.int()
 }))
+})),
+  "affectedArchiveCount": zod.int().min(postApiV1ArchiveTrashQueryResponseOneDeletionListItemAffectedArchiveCountMin)
+})),
+  "pagination": zod.object({
+  "page": zod.int(),
+  "pageSize": zod.int(),
+  "total": zod.int(),
+  "totalPage": zod.int(),
+  "hasNextPage": zod.boolean()
+})
 }),zod.object({
-  "type": zod.enum(['children']),
+  "type": zod.enum(['TRASH_CHILDREN']),
   "archiveList": zod.array(zod.object({
   "archive": zod.object({
   "id": zod.string(),
@@ -487,12 +473,19 @@ export const GetApiV1ArchiveTrashResponse = zod.union([zod.object({
   "updatedAt": zod.iso.datetime({"offset":true}),
   "deletedAt": zod.iso.datetime({"offset":true}).nullable()
 }),
-  "currentFileId": zod.uuid().nullish(),
+  "currentFileId": zod.uuid().nullable(),
   "conceptList": zod.array(zod.object({
   "conceptId": zod.uuid(),
   "type": zod.string().nullable()
 }))
-}))
+})),
+  "pagination": zod.object({
+  "page": zod.int(),
+  "pageSize": zod.int(),
+  "total": zod.int(),
+  "totalPage": zod.int(),
+  "hasNextPage": zod.boolean()
+})
 })])
 
 /**

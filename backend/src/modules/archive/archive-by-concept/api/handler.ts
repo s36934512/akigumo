@@ -7,7 +7,7 @@ import { route } from "./route.js";
 const app = new OpenAPIHono<{ Bindings: HttpBindings }>();
 
 export const handleArchiveByConcept = app.openapi(route, async (c) => {
-    const payload = c.req.valid("param");
+    const payload = c.req.valid("json");
 
     const archiveList = await getArchiveByConcept(payload);
 

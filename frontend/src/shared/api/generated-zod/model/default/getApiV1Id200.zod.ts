@@ -6,7 +6,7 @@
  */
 import * as zod from 'zod';
 
-export const GetApiV1IdArchiveId200 = zod.object({
+export const GetApiV1Id200 = zod.object({
   "archive": zod.object({
   "id": zod.string(),
   "name": zod.string(),
@@ -42,5 +42,5 @@ export const GetApiV1IdArchiveId200 = zod.object({
 }))
 })
 
-export type GetApiV1IdArchiveId200 = zod.input<typeof GetApiV1IdArchiveId200>;
-export type GetApiV1IdArchiveId200Output = zod.output<typeof GetApiV1IdArchiveId200>;
+export type GetApiV1Id200 = zod.input<typeof GetApiV1Id200>;
+export type GetApiV1Id200Output = zod.output<typeof GetApiV1Id200>;

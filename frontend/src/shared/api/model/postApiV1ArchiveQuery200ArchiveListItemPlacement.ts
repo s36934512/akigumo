@@ -9,4 +9,8 @@ import type { PostApiV1ArchiveQuery200ArchiveListItemPlacementParent } from './p
 export type PostApiV1ArchiveQuery200ArchiveListItemPlacement = {
   parent: PostApiV1ArchiveQuery200ArchiveListItemPlacementParent;
   position: string;
+  /** @nullable */
+  deletionId: string | null;
+  /** @nullable */
+  deletedAt: string | null;
 };

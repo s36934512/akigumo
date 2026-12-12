@@ -4,11 +4,17 @@ import { RequestSchema, ResponseSchema } from "./schema.js";
 
 export const route = createRoute({
     method: "get",
-    path: "/id/{archiveId}",
+    path: "/id",
     summary: "取得 Archive 結構",
     description: "根據 Archive ID 取得 Archive 詳細資料及其結構。",
     request: {
-        params: RequestSchema,
+        body: {
+            content: {
+                "application/json": {
+                    schema: RequestSchema,
+                },
+            },
+        },
     },
     responses: {
         200: {

@@ -4,9 +4,9 @@
  * My API
  * OpenAPI spec version: 1.0.0
  */
-import type { GetApiV1IdArchiveId200ConceptListItemConceptMetadata } from './getApiV1IdArchiveId200ConceptListItemConceptMetadata';
+import type { GetApiV1Id200ConceptListItemConceptMetadata } from './getApiV1Id200ConceptListItemConceptMetadata';
 
-export type GetApiV1IdArchiveId200ConceptListItemConcept = {
+export type GetApiV1Id200ConceptListItemConcept = {
   id: string;
   name: string;
   /** @nullable */
@@ -15,7 +15,7 @@ export type GetApiV1IdArchiveId200ConceptListItemConcept = {
      * Arbitrary JSON value
      * @nullable
      */
-  metadata: GetApiV1IdArchiveId200ConceptListItemConceptMetadata;
+  metadata: GetApiV1Id200ConceptListItemConceptMetadata;
   systemMetadata?: unknown;
   version: number;
   createdAt: string;

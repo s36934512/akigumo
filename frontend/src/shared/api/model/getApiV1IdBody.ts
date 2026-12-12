@@ -5,7 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export type PostApiV1ArchiveRestoreBody = {
-  /** @minItems 1 */
-  deletionIdList: string[];
+export type GetApiV1IdBody = {
+  archiveId: string;
+  showDeleted?: boolean;
 };

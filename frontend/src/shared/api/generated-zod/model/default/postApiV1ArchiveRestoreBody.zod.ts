@@ -6,12 +6,13 @@
  */
 import * as zod from 'zod';
 
-export const postApiV1ArchiveRestoreBodyDeletionIdListMin = 1;
+export const PostApiV1ArchiveRestoreBodyMin = 1;
 
-
-export const PostApiV1ArchiveRestoreBody = zod.object({
-  "deletionIdList": zod.array(zod.uuid()).min(postApiV1ArchiveRestoreBodyDeletionIdListMin)
-})
+export const postApiV1ArchiveRestoreBodyItemExcludedArchiveIdListDefault = [];
+export const PostApiV1ArchiveRestoreBody = zod.array(zod.object({
+  "deletionId": zod.uuid(),
+  "excludedArchiveIdList": zod.array(zod.uuid()).default(postApiV1ArchiveRestoreBodyItemExcludedArchiveIdListDefault)
+})).min(PostApiV1ArchiveRestoreBodyMin)
 
 export type PostApiV1ArchiveRestoreBody = zod.input<typeof PostApiV1ArchiveRestoreBody>;
 export type PostApiV1ArchiveRestoreBodyOutput = zod.output<typeof PostApiV1ArchiveRestoreBody>;

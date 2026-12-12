@@ -18,10 +18,8 @@ import type {
   DeleteApiV1ArchiveBody,
   DeleteApiV1Ontology202,
   DeleteApiV1OntologyBody,
-  GetApiV1ArchiveReferenceConceptId200Item,
-  GetApiV1ArchiveTrash200,
-  GetApiV1ArchiveTrashParams,
-  GetApiV1IdArchiveId200,
+  GetApiV1Id200,
+  GetApiV1IdBody,
   GetApiV1Search200,
   GetApiV1SearchParams,
   GetApiV1StatisticsOverview200,
@@ -43,10 +41,14 @@ import type {
   PostApiV1ArchiveOrderListBody,
   PostApiV1ArchiveQuery200,
   PostApiV1ArchiveQueryBody,
+  PostApiV1ArchiveReference200Item,
+  PostApiV1ArchiveReferenceBody,
   PostApiV1ArchiveReorder202,
   PostApiV1ArchiveReorderBody,
   PostApiV1ArchiveRestore202,
-  PostApiV1ArchiveRestoreBody,
+  PostApiV1ArchiveRestoreBodyItem,
+  PostApiV1ArchiveTrashQuery200,
+  PostApiV1ArchiveTrashQueryBody,
   PostApiV1OntologyEditor202,
   PostApiV1OntologyEditorBatch202,
   PostApiV1OntologyEditorBatchBodyItem,
@@ -177,11 +179,13 @@ export class DefaultService {
  * Returns the IDs of non-deleted archives that reference the specified concept.
  * @summary List archives referencing a concept
  */
- getApiV1ArchiveReferenceConceptId<TData = GetApiV1ArchiveReferenceConceptId200Item[]>(
-    conceptId: string,
+ postApiV1ArchiveReference<TData = PostApiV1ArchiveReference200Item[]>(
+    postApiV1ArchiveReferenceBody?: PostApiV1ArchiveReferenceBody,
     ) {
       return angularHttp<TData>(
-      {url: `/api/v1/archive/reference/${conceptId}`, method: 'GET'
+      {url: `/api/v1/archive/reference`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ArchiveReferenceBody
     },
       this.http,
       );
@@ -190,11 +194,12 @@ export class DefaultService {
  * 根據 Archive ID 取得 Archive 詳細資料及其結構。
  * @summary 取得 Archive 結構
  */
- getApiV1IdArchiveId<TData = GetApiV1IdArchiveId200>(
-    archiveId: string,
+ getApiV1Id<TData = GetApiV1Id200>(
+    getApiV1IdBody?: GetApiV1IdBody,
     ) {
       return angularHttp<TData>(
-      {url: `/api/v1/id/${archiveId}`, method: 'GET'
+      {url: `/api/v1/id`, method: 'GET',
+      headers: {'Content-Type': 'application/json', }
     },
       this.http,
       );
@@ -330,26 +335,32 @@ export class DefaultService {
       this.http,
       );
     }
-   postApiV1ArchiveRestore<TData = PostApiV1ArchiveRestore202>(
-    postApiV1ArchiveRestoreBody?: PostApiV1ArchiveRestoreBody,
+  /**
+ * 提交檔案還原請求，並回傳流程追蹤 ID。
+ * @summary 還原檔案
+ */
+ postApiV1ArchiveRestore<TData = PostApiV1ArchiveRestore202>(
+    postApiV1ArchiveRestoreBodyItem?: PostApiV1ArchiveRestoreBodyItem[],
     ) {
       return angularHttp<TData>(
       {url: `/api/v1/archive/restore`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: postApiV1ArchiveRestoreBody
+      data: postApiV1ArchiveRestoreBodyItem
     },
       this.http,
       );
     }
   /**
- * @summary 瀏覽 已刪除 檔案
+ * 查詢已刪除的 Archive，支援搜尋、篩選及分頁。
+ * @summary 查詢垃圾桶
  */
- getApiV1ArchiveTrash<TData = GetApiV1ArchiveTrash200>(
-    params?: GetApiV1ArchiveTrashParams,
+ postApiV1ArchiveTrashQuery<TData = PostApiV1ArchiveTrashQuery200>(
+    postApiV1ArchiveTrashQueryBody?: PostApiV1ArchiveTrashQueryBody,
     ) {
       return angularHttp<TData>(
-      {url: `/api/v1/archive/trash`, method: 'GET',
-        params: filterParams(params ?? {}, new Set<string>([]))
+      {url: `/api/v1/archive/trash/query`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ArchiveTrashQueryBody
     },
       this.http,
       );
@@ -537,8 +548,8 @@ export class DefaultService {
 
 export type GetApiV1StreamClientResult = NonNullable<string>
 export type PostApiV1ArchiveAttachClientResult = NonNullable<PostApiV1ArchiveAttach202>
-export type GetApiV1ArchiveReferenceConceptIdClientResult = NonNullable<GetApiV1ArchiveReferenceConceptId200Item[]>
-export type GetApiV1IdArchiveIdClientResult = NonNullable<GetApiV1IdArchiveId200>
+export type PostApiV1ArchiveReferenceClientResult = NonNullable<PostApiV1ArchiveReference200Item[]>
+export type GetApiV1IdClientResult = NonNullable<GetApiV1Id200>
 export type PostApiV1ArchiveConceptClientResult = NonNullable<PostApiV1ArchiveConcept202>
 export type PostApiV1ArchiveConceptPairClientResult = NonNullable<PostApiV1ArchiveConceptPair202>
 export type PostApiV1ArchiveConceptRemoveClientResult = NonNullable<PostApiV1ArchiveConceptRemove202>
@@ -549,7 +560,7 @@ export type PostApiV1ArchiveOrderListClientResult = NonNullable<PostApiV1Archive
 export type PostApiV1ArchiveQueryClientResult = NonNullable<PostApiV1ArchiveQuery200>
 export type PostApiV1ArchiveReorderClientResult = NonNullable<PostApiV1ArchiveReorder202>
 export type PostApiV1ArchiveRestoreClientResult = NonNullable<PostApiV1ArchiveRestore202>
-export type GetApiV1ArchiveTrashClientResult = NonNullable<GetApiV1ArchiveTrash200>
+export type PostApiV1ArchiveTrashQueryClientResult = NonNullable<PostApiV1ArchiveTrashQuery200>
 export type PostApiV1ArchiveIntentClientResult = NonNullable<PostApiV1ArchiveIntent200>
 export type DeleteApiV1OntologyClientResult = NonNullable<DeleteApiV1Ontology202>
 export type PostApiV1OntologyEditorClientResult = NonNullable<PostApiV1OntologyEditor202>
