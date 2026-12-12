@@ -90,7 +90,7 @@ export function getArchiveStructureCypher({
     // WHERE
     const wherePart = `
         WHERE
-            ($showDeleted OR NOT i:Delete)
+            ($showDeleted OR r.deletedAt IS NULL)
             AND (
                 size($archiveType) = 0
                 OR any(label IN labels(i) WHERE label IN $archiveType)
@@ -108,6 +108,8 @@ export function getArchiveStructureCypher({
     const returnFieldList = [
         "i.id AS archiveId",
         "r.position AS position",
+        "r.deletionId AS deletionId",
+        "r.deletedAt AS deletedAt",
         include.currentFile
             ? "[(i)-[:DISPLAY_AS]->(f:File) | f.id][0] AS currentFileId"
             : null,

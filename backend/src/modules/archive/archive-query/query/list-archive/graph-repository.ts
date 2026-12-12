@@ -32,6 +32,16 @@ export async function findArchiveStructure(input: ArchiveStructureQuery) {
         id: z.uuid().parse(record.get("archiveId")),
         position: z.string().parse(record.get("position")),
 
+        deletionId: z
+            .uuid()
+            .nullable()
+            .parse(record.get("deletionId") ?? null),
+
+        deletedAt: z
+            .date()
+            .nullable()
+            .parse(record.get("deletedAt") ?? null),
+
         ...(input.include.currentFile && {
             currentFileId: z
                 .uuid()

@@ -34,6 +34,9 @@ export const IncludeSchema = z.object({
 export const ArchivePlacementSchema = z.object({
     parent: ArchiveParentSchema,
     position: z.string(),
+
+    deletionId: z.uuid().nullable(),
+    deletedAt: z.date().nullable(),
 });
 
 export const ArchiveCollectionItemSchema = z.object({
@@ -42,12 +45,11 @@ export const ArchiveCollectionItemSchema = z.object({
 
     currentFileId: z.uuid().nullable().optional(),
     conceptList: z
-        .array(
-            z.object({
-                conceptId: z.uuid(),
-                type: z.string().nullable(),
-            }),
-        )
+        .object({
+            conceptId: z.uuid(),
+            type: z.string().nullable(),
+        })
+        .array()
         .optional(),
 
     conceptCount: z.int().nonnegative().optional(),

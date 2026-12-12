@@ -1,5 +1,3 @@
-import { type ArchiveCollectionItem, ArchiveSchema } from "@akigumo/contracts";
-
 import type { ArchiveQuery } from "../../api/schema.js";
 import { findArchiveStructure } from "./graph-repository.js";
 import { findArchiveByIdList } from "./repository.js";
@@ -17,13 +15,10 @@ export async function listArchive(query: ArchiveQuery) {
     );
 
     const archiveMap = new Map(
-        archiveList.map((archive) => [
-            archive.id,
-            ArchiveSchema.parse(archive),
-        ]),
+        archiveList.map((archive) => [archive.id, archive]),
     );
 
-    const result: ArchiveCollectionItem[] = structure.flatMap((item) => {
+    const result = structure.flatMap((item) => {
         const archive = archiveMap.get(item.id);
 
         if (!archive) return [];
@@ -42,6 +37,8 @@ export async function listArchive(query: ArchiveQuery) {
                                   type: "ROOT",
                               },
                     position: item.position,
+                    deletionId: item.deletionId,
+                    deletedAt: item.deletedAt,
                 },
                 ...(query.include.currentFile && {
                     currentFileId: item.currentFileId ?? null,
