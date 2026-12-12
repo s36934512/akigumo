@@ -1,6 +1,15 @@
 import { z } from "@hono/zod-openapi";
 
-import { ArchiveTypeSchema } from "#generated/zod/schemas/index.js";
+import {
+    ArchiveOpenapiSchema,
+    ArchiveParentSchema,
+} from "#app/modules/archive/schema/index.js";
+import {
+    PaginationQuerySchema,
+    PaginationSchema,
+} from "#app/shared/schema/index.js";
+
+export const QueryArchiveTrashTypeSchema = z.enum(["TRASH", "TRASH_CHILDREN"]);
 
 export const ConceptItemSchema = z.object({
     conceptId: z.uuid(),
@@ -9,59 +18,55 @@ export const ConceptItemSchema = z.object({
 
 export const ConceptListSchema = ConceptItemSchema.array();
 
-const ArchiveStructureBaseSchema = z.object({
-    id: z.uuid(),
-    name: z.string(),
-    publishedDate: z.coerce.date().nullable(),
-    createdAt: z.coerce.date(),
-    updatedAt: z.coerce.date(),
-
+export const ArchiveTrashItemSchema = z.object({
+    archive: ArchiveOpenapiSchema,
     currentFileId: z.uuid().nullable(),
     conceptList: ConceptListSchema,
 });
 
-export const ArchiveStructureItemSchema = z.discriminatedUnion("type", [
-    ArchiveStructureBaseSchema.extend({
-        type: z.literal(ArchiveTypeSchema.enum.FILE_CONTAINER),
+export const ArchiveDeletionSummarySchema = z.object({
+    id: z.uuid(),
+    parent: ArchiveParentSchema,
+    deletedAt: z.coerce.date(),
+
+    // 使用者當初選取的直接 Archive。
+    selectedArchiveList: ArchiveTrashItemSchema.array(),
+
+    // 本次 Deletion 涉及的 Archive 數量。
+    affectedArchiveCount: z.int().nonnegative(),
+});
+
+export const QueryArchiveTrashSchema = z.discriminatedUnion("type", [
+    z.object({
+        type: z.literal(QueryArchiveTrashTypeSchema.enum.TRASH),
+        ...PaginationQuerySchema.shape,
     }),
-    ArchiveStructureBaseSchema.extend({
-        type: z.literal(ArchiveTypeSchema.enum.WORK),
-        count: z.number().int(),
-    }),
-    ArchiveStructureBaseSchema.extend({
-        type: z.literal(ArchiveTypeSchema.enum.SERIES),
-        count: z.number().int(),
-    }),
-    ArchiveStructureBaseSchema.extend({
-        type: z.literal(ArchiveTypeSchema.enum.COLLECTION),
-        count: z.number().int(),
+    z.object({
+        type: z.literal(QueryArchiveTrashTypeSchema.enum.TRASH_CHILDREN),
+        deletionId: z.uuid(),
+        parentId: z.uuid(),
+        ...PaginationQuerySchema.shape,
     }),
 ]);
 
-export const ArchiveDeletionSummarySchema = z.object({
-    id: z.uuid(),
-    rootArchiveId: z.uuid(),
-    deletedAt: z.coerce.date(),
-    archive: ArchiveStructureItemSchema.optional(),
-    archiveCount: z.number().int(),
-});
+export type TrashChildrenQuery = Extract<
+    z.infer<typeof QueryArchiveTrashSchema>,
+    {
+        type: typeof QueryArchiveTrashTypeSchema.enum.TRASH_CHILDREN;
+    }
+>;
 
-export const GetArchiveStructureSchema = z.object({
-    parentId: z
-        .uuid()
-        .optional()
-        .openapi({ description: "父節點 ID，省略則為頂層" }),
-});
-
-export const RequestSchema = GetArchiveStructureSchema;
+export const RequestSchema = QueryArchiveTrashSchema;
 
 export const ResponseSchema = z.discriminatedUnion("type", [
     z.object({
-        type: z.literal("trash"),
+        type: z.literal(QueryArchiveTrashTypeSchema.enum.TRASH),
         deletionList: ArchiveDeletionSummarySchema.array(),
+        pagination: PaginationSchema,
     }),
     z.object({
-        type: z.literal("children"),
-        archiveList: ArchiveStructureItemSchema.array(),
+        type: z.literal(QueryArchiveTrashTypeSchema.enum.TRASH_CHILDREN),
+        archiveList: ArchiveTrashItemSchema.array(),
+        pagination: PaginationSchema,
     }),
 ]);
