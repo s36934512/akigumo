@@ -2,7 +2,7 @@ import { JsonPipe } from "@angular/common";
 import { Component, computed, inject, signal } from "@angular/core";
 import { MessageService } from "@openng/optimus-ui/api";
 import { DialogService } from "@openng/optimus-ui/dynamicdialog";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import { injectQuery } from "@tanstack/angular-query";
 import type { ElementsDefinition } from "cytoscape";
 
 import { ArchiveQuery } from "#app/entities/archive";

@@ -1,5 +1,5 @@
 import { Injectable, inject } from "@angular/core";
-import { injectMutation } from "@tanstack/angular-query-experimental";
+import { injectMutation } from "@tanstack/angular-query";
 
 import type { DeleteApiV1OntologyBody } from "#app/shared/api/model";
 

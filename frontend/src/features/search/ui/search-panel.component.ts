@@ -1,7 +1,7 @@
 import { Component, inject, output, signal } from "@angular/core";
 import { toObservable, toSignal } from "@angular/core/rxjs-interop";
 import { Router } from "@angular/router";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import { injectQuery } from "@tanstack/angular-query";
 import { debounceTime, distinctUntilChanged } from "rxjs";
 
 import { SearchApi } from "../api/search.api";

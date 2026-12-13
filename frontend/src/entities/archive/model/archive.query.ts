@@ -3,7 +3,7 @@ import {
     infiniteQueryOptions,
     queryOptions,
     skipToken,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 
 import type {
     PostApiV1ArchiveOrderListBody,

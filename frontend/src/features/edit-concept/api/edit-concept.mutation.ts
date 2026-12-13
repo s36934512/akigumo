@@ -2,7 +2,7 @@ import { Injectable, inject } from "@angular/core";
 import {
     injectMutation,
     QueryClient,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 
 import { conceptQueryKey } from "#app/entities/concept";
 import type { PostApiV1OntologyEditorBody } from "#app/shared/api/model";

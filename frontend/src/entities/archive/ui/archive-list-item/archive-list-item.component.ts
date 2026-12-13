@@ -11,7 +11,7 @@ import {
 import {
     injectInfiniteQuery,
     injectQuery,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 
 import type { PostApiV1ArchiveId200ItemOutput } from "#app/shared/api/generated-zod/model";
 import { OverlayPanelDirective } from "#app/shared/ui/overlay-panel";

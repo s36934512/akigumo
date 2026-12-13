@@ -13,7 +13,7 @@ import {
     type PanzoomInstance,
 } from "@fancyapps/ui/dist/panzoom";
 import { DialogService } from "@openng/optimus-ui/dynamicdialog";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import { injectQuery } from "@tanstack/angular-query";
 
 import { ArchiveQuery } from "#app/entities/archive/model/archive.query";
 import { AddArchiveConceptComponent } from "#app/features/archive-concept";

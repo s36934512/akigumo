@@ -8,7 +8,7 @@ import { provideOptimus } from "@openng/optimus-ui/config";
 import {
     provideTanStackQuery,
     QueryClient,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 
 import { routes } from "./app.routes";
 import { AkigumoPreset } from "./shared/styles/akigumo.preset";

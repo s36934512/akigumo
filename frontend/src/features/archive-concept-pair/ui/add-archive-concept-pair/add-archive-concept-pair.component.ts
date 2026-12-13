@@ -8,7 +8,7 @@ import {
 } from "@angular/core";
 import { ButtonModule } from "@openng/optimus-ui/button";
 import { DynamicDialogRef } from "@openng/optimus-ui/dynamicdialog";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import { injectQuery } from "@tanstack/angular-query";
 
 import { ArchiveQuery } from "#app/entities/archive";
 import type { PostApiV1ArchiveConceptPairBodyItem } from "#app/shared/api/model";

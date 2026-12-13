@@ -9,7 +9,7 @@ import {
 import { FormsModule } from "@angular/forms";
 import { ButtonModule } from "@openng/optimus-ui/button";
 import { CheckboxModule } from "@openng/optimus-ui/checkbox";
-import { injectInfiniteQuery } from "@tanstack/angular-query-experimental";
+import { injectInfiniteQuery } from "@tanstack/angular-query";
 
 import { ConceptQuery } from "#app/entities/concept";
 

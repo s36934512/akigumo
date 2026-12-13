@@ -1,5 +1,5 @@
 import { Injectable, inject } from "@angular/core";
-import { injectMutation } from "@tanstack/angular-query-experimental";
+import { injectMutation } from "@tanstack/angular-query";
 
 import type { PostApiV1ArchiveConceptBodyItem } from "#app/shared/api/model";
 

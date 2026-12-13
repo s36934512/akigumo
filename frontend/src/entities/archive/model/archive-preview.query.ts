@@ -2,7 +2,7 @@ import { inject, Service } from "@angular/core";
 import {
     infiniteQueryOptions,
     queryOptions,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 
 import { ArchiveQuery } from "./archive.query";
 import { ArchiveTypeSchema } from "./archive.schema";

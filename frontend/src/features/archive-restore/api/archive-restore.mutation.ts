@@ -2,7 +2,7 @@ import { Injectable, inject } from "@angular/core";
 import {
     injectMutation,
     QueryClient,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 
 import { archiveQueryKey } from "#app/entities/archive/model/archive.query";
 import type { PostApiV1ArchiveRestoreBody } from "#app/shared/api/generated-zod/model";

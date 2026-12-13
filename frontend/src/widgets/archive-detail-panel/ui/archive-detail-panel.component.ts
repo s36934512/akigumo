@@ -3,7 +3,7 @@ import { MessageService } from "@openng/optimus-ui/api";
 import { ButtonModule } from "@openng/optimus-ui/button";
 import { DialogService } from "@openng/optimus-ui/dynamicdialog";
 import { ProgressSpinnerModule } from "@openng/optimus-ui/progressspinner";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import { injectQuery } from "@tanstack/angular-query";
 import type { z } from "zod";
 
 import { ArchiveQuery } from "#app/entities/archive/model/archive.query";

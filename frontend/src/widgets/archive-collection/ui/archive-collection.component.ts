@@ -16,7 +16,7 @@ import { DialogService } from "@openng/optimus-ui/dynamicdialog";
 import {
     injectInfiniteQuery,
     injectQuery,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 
 import {
     ArchiveCardComponent,

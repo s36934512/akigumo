@@ -1,5 +1,5 @@
 import { DestroyRef, inject, Service } from "@angular/core";
-import { QueryClient } from "@tanstack/angular-query-experimental";
+import { QueryClient } from "@tanstack/angular-query";
 
 import { SseBrokerService } from "#app/shared/services/sse-broker.service";
 

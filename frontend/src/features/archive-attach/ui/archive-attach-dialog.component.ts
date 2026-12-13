@@ -4,7 +4,7 @@ import {
     DynamicDialogConfig,
     DynamicDialogRef,
 } from "@openng/optimus-ui/dynamicdialog";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import { injectQuery } from "@tanstack/angular-query";
 
 import { ArchiveQuery } from "#app/entities/archive";
 import type { PostApiV1ArchiveQueryBodyScope } from "#app/shared/api/model";
