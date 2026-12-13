@@ -2,7 +2,6 @@ import { z } from "zod";
 
 import { ArchiveModelSchema } from "#app/generated/zod/schemas/index.js";
 import { ArchiveParentSchema } from "#app/modules/archive/schema/index.js";
-import { PaginationSchema } from "#app/shared/schema/index.js";
 
 export const ArchivePlacementSchema = z.object({
     parent: ArchiveParentSchema,
@@ -33,7 +32,8 @@ export const ListArchiveResultSchema = z.object({
     archiveList: ArchiveCollectionItemSchema.array(),
 
     pagination: z.object({
-        pageSize: z.int(),
+        total: z.int().nonnegative(),
+        pageSize: z.int().positive(),
         nextCursor: z.string().nullable(),
         hasNextPage: z.boolean(),
     }),

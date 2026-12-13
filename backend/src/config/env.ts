@@ -18,6 +18,8 @@ const envSchema = z.object({
     MEILI_HOST: z.url().default("http://meilisearch:7700"),
     MEILI_MASTER_KEY: z.string().min(1),
 
+    ARCHIVE_QUERY_CURSOR_SECRET: z.string().min(32),
+
     STORAGE_PATH: z.string().default("./storage"),
     TMP_PATH: z.string().default("./tmp"),
 });
@@ -42,6 +44,10 @@ export const env = {
     meilisearch: {
         host: parsedEnv.MEILI_HOST,
         apiKey: parsedEnv.MEILI_MASTER_KEY,
+    },
+
+    archiveQuery: {
+        cursorSecret: parsedEnv.ARCHIVE_QUERY_CURSOR_SECRET,
     },
 
     storage: {

@@ -24,6 +24,7 @@ services:
             NEO4J_PASSWORD: ${NEO4J_PASSWORD}
             MEILI_HOST: http://meilisearch:7700
             MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+            ARCHIVE_QUERY_CURSOR_SECRET: ${ARCHIVE_QUERY_CURSOR_SECRET}
             STORAGE_PATH: /workspace/.data/storage
             TMP_PATH: /workspace/.data/tmp
 

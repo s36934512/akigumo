@@ -1,6 +1,6 @@
 import { prisma } from "#app/infrastructure/database/prisma.js";
 
-export async function findArchiveByIdList(idList: string[], search: string) {
+export async function findArchiveByIdList(idList: string[]) {
     if (idList.length === 0) {
         return [];
     }
@@ -10,12 +10,6 @@ export async function findArchiveByIdList(idList: string[], search: string) {
             id: {
                 in: idList,
             },
-            ...(search && {
-                name: {
-                    contains: search,
-                    mode: "insensitive",
-                },
-            }),
         },
     });
 }

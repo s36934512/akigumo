@@ -1,14 +1,40 @@
-import type { ArchiveQuery } from "../../api/schema.js";
+import type { ArchiveStructureQuery } from "./input.js";
+import type { ArchiveSortPlan } from "./sort-plan.js";
 
-const getRootMatchCypher = `
-    MATCH (:Root {singletonKey: "ROOT"})-[r:CONTAINS]->(i:Archive)
+const getMatchCypher = `
+    MATCH (scopeNode)-[r:CONTAINS]->(i:Archive)
 `;
 
-const getChildrenMatchCypher = `
-    MATCH (:Archive { id: $parentId })-[r:CONTAINS]->(i:Archive)
-`;
+function getScopeNodeCypher(scope: ArchiveStructureQuery["scope"]) {
+    switch (scope.type) {
+        case "ROOT":
+            return `
+                WITH root, root AS scopeNode
+            `;
 
-function getConceptCypher(include: ArchiveQuery["include"]) {
+        case "PARENT":
+            return `
+                MATCH (scopeNode:Archive { id: $parentId })
+            `;
+    }
+}
+
+function getWhereCypher() {
+    return `
+        WHERE
+            ($showDeleted OR r.deletedAt IS NULL)
+            AND (
+                size($archiveType) = 0
+                OR any(label IN labels(i) WHERE label IN $archiveType)
+            )
+            AND (
+                $search = ""
+                OR toLower(i.name) CONTAINS toLower($search)
+            )
+    `;
+}
+
+function getConceptCypher(include: ArchiveStructureQuery["include"]) {
     const returnFieldList = [
         include.conceptList ? "conceptList" : null,
         include.conceptCount
@@ -78,54 +104,93 @@ function getConceptCypher(include: ArchiveQuery["include"]) {
 export function getArchiveStructureCypher({
     scope,
     include,
+    sortPlan,
 }: {
-    scope: ArchiveQuery["scope"];
-    include: ArchiveQuery["include"];
+    scope: ArchiveStructureQuery["scope"];
+    include: ArchiveStructureQuery["include"];
+    sortPlan: ArchiveSortPlan;
 }) {
-    // MATCH
-    const matchPart = [
-        scope.type === "ROOT" ? getRootMatchCypher : getChildrenMatchCypher,
-    ];
+    const scopeNodePart = getScopeNodeCypher(scope);
+    const wherePart = getWhereCypher();
 
-    // WHERE
-    const wherePart = `
-        WHERE
-            ($showDeleted OR r.deletedAt IS NULL)
-            AND (
-                size($archiveType) = 0
-                OR any(label IN labels(i) WHERE label IN $archiveType)
-            )
-    `;
+    // id 是 Sort Plan 自動追加的最後一個排序欄位，
+    // 不需要將 id 本身放入 cursorValueList。
+    const cursorValueExpressionList = sortPlan.sortPlanList
+        .slice(0, -1)
+        .map((item) => item.expression);
 
-    // OPTIONAL INCLUDE
     const includePart = [
         include.conceptList || include.conceptCount
             ? getConceptCypher(include)
             : null,
     ].filter((part): part is string => part !== null);
 
-    // RETURN
-    const returnFieldList = [
-        "i.id AS archiveId",
-        "r.position AS position",
-        "r.deletionId AS deletionId",
-        "r.deletedAt AS deletedAt",
+    const archiveFieldList = [
+        "archiveId: i.id",
+        "position: r.position",
+        "deletionId: r.deletionId",
+        "deletedAt: r.deletedAt",
+
         include.currentFile
-            ? "[(i)-[:DISPLAY_AS]->(f:File) | f.id][0] AS currentFileId"
+            ? `
+                currentFileId:
+                    [(i)-[:DISPLAY_AS]->(f:File) | f.id][0]
+            `
             : null,
-        include.conceptList ? "conceptList" : null,
-        include.conceptCount ? "conceptCount" : null,
+
+        include.conceptList ? "conceptList: conceptList" : null,
+
+        include.conceptCount ? "conceptCount: conceptCount" : null,
+
+        `
+            cursorValueList: [
+                ${cursorValueExpressionList.join(",\n")}
+            ]
+        `,
     ].filter((part): part is string => part !== null);
 
-    const returnPart = `
+    return `
+        MATCH (root:Root { singletonKey: "ROOT" })
+
+        ${scopeNodePart}
+
+        CALL (scopeNode) {
+            ${getMatchCypher}
+
+            ${wherePart}
+
+            RETURN count(DISTINCT i.id) AS total
+        }
+
+        CALL (scopeNode) {
+            ${getMatchCypher}
+
+            ${wherePart}
+
+            WITH DISTINCT i, r
+
+            WHERE
+                NOT $hasCursor
+                OR (
+                    ${sortPlan.cursorPredicate}
+                )
+
+            ORDER BY
+                ${sortPlan.orderByClause}
+
+            LIMIT $fetchLimit
+
+            ${includePart.join("\n")}
+
+            RETURN collect({
+                ${archiveFieldList.join(",\n")}
+            }) AS archiveList
+        }
+
         RETURN
-            ${returnFieldList.join(",\n")}
-
-        ORDER BY position ASC, archiveId ASC
+            total,
+            scopeNode._collectionRevision AS collectionRevision,
+            root._archiveDataRevision AS archiveDataRevision,
+            archiveList
     `;
-
-    // COMPOSE QUERY
-    const queryPart = [...matchPart, wherePart, ...includePart, returnPart];
-
-    return queryPart.filter((part) => part.trim().length > 0).join("\n");
 }
