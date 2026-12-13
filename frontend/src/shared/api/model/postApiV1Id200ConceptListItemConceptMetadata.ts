@@ -9,4 +9,4 @@
  * Arbitrary JSON value
  * @nullable
  */
-export type GetApiV1Id200ConceptListItemConceptMetadata = string | number | boolean | { [key: string]: unknown } | unknown[] | null;
+export type PostApiV1Id200ConceptListItemConceptMetadata = string | number | boolean | { [key: string]: unknown } | unknown[] | null;

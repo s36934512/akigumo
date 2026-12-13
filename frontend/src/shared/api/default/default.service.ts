@@ -18,8 +18,6 @@ import type {
   DeleteApiV1ArchiveBody,
   DeleteApiV1Ontology202,
   DeleteApiV1OntologyBody,
-  GetApiV1Id200,
-  GetApiV1IdBody,
   GetApiV1Search200,
   GetApiV1SearchParams,
   GetApiV1StatisticsOverview200,
@@ -49,6 +47,8 @@ import type {
   PostApiV1ArchiveRestoreBodyItem,
   PostApiV1ArchiveTrashQuery200,
   PostApiV1ArchiveTrashQueryBody,
+  PostApiV1Id200,
+  PostApiV1IdBody,
   PostApiV1OntologyEditor202,
   PostApiV1OntologyEditorBatch202,
   PostApiV1OntologyEditorBatchBodyItem,
@@ -194,12 +194,13 @@ export class DefaultService {
  * 根據 Archive ID 取得 Archive 詳細資料及其結構。
  * @summary 取得 Archive 結構
  */
- getApiV1Id<TData = GetApiV1Id200>(
-    getApiV1IdBody?: GetApiV1IdBody,
+ postApiV1Id<TData = PostApiV1Id200>(
+    postApiV1IdBody?: PostApiV1IdBody,
     ) {
       return angularHttp<TData>(
-      {url: `/api/v1/id`, method: 'GET',
-      headers: {'Content-Type': 'application/json', }
+      {url: `/api/v1/id`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1IdBody
     },
       this.http,
       );
@@ -549,7 +550,7 @@ export class DefaultService {
 export type GetApiV1StreamClientResult = NonNullable<string>
 export type PostApiV1ArchiveAttachClientResult = NonNullable<PostApiV1ArchiveAttach202>
 export type PostApiV1ArchiveReferenceClientResult = NonNullable<PostApiV1ArchiveReference200Item[]>
-export type GetApiV1IdClientResult = NonNullable<GetApiV1Id200>
+export type PostApiV1IdClientResult = NonNullable<PostApiV1Id200>
 export type PostApiV1ArchiveConceptClientResult = NonNullable<PostApiV1ArchiveConcept202>
 export type PostApiV1ArchiveConceptPairClientResult = NonNullable<PostApiV1ArchiveConceptPair202>
 export type PostApiV1ArchiveConceptRemoveClientResult = NonNullable<PostApiV1ArchiveConceptRemove202>

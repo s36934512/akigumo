@@ -3,7 +3,7 @@ import { createRoute } from "@hono/zod-openapi";
 import { RequestSchema, ResponseSchema } from "./schema.js";
 
 export const route = createRoute({
-    method: "get",
+    method: "post",
     path: "/id",
     summary: "取得 Archive 結構",
     description: "根據 Archive ID 取得 Archive 詳細資料及其結構。",

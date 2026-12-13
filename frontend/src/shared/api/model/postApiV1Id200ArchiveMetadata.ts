@@ -9,4 +9,4 @@
  * Arbitrary JSON value
  * @nullable
  */
-export type GetApiV1Id200ArchiveMetadata = string | number | boolean | { [key: string]: unknown } | unknown[] | null;
+export type PostApiV1Id200ArchiveMetadata = string | number | boolean | { [key: string]: unknown } | unknown[] | null;

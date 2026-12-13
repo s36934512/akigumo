@@ -56,14 +56,14 @@ export const PostApiV1ArchiveReferenceResponse = zod.array(PostApiV1ArchiveRefer
  * 根據 Archive ID 取得 Archive 詳細資料及其結構。
  * @summary 取得 Archive 結構
  */
-export const getApiV1IdBodyShowDeletedDefault = false;
+export const postApiV1IdBodyShowDeletedDefault = false;
 
-export const GetApiV1IdBody = zod.object({
+export const PostApiV1IdBody = zod.object({
   "archiveId": zod.uuid(),
-  "showDeleted": zod.boolean().default(getApiV1IdBodyShowDeletedDefault)
+  "showDeleted": zod.boolean().default(postApiV1IdBodyShowDeletedDefault)
 })
 
-export const GetApiV1IdResponse = zod.object({
+export const PostApiV1IdResponse = zod.object({
   "archive": zod.object({
   "id": zod.string(),
   "name": zod.string(),
