@@ -18,18 +18,15 @@
             [style.--archive-grid-column-count]="columnCount()"
         >
             @for (deletion of deletionList(); track deletion.id) {
-                @if (deletion.archive; as item) {
-                    <entity-archive-card
-                        [item]="{
-                            archive: item.archive,
-                            currentFileId: item.currentFileId ?? null,
-                        }"
-                        [selected]="isSelected(deletion.id)"
-                        (archiveClick)="onArchiveClick(deletion.id, item.archive.id)"
-                        (archiveDoubleClick)="onArchiveDoubleClick(item.archive.id)"
-                        (archiveMiddleClick)="onArchiveMiddleClick(item.archive.id)"
-                    />
-                }
+                <widget-archive-deletion-card
+                    [deletion]="deletion"
+                    [selected]="isSelected(deletion.id)"
+                    [expanded]="isExpanded(deletion.id)"
+                    (cardClick)="onDeletionClick(deletion.id)"
+                    (cardDoubleClick)="onDeletionDoubleClick(deletion.id)"
+                    (archiveClick)="onArchiveClick(deletion.id, $event)"
+                    (archiveDoubleClick)="onArchiveDoubleClick($event)"
+                />
             }
         </div>
     }

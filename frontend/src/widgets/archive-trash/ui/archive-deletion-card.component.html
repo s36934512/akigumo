@@ -1,0 +1,92 @@
+<article
+    class="archive-deletion-card w-full min-w-0 p-3.5"
+    [class.archive-deletion-card--selected]="selected()"
+    (click)="onClick()"
+    (dblclick)="onDoubleClick($event)"
+    (auxclick)="onAuxClick($event)"
+>
+    <div class="flex min-w-0 flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+            <span class="archive-deletion-card__label truncate text-xs">
+                {{ parentLabel() }}
+            </span>
+
+            @if (selected()) {
+                <span
+                    class="archive-deletion-card__selected-indicator grid size-6 shrink-0 place-items-center text-sm"
+                    aria-label="已選取"
+                >
+                    ✓
+                </span>
+            }
+        </div>
+
+        @if (primaryArchive(); as archive) {
+            <div class="min-w-0">
+                <div class="flex min-w-0 items-center gap-2">
+                    <span class="min-w-0 truncate text-[0.95rem] font-semibold">
+                        {{ archive.name }}
+                    </span>
+
+                    @if (remainingArchiveCount() > 0) {
+                        <span class="archive-deletion-card__more shrink-0 text-xs">
+                            +{{ remainingArchiveCount() }}
+                        </span>
+                    }
+                </div>
+
+                @if (archive.description) {
+                    <p class="archive-deletion-card__description mt-1.5 line-clamp-2 text-xs">
+                        {{ archive.description }}
+                    </p>
+                }
+            </div>
+        } @else {
+            <div class="min-w-0">
+                <span class="archive-deletion-card__empty text-sm"> 沒有選取的 Archive </span>
+            </div>
+        }
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="archive-deletion-card__footer">
+                {{ deletion().selectedArchiveList.length }} 個直接選取
+            </span>
+
+            <span class="archive-deletion-card__footer">
+                {{ deletion().affectedArchiveCount }} 個受影響
+            </span>
+        </div>
+
+        <div class="archive-deletion-card__date text-xs">
+            @if (deletion().deletedAt; as deletedAt) {
+                {{ deletedAt | date: "yyyy/MM/dd HH:mm" }}
+            } @else {
+                未知時間
+            }
+        </div>
+
+        @if (expanded()) {
+            <div
+                class="archive-deletion-card__archive-list flex min-w-0 flex-col gap-1 border-t pt-2"
+            >
+                @for (
+                    selectedArchive of deletion().selectedArchiveList;
+                    track selectedArchive.archive.id
+                ) {
+                    <button
+                        type="button"
+                        class="archive-deletion-card__archive-item flex min-w-0 items-center gap-2 rounded px-2 py-2 text-left"
+                        (click)="onArchiveClick($event, selectedArchive.archive.id)"
+                        (dblclick)="onArchiveDoubleClick($event, selectedArchive.archive.id)"
+                    >
+                        <span class="min-w-0 flex-1 truncate text-sm">
+                            {{ selectedArchive.archive.name }}
+                        </span>
+
+                        <span class="shrink-0 text-xs"> 開啟 </span>
+                    </button>
+                }
+            </div>
+        }
+    </div>
+</article>

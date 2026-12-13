@@ -1,0 +1,74 @@
+.archive-deletion-card {
+    color: inherit;
+    text-align: left;
+    background: transparent;
+    border: 2px solid var(--archive-card-border, #52525b);
+    border-radius: 0.3rem;
+    cursor: pointer;
+    transition:
+        border-color 120ms ease,
+        background-color 120ms ease;
+}
+
+.archive-deletion-card:hover {
+    background-color: rgb(255 255 255 / 4%);
+}
+
+.archive-deletion-card--selected {
+    border-color: var(--archive-card-selected-border, #60a5fa);
+    background-color: rgb(96 165 250 / 8%);
+}
+
+.archive-deletion-card:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+}
+
+.archive-deletion-card__label,
+.archive-deletion-card__more,
+.archive-deletion-card__description,
+.archive-deletion-card__empty,
+.archive-deletion-card__footer,
+.archive-deletion-card__date {
+    color: #a1a1aa;
+}
+
+.archive-deletion-card__label {
+    font-size: 0.75rem;
+}
+
+.archive-deletion-card__selected-indicator {
+    color: #fff;
+    background: #2563eb;
+    border-radius: 50%;
+    font-size: 0.875rem;
+}
+
+.archive-deletion-card__archive-name {
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.archive-deletion-card__more,
+.archive-deletion-card__description {
+    font-size: 0.8rem;
+}
+
+.archive-deletion-card__description {
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.archive-deletion-card__empty {
+    font-size: 0.85rem;
+}
+
+.archive-deletion-card__footer,
+.archive-deletion-card__date {
+    font-size: 0.75rem;
+}
+
+.archive-deletion-card__date {
+    color: #71717a;
+}

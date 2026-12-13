@@ -1,77 +1,60 @@
-import { Component, computed, inject, signal } from "@angular/core";
+import { Component, inject, signal } from "@angular/core";
 import { Router } from "@angular/router";
 import { DrawerModule } from "@openng/optimus-ui/drawer";
-import { injectQuery } from "@tanstack/angular-query-experimental";
 
-import { ArchiveQuery } from "#app/entities/archive";
 import { SelectionStore } from "#app/shared/model/selection-store";
+import { ArchiveDeletionDetailPanelComponent } from "#app/widgets/archive-deletion-detail-panel";
 import { ArchiveDetailPanelComponent } from "#app/widgets/archive-detail-panel";
 import { ArchiveTrashComponent } from "#app/widgets/archive-trash";
 
 type DetailPanelMode = "inline" | "overlay";
 
+type OpenedArchive = {
+    deletionId: string;
+    archiveId: string;
+};
+
+type OpenedDeletion = {
+    deletionId: string;
+};
+
 @Component({
     selector: "page-archive-trash",
     standalone: true,
-    imports: [ArchiveTrashComponent, ArchiveDetailPanelComponent, DrawerModule],
+    imports: [
+        ArchiveTrashComponent,
+        ArchiveDetailPanelComponent,
+        ArchiveDeletionDetailPanelComponent,
+        DrawerModule,
+    ],
     templateUrl: "./archive-trash-page.component.html",
     styleUrl: "./archive-trash-page.component.scss",
     providers: [SelectionStore],
 })
 export class ArchiveTrashPageComponent {
-    private readonly archiveQuery = inject(ArchiveQuery);
     private readonly router = inject(Router);
 
-    readonly archiveTrashQuery = injectQuery(() => this.archiveQuery.trash());
-
-    readonly deletionList = computed(() => {
-        const data = this.archiveTrashQuery.data();
-
-        return data?.type === "trash" ? data.deletionList : [];
-    });
-
-    readonly openedArchiveId = signal<string | null>(null);
-
-    readonly openedArchive = computed(() => {
-        const archiveId = this.openedArchiveId();
-
-        if (!archiveId) {
-            return null;
-        }
-
-        return (
-            this.deletionList().find(
-                (deletion) => deletion.archive?.id === archiveId,
-            )?.archive ?? null
-        );
-    });
-
-    readonly openedDeletion = computed(() => {
-        const archiveId = this.openedArchiveId();
-
-        if (!archiveId) {
-            return null;
-        }
-
-        return (
-            this.deletionList().find(
-                (deletion) => deletion.archive?.id === archiveId,
-            ) ?? null
-        );
-    });
+    readonly openedArchive = signal<OpenedArchive | null>(null);
+    readonly openedDeletion = signal<OpenedDeletion | null>(null);
 
     readonly detailPanelMode = signal<DetailPanelMode>("inline");
 
-    protected onArchiveOpen(archiveId: string): void {
-        this.openedArchiveId.set(archiveId);
+    protected onArchiveOpen(openedArchive: OpenedArchive): void {
+        this.openedDeletion.set(null);
+        this.openedArchive.set(openedArchive);
+    }
+
+    protected onDeletionOpen(deletionId: string): void {
+        this.openedArchive.set(null);
+        this.openedDeletion.set({ deletionId });
     }
 
     protected onArchiveClose(): void {
-        this.openedArchiveId.set(null);
+        this.openedArchive.set(null);
     }
 
-    protected onArchiveRestore(): void {
-        this.onArchiveClose();
+    protected onDeletionClose(): void {
+        this.openedDeletion.set(null);
     }
 
     protected onArchiveDoubleClick(archiveId: string): void {

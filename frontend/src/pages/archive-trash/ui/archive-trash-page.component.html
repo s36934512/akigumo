@@ -1,29 +1,23 @@
 <main class="flex h-full min-h-0 w-full min-w-0 overflow-hidden">
     <widget-archive-trash
         class="block min-h-0 min-w-0 flex-1 overflow-auto"
-        [deletionList]="deletionList()"
         (archiveOpen)="onArchiveOpen($event)"
         (archiveDoubleClick)="onArchiveDoubleClick($event)"
+        (deletionOpen)="onDeletionOpen($event)"
     />
 
-    @if (openedArchive(); as archive) {
+    @if (openedArchive(); as opened) {
         @if (detailPanelMode() === "inline") {
             <div class="explorer__detail flex min-h-0 w-96 shrink-0 flex-col overflow-hidden">
                 <div class="shrink-0">
                     <button type="button" (click)="setDetailPanelMode('overlay')">覆蓋模式</button>
                 </div>
 
-                <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-                    @if (openedArchiveId(); as archiveId) {
-                        <widget-archive-detail-panel
-                            [archiveId]="archiveId"
-                            [mode]="'trash'"
-                            [deletion]="openedDeletion()"
-                            (closed)="onArchiveClose()"
-                            (restored)="onArchiveRestore()"
-                        />
-                    }
-                </div>
+                <widget-archive-detail-panel
+                    class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+                    [archiveId]="opened.archiveId"
+                    (closed)="onArchiveClose()"
+                />
             </div>
         } @else {
             <p-drawer
@@ -40,17 +34,52 @@
                         </button>
                     </div>
 
-                    <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-                        @if (openedArchiveId(); as archiveId) {
-                            <widget-archive-detail-panel
-                                [archiveId]="archiveId"
-                                mode="trash"
-                                [deletion]="openedDeletion()"
-                                (closed)="onArchiveClose()"
-                                (restored)="onArchiveRestore()"
-                            />
-                        }
+                    <widget-archive-detail-panel
+                        class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+                        [archiveId]="opened.archiveId"
+                        (closed)="onArchiveClose()"
+                    />
+                </div>
+            </p-drawer>
+        }
+    }
+
+    @if (openedDeletion(); as opened) {
+        @if (detailPanelMode() === "inline") {
+            <div class="explorer__detail flex min-h-0 w-96 shrink-0 flex-col overflow-hidden">
+                <div class="shrink-0">
+                    <button type="button" (click)="setDetailPanelMode('overlay')">覆蓋模式</button>
+                </div>
+
+                <widget-archive-deletion-detail-panel
+                    class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+                    [deletionId]="opened.deletionId"
+                    (closed)="onDeletionClose()"
+                    (restored)="onDeletionClose()"
+                />
+            </div>
+        } @else {
+            <p-drawer
+                [visible]="true"
+                position="right"
+                position="right"
+                [modal]="false"
+                [style]="{ width: '24rem', maxWidth: '100vw' }"
+                (onHide)="onDeletionClose()"
+            >
+                <div class="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
+                    <div class="shrink-0">
+                        <button type="button" (click)="setDetailPanelMode('inline')">
+                            固定面板
+                        </button>
                     </div>
+
+                    <widget-archive-deletion-detail-panel
+                        class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+                        [deletionId]="opened.deletionId"
+                        (closed)="onDeletionClose()"
+                        (restored)="onDeletionClose()"
+                    />
                 </div>
             </p-drawer>
         }
