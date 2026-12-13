@@ -15,11 +15,11 @@ import {
     ArchiveRestoreMutation,
     archiveRestoreProviders,
 } from "#app/features/archive-restore";
-import type { GetApiV1ArchiveTrash200 } from "#app/shared/api/generated-zod/model";
+import type { PostApiV1ArchiveTrashQuery200 } from "#app/shared/api/generated-zod/model";
 
 type ArchiveDetailMode = "normal" | "trash";
 type ArchiveDeletionItem = Extract<
-    z.infer<typeof GetApiV1ArchiveTrash200>,
+    z.infer<typeof PostApiV1ArchiveTrashQuery200>,
     { type: "trash" }
 >["deletionList"][number];
 
@@ -96,9 +96,11 @@ export class ArchiveDetailPanelComponent {
         }
 
         this.archiveRestoreMutation.restore.mutate(
-            {
-                deletionIdList: [deletion.id],
-            },
+            [
+                {
+                    deletionId: "placehold",
+                },
+            ],
             {
                 onSuccess: () => this.restored.emit(),
             },

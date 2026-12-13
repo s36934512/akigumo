@@ -1,7 +1,7 @@
 import { Component, computed, input } from "@angular/core";
 
 import { ConceptChipComponent } from "#app/entities/concept";
-import type { GetApiV1IdArchiveId200 } from "#app/shared/api/model";
+import type { PostApiV1Id200Output } from "#app/shared/api/generated-zod/model";
 
 import { ArchiveConceptRemoveComponent } from "./archive-concept-remove";
 
@@ -13,7 +13,7 @@ import { ArchiveConceptRemoveComponent } from "./archive-concept-remove";
     styleUrl: "./archive-info.component.scss",
 })
 export class ArchiveInfoComponent {
-    readonly archiveDetail = input.required<GetApiV1IdArchiveId200>();
+    readonly archiveDetail = input.required<PostApiV1Id200Output>();
 
     readonly conceptList = computed(() => {
         return this.archiveDetail().conceptList;

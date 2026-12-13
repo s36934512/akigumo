@@ -8,9 +8,14 @@ import {
 import type {
     PostApiV1ArchiveOrderListBody,
     PostApiV1ArchiveQueryBody,
+    PostApiV1ArchiveTrashQueryBody,
 } from "#app/shared/api/model";
 
 import { ArchiveApi } from "../api/archive.api";
+import type {
+    ArchiveTrashChildrenInfiniteQuery,
+    ArchiveTrashInfiniteQuery,
+} from "./archive.schema";
 
 export const archiveQueryKey = ["archive"] as const;
 
@@ -20,10 +25,16 @@ export const archiveReferenceQueryKey = (conceptId: string) =>
 export const archiveDetailQueryKey = (archiveId: string) =>
     [...archiveQueryKey, "detail", archiveId] as const;
 
-export const archiveTrashQueryKey = (parentId?: string) =>
-    parentId
-        ? ([...archiveQueryKey, "trash", parentId] as const)
-        : ([...archiveQueryKey, "trash"] as const);
+export const archiveTrashQueryKey = (query: PostApiV1ArchiveTrashQueryBody) =>
+    [...archiveQueryKey, "trash", query] as const;
+
+export const archiveInfiniteTrashQueryKey = (
+    query: Omit<PostApiV1ArchiveTrashQueryBody, "page">,
+) => [...archiveQueryKey, "infinite-trash", query] as const;
+
+export const archiveInfiniteTrashChildrenQueryKey = (
+    query: ArchiveTrashChildrenInfiniteQuery,
+) => [...archiveQueryKey, "infinite-trash-children", query] as const;
 
 export const archiveOrderListQueryKey = (
     query: PostApiV1ArchiveOrderListBody,
@@ -60,10 +71,10 @@ export class ArchiveQuery {
         });
     }
 
-    public trash(parentId?: string) {
+    public trash(query: PostApiV1ArchiveTrashQueryBody) {
         return queryOptions({
-            queryKey: archiveTrashQueryKey(parentId),
-            queryFn: async () => this.archiveApi.getTrash(parentId),
+            queryKey: archiveTrashQueryKey(query),
+            queryFn: async () => this.archiveApi.getTrash(query),
         });
     }
 
@@ -99,5 +110,37 @@ export class ArchiveQuery {
 
     public async fetchCollection(query: PostApiV1ArchiveQueryBody) {
         return this.archiveApi.query(query);
+    }
+
+    public infiniteTrash(query: ArchiveTrashInfiniteQuery) {
+        return infiniteQueryOptions({
+            queryKey: archiveInfiniteTrashQueryKey(query),
+            queryFn: ({ pageParam }) =>
+                this.archiveApi.getTrash({
+                    ...query,
+                    page: pageParam,
+                }),
+            initialPageParam: 1,
+            getNextPageParam: (lastPage) =>
+                lastPage.pagination.hasNextPage
+                    ? lastPage.pagination.page + 1
+                    : undefined,
+        });
+    }
+
+    public infiniteTrashChildren(query: ArchiveTrashChildrenInfiniteQuery) {
+        return infiniteQueryOptions({
+            queryKey: archiveInfiniteTrashChildrenQueryKey(query),
+            queryFn: ({ pageParam }) =>
+                this.archiveApi.getTrash({
+                    ...query,
+                    page: pageParam,
+                }),
+            initialPageParam: 1,
+            getNextPageParam: (lastPage) =>
+                lastPage.pagination.hasNextPage
+                    ? lastPage.pagination.page + 1
+                    : undefined,
+        });
     }
 }

@@ -5,7 +5,7 @@ import {
 } from "@tanstack/angular-query-experimental";
 
 import { archiveQueryKey } from "#app/entities/archive/model/archive.query";
-import type { PostApiV1ArchiveRestoreBody } from "#app/shared/api/model";
+import type { PostApiV1ArchiveRestoreBody } from "#app/shared/api/generated-zod/model";
 
 import { ArchiveRestoreApi } from "./archive-restore.api";
 

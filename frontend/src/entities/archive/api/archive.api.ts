@@ -2,15 +2,16 @@ import { inject, Service } from "@angular/core";
 
 import { DefaultService } from "#app/shared/api";
 import {
-    GetApiV1ArchiveReferenceConceptId200Item,
-    GetApiV1ArchiveTrash200,
-    GetApiV1IdArchiveId200,
     PostApiV1ArchiveOrderList200,
     PostApiV1ArchiveQuery200,
+    PostApiV1ArchiveReference200Item,
+    PostApiV1ArchiveTrashQuery200,
+    PostApiV1Id200,
 } from "#app/shared/api/generated-zod/model";
 import type {
     PostApiV1ArchiveOrderListBody,
     PostApiV1ArchiveQueryBody,
+    PostApiV1ArchiveTrashQueryBody,
 } from "#app/shared/api/model";
 
 @Service()
@@ -18,27 +19,24 @@ export class ArchiveApi {
     private readonly defaultService = inject(DefaultService);
 
     public async getReferenceByConcept(conceptId: string) {
-        const response =
-            await this.defaultService.getApiV1ArchiveReferenceConceptId(
-                conceptId,
-            );
+        const response = await this.defaultService.postApiV1ArchiveReference({
+            conceptId,
+        });
 
-        return GetApiV1ArchiveReferenceConceptId200Item.array().parse(response);
+        return PostApiV1ArchiveReference200Item.array().parse(response);
     }
 
     public async getById(archiveId: string) {
-        const response =
-            await this.defaultService.getApiV1IdArchiveId(archiveId);
+        const response = await this.defaultService.postApiV1Id({ archiveId });
 
-        return GetApiV1IdArchiveId200.parse(response);
+        return PostApiV1Id200.parse(response);
     }
 
-    public async getTrash(parentId?: string) {
-        const response = await this.defaultService.getApiV1ArchiveTrash({
-            parentId,
-        });
+    public async getTrash(query: PostApiV1ArchiveTrashQueryBody) {
+        const response =
+            await this.defaultService.postApiV1ArchiveTrashQuery(query);
 
-        return GetApiV1ArchiveTrash200.parse(response);
+        return PostApiV1ArchiveTrashQuery200.parse(response);
     }
 
     public async getOrderList(body: PostApiV1ArchiveOrderListBody) {

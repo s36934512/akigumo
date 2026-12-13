@@ -1,8 +1,11 @@
 import { z } from "zod";
 
-import { GetApiV1IdArchiveId200 } from "#app/shared/api/generated-zod/model";
+import {
+    type PostApiV1ArchiveTrashQueryBody,
+    PostApiV1Id200,
+} from "#app/shared/api/generated-zod/model";
 
-export const ArchiveSchema = GetApiV1IdArchiveId200.shape.archive;
+export const ArchiveSchema = PostApiV1Id200.shape.archive;
 
 export type Archive = z.infer<typeof ArchiveSchema>;
 
@@ -19,3 +22,23 @@ export const ArchivePreviewItemSchema = z.object({
 });
 
 export type ArchivePreviewItem = z.infer<typeof ArchivePreviewItemSchema>;
+
+export type ArchiveTrashQuery = Extract<
+    PostApiV1ArchiveTrashQueryBody,
+    { type: "TRASH" }
+>;
+
+export type ArchiveTrashInfiniteQuery = Extract<
+    PostApiV1ArchiveTrashQueryBody,
+    { type: "TRASH" }
+>;
+
+export type ArchiveTrashChildrenQuery = Extract<
+    PostApiV1ArchiveTrashQueryBody,
+    { type: "TRASH_CHILDREN" }
+>;
+
+export type ArchiveTrashChildrenInfiniteQuery = Omit<
+    ArchiveTrashChildrenQuery,
+    "page"
+>;

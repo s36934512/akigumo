@@ -12,7 +12,7 @@ import {
     injectQuery,
 } from "@tanstack/angular-query-experimental";
 
-import type { GetApiV1IdArchiveId200Output } from "#app/shared/api/generated-zod/model";
+import type { PostApiV1Id200Output } from "#app/shared/api/generated-zod/model";
 import { OverlayPanelDirective } from "#app/shared/ui/overlay-panel";
 
 import { getArchiveImageUrl } from "../../lib/archive-image";
@@ -37,8 +37,7 @@ export class ArchiveCardComponent {
     private readonly preview = inject(ArchivePreviewService);
     private readonly archivePreviewQuery = inject(ArchivePreviewQuery);
 
-    readonly item =
-        input.required<Omit<GetApiV1IdArchiveId200Output, "conceptList">>();
+    readonly item = input.required<Omit<PostApiV1Id200Output, "conceptList">>();
     readonly selected = input(false);
     readonly overlayDisabled = input(false);
 

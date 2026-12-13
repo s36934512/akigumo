@@ -1,7 +1,7 @@
 import { Injectable, inject } from "@angular/core";
 
+import type { PostApiV1ArchiveRestoreBody } from "#app/shared/api/generated-zod/model";
 import { DefaultService } from "#generated/index";
-import type { PostApiV1ArchiveRestoreBody } from "#generated/model";
 
 @Injectable()
 export class ArchiveRestoreApi {
