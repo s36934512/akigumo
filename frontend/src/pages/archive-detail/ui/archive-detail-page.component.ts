@@ -3,8 +3,8 @@ import { toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, Router } from "@angular/router";
 import { map } from "rxjs";
 
-import { ArchiveDetailComponent } from "#app/widgets/archive-detail";
 import { ArchiveCollectionComponent } from "#app/widgets/archive-collection";
+import { ArchiveDetailComponent } from "#app/widgets/archive-detail";
 
 @Component({
     selector: "page-archive-detail",

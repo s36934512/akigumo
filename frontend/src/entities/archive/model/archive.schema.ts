@@ -1,11 +1,11 @@
 import { z } from "zod";
 
 import {
+    PostApiV1ArchiveId200Item,
     type PostApiV1ArchiveTrashQueryBody,
-    PostApiV1Id200,
 } from "#app/shared/api/generated-zod/model";
 
-export const ArchiveSchema = PostApiV1Id200.shape.archive;
+export const ArchiveSchema = PostApiV1ArchiveId200Item.shape.archive;
 
 export type Archive = z.infer<typeof ArchiveSchema>;
 

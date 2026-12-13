@@ -2,11 +2,11 @@ import { inject, Service } from "@angular/core";
 
 import { DefaultService } from "#app/shared/api";
 import {
+    PostApiV1ArchiveId200Item,
     PostApiV1ArchiveOrderList200,
     PostApiV1ArchiveQuery200,
     PostApiV1ArchiveReference200Item,
     PostApiV1ArchiveTrashQuery200,
-    PostApiV1Id200,
 } from "#app/shared/api/generated-zod/model";
 import type {
     PostApiV1ArchiveOrderListBody,
@@ -27,9 +27,21 @@ export class ArchiveApi {
     }
 
     public async getById(archiveId: string) {
-        const response = await this.defaultService.postApiV1Id({ archiveId });
+        const response = await this.defaultService.postApiV1ArchiveId({
+            archiveId,
+        });
 
-        return PostApiV1Id200.parse(response);
+        return PostApiV1ArchiveId200Item.parse(response[0]);
+    }
+
+    public async getByIdBatch(archiveIdList: string[]) {
+        const response = await this.defaultService.postApiV1ArchiveIdBatch(
+            archiveIdList.map((id) => ({
+                archiveId: id,
+            })),
+        );
+
+        return PostApiV1ArchiveId200Item.array().parse(response);
     }
 
     public async getTrash(query: PostApiV1ArchiveTrashQueryBody) {
