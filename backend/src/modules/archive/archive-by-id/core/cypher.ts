@@ -4,18 +4,36 @@ export const query = `
 
     WHERE
         EXISTS {
-            MATCH (:Root|Archive)-[r:CONTAINS]->(a)
-            WHERE r.deletedAt IS NULL
+            MATCH (parent)-[r:CONTAINS]->(a)
+            WHERE
+                (
+                    parent:Root
+                    AND parent.singletonKey = "ROOT"
+                    OR parent:Archive
+                )
+                AND r.deletedAt IS NULL
         }
         OR (
             item.showDeleted
             AND EXISTS {
-                MATCH (:Root|Archive)-[r:CONTAINS]->(a)
-                WHERE r.deletedAt IS NOT NULL
+                MATCH (parent)-[r:CONTAINS]->(a)
+                WHERE
+                    (
+                        parent:Root
+                        AND parent.singletonKey = "ROOT"
+                        OR parent:Archive
+                    )
+                    AND r.deletedAt IS NOT NULL
             }
             AND NOT EXISTS {
-                MATCH (:Root|Archive)-[r:CONTAINS]->(a)
-                WHERE r.deletedAt IS NULL
+                MATCH (parent)-[r:CONTAINS]->(a)
+                WHERE
+                    (
+                        parent:Root
+                        AND parent.singletonKey = "ROOT"
+                        OR parent:Archive
+                    )
+                    AND r.deletedAt IS NULL
             }
         )
 

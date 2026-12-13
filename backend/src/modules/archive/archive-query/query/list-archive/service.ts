@@ -1,4 +1,4 @@
-import type { ArchiveQuery } from "../../api/schema.js";
+import type { ListArchiveQuery } from "../../contracts/query/list-archive.js";
 import { findArchiveStructure } from "./graph-repository.js";
 import { findArchiveByIdList } from "./repository.js";
 
@@ -6,8 +6,13 @@ function compareLexicographically(a: string, b: string): number {
     return a < b ? -1 : a > b ? 1 : 0;
 }
 
-export async function listArchive(query: ArchiveQuery) {
-    const structure = await findArchiveStructure(query);
+export async function listArchive(query: ListArchiveQuery) {
+    const structure = await findArchiveStructure({
+        scope: query.scope,
+        showDeleted: query.showDeleted,
+        archiveType: query.archiveType,
+        include: query.include,
+    });
 
     const archiveList = await findArchiveByIdList(
         structure.map((item) => item.id),
@@ -30,11 +35,11 @@ export async function listArchive(query: ArchiveQuery) {
                     parent:
                         query.scope.type === "PARENT"
                             ? {
-                                  type: "ARCHIVE",
+                                  type: "ARCHIVE" as const,
                                   archiveId: query.scope.parentId,
                               }
                             : {
-                                  type: "ROOT",
+                                  type: "ROOT" as const,
                               },
                     position: item.position,
                     deletionId: item.deletionId,
@@ -91,7 +96,6 @@ export async function listArchive(query: ArchiveQuery) {
     });
 
     const total = result.length;
-
     const start = (query.page - 1) * query.pageSize;
 
     const filteredArchiveList = result.slice(start, start + query.pageSize);

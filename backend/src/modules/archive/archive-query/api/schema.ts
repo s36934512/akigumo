@@ -1,14 +1,10 @@
 import { z } from "zod";
 
-import { ArchiveModelSchema, ArchiveTypeSchema } from "#app/generated/zod/schemas/index.js";
 import {
-    
-    ArchiveParentSchema,
-} from "#app/modules/archive/schema/index.js";
-
-
-
-
+    ArchiveModelSchema,
+    ArchiveTypeSchema,
+} from "#app/generated/zod/schemas/index.js";
+import { ArchiveParentSchema } from "#app/modules/archive/schema/index.js";
 
 import { PaginationSchema } from "#app/shared/schema/index.js";
 
@@ -22,13 +18,9 @@ export const QueryScopeSchema = z.discriminatedUnion("type", [
     }),
 ]);
 
-const SortFieldSchema = z.enum(["position", "name", "createdAt", "updatedAt"]);
-
-const SortDirectionSchema = z.enum(["asc", "desc"]);
-
 export const SortSchema = z.object({
-    field: SortFieldSchema,
-    direction: SortDirectionSchema,
+    field: z.enum(["position", "name", "createdAt", "updatedAt"]),
+    direction: z.enum(["asc", "desc"]),
 });
 
 export const IncludeSchema = z.object({
@@ -78,14 +70,13 @@ export const ArchiveQuerySchema = z.object({
                 });
             }
         }),
-    page: z.int().min(1).default(1),
-    pageSize: z.int().min(1).max(100).default(30),
     include: IncludeSchema.default({
         currentFile: false,
         conceptList: false,
         conceptCount: false,
     }),
 });
+
 export type ArchiveQuery = z.infer<typeof ArchiveQuerySchema>;
 
 export const RequestSchema = ArchiveQuerySchema;

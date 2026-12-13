@@ -1,7 +1,7 @@
 import type { ArchiveQuery } from "../../api/schema.js";
 
 const getRootMatchCypher = `
-    MATCH (:Root)-[r:CONTAINS]->(i:Archive)
+    MATCH (:Root {singletonKey: "ROOT"})-[r:CONTAINS]->(i:Archive)
 `;
 
 const getChildrenMatchCypher = `

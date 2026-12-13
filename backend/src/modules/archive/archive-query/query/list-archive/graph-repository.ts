@@ -4,8 +4,8 @@ import { driver } from "#app/infrastructure/database/neo4j.js";
 import { normalizeNeo4jInteger } from "#app/utils/neo4j.js";
 
 import { getArchiveStructureCypher } from "./cypher.js";
+import type { ArchiveStructureQuery } from "./input.js";
 import { toArchiveLabel } from "./mapper.js";
-import type { ArchiveStructureQuery } from "./schema.js";
 
 export async function findArchiveStructure(input: ArchiveStructureQuery) {
     const query = getArchiveStructureCypher({

@@ -1,0 +1,45 @@
+import { z } from "zod";
+
+import { ArchiveModelSchema } from "#app/generated/zod/schemas/index.js";
+import { ArchiveParentSchema } from "#app/modules/archive/schema/index.js";
+import { PaginationSchema } from "#app/shared/schema/index.js";
+
+export const ArchivePlacementSchema = z.object({
+    parent: ArchiveParentSchema,
+    position: z.string(),
+
+    deletionId: z.uuid().nullable(),
+    deletedAt: z.date().nullable(),
+});
+
+export const ArchiveCollectionItemSchema = z.object({
+    archive: ArchiveModelSchema,
+    placement: ArchivePlacementSchema,
+
+    currentFileId: z.uuid().nullable().optional(),
+
+    conceptList: z
+        .object({
+            conceptId: z.uuid(),
+            type: z.string().nullable(),
+        })
+        .array()
+        .optional(),
+
+    conceptCount: z.int().nonnegative().optional(),
+});
+
+export const ListArchiveResultSchema = z.object({
+    archiveList: ArchiveCollectionItemSchema.array(),
+
+    pagination: z.object({
+        pageSize: z.int(),
+        nextCursor: z.string().nullable(),
+        hasNextPage: z.boolean(),
+    }),
+});
+
+export const ListArchiveResponseSchema = z.object({
+    type: z.literal("LIST_ARCHIVE"),
+    data: ListArchiveResultSchema,
+});

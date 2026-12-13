@@ -24,6 +24,6 @@ export const handleArchiveTrash = app.openapi(route, async (c) => {
         }
 
         default:
-            assertNever(payload);
+            assertNever(`Unexpected value: ${payload}`);
     }
 });

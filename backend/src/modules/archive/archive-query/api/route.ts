@@ -1,17 +1,20 @@
 import { createRoute } from "@hono/zod-openapi";
 
-import { RequestSchema, ResponseSchema } from "./schema.js";
+import {
+    ArchiveQueryRequestSchema,
+    ArchiveQueryResponseSchema,
+} from "../contracts/index.js";
 
 export const route = createRoute({
     method: "post",
     path: "/archive/query",
-    summary: "",
-    description: "",
+    summary: "Query archives",
+    description: "Execute an Archive query.",
     request: {
         body: {
             content: {
                 "application/json": {
-                    schema: RequestSchema,
+                    schema: ArchiveQueryRequestSchema,
                 },
             },
         },
@@ -20,10 +23,10 @@ export const route = createRoute({
         200: {
             content: {
                 "application/json": {
-                    schema: ResponseSchema,
+                    schema: ArchiveQueryResponseSchema,
                 },
             },
-            description: "請求成功，回傳流程追蹤 ID",
+            description: "查詢成功",
         },
         400: {
             description: "請求格式錯誤",
