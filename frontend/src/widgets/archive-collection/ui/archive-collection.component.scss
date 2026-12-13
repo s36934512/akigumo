@@ -1,3 +1,10 @@
+:host {
+    display: block;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+}
+
 .archive-collection__grid {
     display: grid;
     grid-template-columns: repeat(var(--archive-grid-column-count, 6), minmax(0, 1fr));
@@ -58,6 +65,11 @@
     border: 2px dashed var(--border-color);
     border-radius: 0.5rem;
     background: var(--surface-color);
+}
+
+.archive-collection__drop-overlay {
+    background: color-mix(in srgb, var(--p-accent-500) 20%, transparent);
+    backdrop-filter: blur(2px);
 }
 
 .cdk-drag-placeholder {

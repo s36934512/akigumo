@@ -1,6 +1,6 @@
 <main class="flex h-full min-h-0 w-full min-w-0 overflow-hidden">
     <widget-archive-collection
-        class="block min-h-0 min-w-0 flex-1 overflow-auto"
+        class="block h-full min-h-0 min-w-0 flex-1 overflow-auto"
         [scope]="{ type: 'ROOT' }"
         (archiveClick)="onArchiveOpen($event)"
         (archiveDoubleClick)="onArchiveDoubleClick($event)"
@@ -16,6 +16,7 @@
                 <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                     <widget-archive-detail-panel
                         [archiveId]="archiveId"
+                        [parent]="{ type: 'ROOT' }"
                         (closed)="onArchiveClose()"
                     />
                 </div>
@@ -38,6 +39,7 @@
                     <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                         <widget-archive-detail-panel
                             [archiveId]="archiveId"
+                            [parent]="{ type: 'ROOT' }"
                             (closed)="onArchiveClose()"
                         />
                     </div>

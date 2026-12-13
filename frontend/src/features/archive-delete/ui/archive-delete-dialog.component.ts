@@ -19,6 +19,7 @@ export class ArchiveDeleteDialogComponent {
     private readonly dialogRef = inject(DynamicDialogRef);
     private readonly messageService = inject(MessageService);
 
+    readonly parent = input.required<DeleteApiV1ArchiveBody["parent"]>();
     readonly archiveIdList = input.required<string[]>();
 
     readonly archiveDeleteMutation = inject(ArchiveDeleteMutation);
@@ -41,7 +42,8 @@ export class ArchiveDeleteDialogComponent {
         }
 
         const input: DeleteApiV1ArchiveBody = {
-            archiveIdList: this.archiveIdList().map((id) => id),
+            parent: this.parent(),
+            archiveIdList: this.archiveIdList(),
         };
 
         this.archiveDeleteMutation.delete.mutate(input, {

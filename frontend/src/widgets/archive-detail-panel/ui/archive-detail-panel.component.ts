@@ -15,7 +15,10 @@ import {
     ArchiveRestoreMutation,
     archiveRestoreProviders,
 } from "#app/features/archive-restore";
-import type { PostApiV1ArchiveTrashQuery200 } from "#app/shared/api/generated-zod/model";
+import type {
+    DeleteApiV1ArchiveBody,
+    PostApiV1ArchiveTrashQuery200,
+} from "#app/shared/api/generated-zod/model";
 
 type ArchiveDetailMode = "normal" | "trash";
 type ArchiveDeletionItem = Extract<
@@ -39,6 +42,7 @@ export class ArchiveDetailPanelComponent {
     readonly archiveId = input.required<string>();
     readonly mode = input<ArchiveDetailMode>("normal");
     readonly deletion = input<ArchiveDeletionItem | null>(null);
+    readonly parent = input.required<DeleteApiV1ArchiveBody["parent"]>();
 
     readonly closed = output<void>();
     readonly restored = output<void>();
@@ -83,6 +87,7 @@ export class ArchiveDetailPanelComponent {
             width: "32rem",
             modal: true,
             inputValues: {
+                parent: this.parent(),
                 archiveIdList: [this.archiveId()],
             },
         });
