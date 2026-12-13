@@ -25,4 +25,12 @@ export const ArchiveByIdResponseSchema = z.object({
 
 export const RequestSchema = ArchiveByIdSchema;
 
-export const ResponseSchema = ArchiveByIdResponseSchema;
+export const RequestBatchSchema = ArchiveByIdSchema.array()
+    .min(1)
+    .refine(
+        (list) =>
+            new Set(list.map((item) => item.archiveId)).size === list.length,
+        { message: "Archive ID 不可重複" },
+    );
+
+export const ResponseSchema = ArchiveByIdResponseSchema.array();

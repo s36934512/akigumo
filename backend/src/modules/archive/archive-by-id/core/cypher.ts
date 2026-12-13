@@ -1,19 +1,20 @@
 export const query = `
-    MATCH (a:Archive { id: $archiveId })
+    UNWIND $archiveList AS item
+    MATCH (a:Archive { id: item.archiveId })
 
     WHERE
         EXISTS {
-            MATCH (:Archive)-[r:CONTAINS]->(a)
+            MATCH (:Root|Archive)-[r:CONTAINS]->(a)
             WHERE r.deletedAt IS NULL
         }
         OR (
-            $showDeleted
+            item.showDeleted
             AND EXISTS {
-                MATCH (:Archive)-[r:CONTAINS]->(a)
+                MATCH (:Root|Archive)-[r:CONTAINS]->(a)
                 WHERE r.deletedAt IS NOT NULL
             }
             AND NOT EXISTS {
-                MATCH (:Archive)-[r:CONTAINS]->(a)
+                MATCH (:Root|Archive)-[r:CONTAINS]->(a)
                 WHERE r.deletedAt IS NULL
             }
         )

@@ -5,10 +5,10 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export type PostApiV1Id200ArchiveStatus = typeof PostApiV1Id200ArchiveStatus[keyof typeof PostApiV1Id200ArchiveStatus];
+export type PostApiV1ArchiveIdBatch200ItemArchiveStatus = typeof PostApiV1ArchiveIdBatch200ItemArchiveStatus[keyof typeof PostApiV1ArchiveIdBatch200ItemArchiveStatus];
 
 
-export const PostApiV1Id200ArchiveStatus = {
+export const PostApiV1ArchiveIdBatch200ItemArchiveStatus = {
   ONGOING: 'ONGOING',
   COMPLETED: 'COMPLETED',
   HIATUS: 'HIATUS',

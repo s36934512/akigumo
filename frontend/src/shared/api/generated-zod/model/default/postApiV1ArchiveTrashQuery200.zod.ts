@@ -25,9 +25,7 @@ export const PostApiV1ArchiveTrashQuery200 = zod.union([zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "description": zod.string().nullable(),
-  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
-
-}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value'),
+  "metadata": zod.unknown().optional(),
   "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
   "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
   "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
@@ -57,9 +55,7 @@ export const PostApiV1ArchiveTrashQuery200 = zod.union([zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "description": zod.string().nullable(),
-  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
-
-}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value'),
+  "metadata": zod.unknown().optional(),
   "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
   "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
   "publishedDate": zod.iso.datetime({"offset":true}).nullable(),

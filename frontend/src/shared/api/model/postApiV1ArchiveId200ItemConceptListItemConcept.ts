@@ -4,18 +4,13 @@
  * My API
  * OpenAPI spec version: 1.0.0
  */
-import type { PostApiV1Id200ConceptListItemConceptMetadata } from './postApiV1Id200ConceptListItemConceptMetadata';
 
-export type PostApiV1Id200ConceptListItemConcept = {
+export type PostApiV1ArchiveId200ItemConceptListItemConcept = {
   id: string;
   name: string;
   /** @nullable */
   description: string | null;
-  /**
-     * Arbitrary JSON value
-     * @nullable
-     */
-  metadata: PostApiV1Id200ConceptListItemConceptMetadata;
+  metadata?: unknown;
   systemMetadata?: unknown;
   version: number;
   createdAt: string;

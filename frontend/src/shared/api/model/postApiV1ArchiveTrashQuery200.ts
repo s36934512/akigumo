@@ -23,11 +23,7 @@ export type PostApiV1ArchiveTrashQuery200 = {
   name: string;
   /** @nullable */
   description: string | null;
-  /**
-     * Arbitrary JSON value
-     * @nullable
-     */
-  metadata: string | number | boolean | { [key: string]: unknown } | unknown[] | null;
+  metadata?: unknown;
   type: 'WORK' | 'SERIES' | 'COLLECTION' | 'FILE_CONTAINER';
   status: 'ONGOING' | 'COMPLETED' | 'HIATUS' | 'UPCOMING' | 'DRAFT' | 'PRIVATE' | 'ACTIVE' | 'ARCHIVED' | 'LOCKED' | 'HIDDEN' | 'PROCESSING' | 'DELETED' | 'FAILED';
   /** @nullable */
@@ -63,11 +59,7 @@ export type PostApiV1ArchiveTrashQuery200 = {
   name: string;
   /** @nullable */
   description: string | null;
-  /**
-     * Arbitrary JSON value
-     * @nullable
-     */
-  metadata: string | number | boolean | { [key: string]: unknown } | unknown[] | null;
+  metadata?: unknown;
   type: 'WORK' | 'SERIES' | 'COLLECTION' | 'FILE_CONTAINER';
   status: 'ONGOING' | 'COMPLETED' | 'HIATUS' | 'UPCOMING' | 'DRAFT' | 'PRIVATE' | 'ACTIVE' | 'ARCHIVED' | 'LOCKED' | 'HIDDEN' | 'PROCESSING' | 'DELETED' | 'FAILED';
   /** @nullable */

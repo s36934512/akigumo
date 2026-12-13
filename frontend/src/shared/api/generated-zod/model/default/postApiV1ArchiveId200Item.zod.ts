@@ -6,14 +6,12 @@
  */
 import * as zod from 'zod';
 
-export const PostApiV1Id200 = zod.object({
+export const PostApiV1ArchiveId200Item = zod.object({
   "archive": zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "description": zod.string().nullable(),
-  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
-
-}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value'),
+  "metadata": zod.unknown().optional(),
   "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
   "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
   "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
@@ -27,9 +25,7 @@ export const PostApiV1Id200 = zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "description": zod.string().nullable(),
-  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
-
-}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value'),
+  "metadata": zod.unknown().optional(),
   "systemMetadata": zod.unknown().optional(),
   "version": zod.int(),
   "createdAt": zod.iso.datetime({"offset":true}),
@@ -42,5 +38,5 @@ export const PostApiV1Id200 = zod.object({
 }))
 })
 
-export type PostApiV1Id200 = zod.input<typeof PostApiV1Id200>;
-export type PostApiV1Id200Output = zod.output<typeof PostApiV1Id200>;
+export type PostApiV1ArchiveId200Item = zod.input<typeof PostApiV1ArchiveId200Item>;
+export type PostApiV1ArchiveId200ItemOutput = zod.output<typeof PostApiV1ArchiveId200Item>;

@@ -56,21 +56,19 @@ export const PostApiV1ArchiveReferenceResponse = zod.array(PostApiV1ArchiveRefer
  * 根據 Archive ID 取得 Archive 詳細資料及其結構。
  * @summary 取得 Archive 結構
  */
-export const postApiV1IdBodyShowDeletedDefault = false;
+export const postApiV1ArchiveIdBodyShowDeletedDefault = false;
 
-export const PostApiV1IdBody = zod.object({
+export const PostApiV1ArchiveIdBody = zod.object({
   "archiveId": zod.uuid(),
-  "showDeleted": zod.boolean().default(postApiV1IdBodyShowDeletedDefault)
+  "showDeleted": zod.boolean().default(postApiV1ArchiveIdBodyShowDeletedDefault)
 })
 
-export const PostApiV1IdResponse = zod.object({
+export const PostApiV1ArchiveIdResponseItem = zod.object({
   "archive": zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "description": zod.string().nullable(),
-  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
-
-}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value'),
+  "metadata": zod.unknown().optional(),
   "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
   "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
   "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
@@ -84,9 +82,7 @@ export const PostApiV1IdResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "description": zod.string().nullable(),
-  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
-
-}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value'),
+  "metadata": zod.unknown().optional(),
   "systemMetadata": zod.unknown().optional(),
   "version": zod.int(),
   "createdAt": zod.iso.datetime({"offset":true}),
@@ -98,6 +94,52 @@ export const PostApiV1IdResponse = zod.object({
   "type": zod.string().nullable()
 }))
 })
+export const PostApiV1ArchiveIdResponse = zod.array(PostApiV1ArchiveIdResponseItem)
+
+/**
+ * 根據 Archive ID 取得 Archive 詳細資料及其結構。
+ * @summary 批次取得 Archive 結構
+ */
+export const postApiV1ArchiveIdBatchBodyShowDeletedDefault = false;
+
+export const PostApiV1ArchiveIdBatchBodyItem = zod.object({
+  "archiveId": zod.uuid(),
+  "showDeleted": zod.boolean().default(postApiV1ArchiveIdBatchBodyShowDeletedDefault)
+})
+export const PostApiV1ArchiveIdBatchBody = zod.array(PostApiV1ArchiveIdBatchBodyItem).min(1)
+
+export const PostApiV1ArchiveIdBatchResponseItem = zod.object({
+  "archive": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "description": zod.string().nullable(),
+  "metadata": zod.unknown().optional(),
+  "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
+  "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
+  "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "updatedAt": zod.iso.datetime({"offset":true}),
+  "deletedAt": zod.iso.datetime({"offset":true}).nullable()
+}),
+  "currentFileId": zod.uuid().nullable(),
+  "conceptList": zod.array(zod.object({
+  "concept": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "description": zod.string().nullable(),
+  "metadata": zod.unknown().optional(),
+  "systemMetadata": zod.unknown().optional(),
+  "version": zod.int(),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "updatedAt": zod.iso.datetime({"offset":true}),
+  "deletedAt": zod.iso.datetime({"offset":true}).nullable(),
+  "verifiedAt": zod.iso.datetime({"offset":true}).nullable(),
+  "verifiedBy": zod.string().nullable()
+}),
+  "type": zod.string().nullable()
+}))
+})
+export const PostApiV1ArchiveIdBatchResponse = zod.array(PostApiV1ArchiveIdBatchResponseItem)
 
 /**
  * 提交 Archive 與 Concept 的關聯建立請求，並回傳流程追蹤 ID。
@@ -304,9 +346,7 @@ export const PostApiV1ArchiveQueryResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "description": zod.string().nullable(),
-  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
-
-}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value'),
+  "metadata": zod.unknown().optional(),
   "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
   "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
   "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
@@ -431,9 +471,7 @@ export const PostApiV1ArchiveTrashQueryResponse = zod.union([zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "description": zod.string().nullable(),
-  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
-
-}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value'),
+  "metadata": zod.unknown().optional(),
   "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
   "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
   "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
@@ -463,9 +501,7 @@ export const PostApiV1ArchiveTrashQueryResponse = zod.union([zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "description": zod.string().nullable(),
-  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
-
-}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value'),
+  "metadata": zod.unknown().optional(),
   "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
   "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
   "publishedDate": zod.iso.datetime({"offset":true}).nullable(),

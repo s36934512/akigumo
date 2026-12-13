@@ -6,23 +6,17 @@ import { prisma } from "#app/infrastructure/database/prisma.js";
 import type { ArchiveById } from "../api/schema.js";
 import { query } from "./cypher.js";
 
-export async function getArchiveById(payload: ArchiveById) {
-    const { archiveId, showDeleted } = payload;
-
+export async function getArchiveListById(payload: ArchiveById[]) {
     const { records } = await driver.executeQuery(
         query,
         {
-            archiveId,
-            showDeleted,
+            archiveList: payload,
         },
         { database: "neo4j" },
     );
 
-    const record = records[0];
-
-    if (!record) return null;
-
-    const structure = {
+    const structureList = records.map((record) => ({
+        archiveId: z.uuid().parse(record.get("archiveId")),
         currentFileId: z.uuid().nullable().parse(record.get("currentFileId")),
         conceptList: z
             .object({
@@ -31,23 +25,27 @@ export async function getArchiveById(payload: ArchiveById) {
             })
             .array()
             .parse(record.get("conceptList")),
-    };
+    }));
 
-    const conceptTypeMap = new Map(
-        structure.conceptList.map(({ conceptId, type }) => [conceptId, type]),
-    );
+    const archiveIdList = structureList.map(({ archiveId }) => archiveId);
 
-    const [archive, concept] = await Promise.all([
-        prisma.archive.findUnique({
+    const conceptIdList = [
+        ...new Set(
+            structureList.flatMap(({ conceptList }) =>
+                conceptList.map(({ conceptId }) => conceptId),
+            ),
+        ),
+    ];
+
+    const [archiveList, conceptList] = await Promise.all([
+        prisma.archive.findMany({
             where: {
-                id: archiveId,
+                id: { in: archiveIdList },
             },
         }),
         prisma.concept.findMany({
             where: {
-                id: {
-                    in: structure.conceptList.map(({ conceptId }) => conceptId),
-                },
+                id: { in: conceptIdList },
             },
             omit: {
                 systemMetadata: true,
@@ -55,14 +53,31 @@ export async function getArchiveById(payload: ArchiveById) {
         }),
     ]);
 
-    if (!archive) return null;
+    const archiveMap = new Map(
+        archiveList.map((archive) => [archive.id, archive]),
+    );
 
-    return {
-        archive,
-        currentFileId: structure.currentFileId,
-        conceptList: concept.map((concept) => ({
-            concept,
-            type: conceptTypeMap.get(concept.id) ?? null,
-        })),
-    };
+    const conceptMap = new Map(
+        conceptList.map((concept) => [concept.id, concept]),
+    );
+
+    return structureList.flatMap((structure) => {
+        const archive = archiveMap.get(structure.archiveId);
+
+        if (!archive) return [];
+
+        return [
+            {
+                archive,
+                currentFileId: structure.currentFileId,
+                conceptList: structure.conceptList.flatMap(
+                    ({ conceptId, type }) => {
+                        const concept = conceptMap.get(conceptId);
+
+                        return concept ? [{ concept, type }] : [];
+                    },
+                ),
+            },
+        ];
+    });
 }

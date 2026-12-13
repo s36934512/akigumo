@@ -33,6 +33,10 @@ import type {
   PostApiV1ArchiveConceptRemoveBody,
   PostApiV1ArchiveCreate202,
   PostApiV1ArchiveCreateBody,
+  PostApiV1ArchiveId200Item,
+  PostApiV1ArchiveIdBatch200Item,
+  PostApiV1ArchiveIdBatchBodyItem,
+  PostApiV1ArchiveIdBody,
   PostApiV1ArchiveIntent200,
   PostApiV1ArchiveIntentBody,
   PostApiV1ArchiveOrderList200,
@@ -47,8 +51,6 @@ import type {
   PostApiV1ArchiveRestoreBodyItem,
   PostApiV1ArchiveTrashQuery200,
   PostApiV1ArchiveTrashQueryBody,
-  PostApiV1Id200,
-  PostApiV1IdBody,
   PostApiV1OntologyEditor202,
   PostApiV1OntologyEditorBatch202,
   PostApiV1OntologyEditorBatchBodyItem,
@@ -194,13 +196,28 @@ export class DefaultService {
  * 根據 Archive ID 取得 Archive 詳細資料及其結構。
  * @summary 取得 Archive 結構
  */
- postApiV1Id<TData = PostApiV1Id200>(
-    postApiV1IdBody?: PostApiV1IdBody,
+ postApiV1ArchiveId<TData = PostApiV1ArchiveId200Item[]>(
+    postApiV1ArchiveIdBody?: PostApiV1ArchiveIdBody,
     ) {
       return angularHttp<TData>(
-      {url: `/api/v1/id`, method: 'POST',
+      {url: `/api/v1/archive/id`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: postApiV1IdBody
+      data: postApiV1ArchiveIdBody
+    },
+      this.http,
+      );
+    }
+  /**
+ * 根據 Archive ID 取得 Archive 詳細資料及其結構。
+ * @summary 批次取得 Archive 結構
+ */
+ postApiV1ArchiveIdBatch<TData = PostApiV1ArchiveIdBatch200Item[]>(
+    postApiV1ArchiveIdBatchBodyItem?: PostApiV1ArchiveIdBatchBodyItem[],
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/id/batch`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ArchiveIdBatchBodyItem
     },
       this.http,
       );
@@ -550,7 +567,8 @@ export class DefaultService {
 export type GetApiV1StreamClientResult = NonNullable<string>
 export type PostApiV1ArchiveAttachClientResult = NonNullable<PostApiV1ArchiveAttach202>
 export type PostApiV1ArchiveReferenceClientResult = NonNullable<PostApiV1ArchiveReference200Item[]>
-export type PostApiV1IdClientResult = NonNullable<PostApiV1Id200>
+export type PostApiV1ArchiveIdClientResult = NonNullable<PostApiV1ArchiveId200Item[]>
+export type PostApiV1ArchiveIdBatchClientResult = NonNullable<PostApiV1ArchiveIdBatch200Item[]>
 export type PostApiV1ArchiveConceptClientResult = NonNullable<PostApiV1ArchiveConcept202>
 export type PostApiV1ArchiveConceptPairClientResult = NonNullable<PostApiV1ArchiveConceptPair202>
 export type PostApiV1ArchiveConceptRemoveClientResult = NonNullable<PostApiV1ArchiveConceptRemove202>
