@@ -20,11 +20,15 @@ import type {
     PostApiV1ArchiveTrashQuery200,
 } from "#app/shared/api/generated-zod/model";
 
-type ArchiveDetailMode = "normal" | "trash";
 type ArchiveDeletionItem = Extract<
     z.infer<typeof PostApiV1ArchiveTrashQuery200>,
     { type: "trash" }
 >["deletionList"][number];
+
+type OpenedDeletion = {
+    archiveId: string;
+    deletion: ArchiveDeletionItem;
+};
 
 @Component({
     selector: "widget-archive-detail-panel",
@@ -40,9 +44,10 @@ export class ArchiveDetailPanelComponent {
     private readonly archiveRestoreMutation = inject(ArchiveRestoreMutation);
 
     readonly archiveId = input.required<string>();
-    readonly mode = input<ArchiveDetailMode>("normal");
+
     readonly deletion = input<ArchiveDeletionItem | null>(null);
-    readonly parent = input.required<DeleteApiV1ArchiveBody["parent"]>();
+    readonly parent = input<DeleteApiV1ArchiveBody["parent"]>();
+    readonly deletionId = input<string | null>(null);
 
     readonly closed = output<void>();
     readonly restored = output<void>();
@@ -94,21 +99,14 @@ export class ArchiveDetailPanelComponent {
     }
 
     protected onRestore(): void {
-        const deletion = this.deletion();
+        const deletionId = this.deletionId();
 
-        if (!deletion) {
+        if (!deletionId) {
             return;
         }
 
-        this.archiveRestoreMutation.restore.mutate(
-            [
-                {
-                    deletionId: "placehold",
-                },
-            ],
-            {
-                onSuccess: () => this.restored.emit(),
-            },
-        );
+        this.archiveRestoreMutation.restore.mutate([{ deletionId }], {
+            onSuccess: () => this.restored.emit(),
+        });
     }
 }
