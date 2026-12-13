@@ -7,16 +7,14 @@ import {
 import { MachineContextSchema } from "#app/workflow/index.js";
 
 import {
+    ArchiveIntegrationEvent,
     ArchiveNotifyBootstrapEvent,
     ArchiveNotifyEvent,
     ArchiveStorageEvent,
     ArchiveTranscodeEvent,
     ArchiveUncompressEvent,
-} from "../core/processor/index.js";
-import {
-    ArchiveIntegrationEvent,
     StrategySchema,
-} from "../core/processor/workflow-input.js";
+} from "../core/processor/index.js";
 
 const ChildResultSchema = z.enum(["SUCCESS", "FAILURE"]);
 export type ChildResult = z.infer<typeof ChildResultSchema>;

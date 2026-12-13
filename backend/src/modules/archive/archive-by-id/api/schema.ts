@@ -1,7 +1,9 @@
 import { z } from "zod";
 
-import { ArchiveOpenapiSchema } from "#app/modules/archive/schema/index.js";
-import { ConceptOpenapiSchema } from "#app/modules/ontology/schema/index.js";
+import {
+    ArchiveModelSchema,
+    ConceptModelSchema,
+} from "#app/generated/zod/schemas/index.js";
 
 export const ArchiveByIdSchema = z.object({
     archiveId: z.uuid(),
@@ -11,11 +13,11 @@ export const ArchiveByIdSchema = z.object({
 export type ArchiveById = z.infer<typeof ArchiveByIdSchema>;
 
 export const ArchiveByIdResponseSchema = z.object({
-    archive: ArchiveOpenapiSchema,
+    archive: ArchiveModelSchema,
     currentFileId: z.uuid().nullable(),
     conceptList: z
         .object({
-            concept: ConceptOpenapiSchema,
+            concept: ConceptModelSchema,
             type: z.string().nullable(),
         })
         .array(),

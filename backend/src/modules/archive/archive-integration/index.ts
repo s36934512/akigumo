@@ -1,11 +1,13 @@
 import {
     archiveChildCompletionReportedProcessor,
     archiveDispatchProcessor,
+    archiveIntegrationWorkflowInputProcessor,
     archiveNotifyProcessor,
     archiveStorageProcessor,
     archiveTranscodeProcessor,
     archiveUncompressProcessor,
 } from "./core/processor/index.js";
+
 import { machine } from "./machine/machine.js";
 import { WORKFLOW_TYPE } from "./workflow.js";
 
@@ -29,5 +31,6 @@ export const capability = {
         archiveStorageProcessor,
         archiveTranscodeProcessor,
         archiveUncompressProcessor,
+        archiveIntegrationWorkflowInputProcessor,
     ],
 };

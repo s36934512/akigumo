@@ -104,12 +104,27 @@ export async function getTrashRootList(payload: PaginationQuery) {
             };
         });
 
+        const parent =
+            deletion.parentType === "ROOT"
+                ? {
+                      type: "ROOT" as const,
+                  }
+                : (() => {
+                      if (!deletion.parentId) {
+                          throw new Error(
+                              `Archive parent ID is missing: ${deletion.id}`,
+                          );
+                      }
+
+                      return {
+                          type: "ARCHIVE" as const,
+                          archiveId: deletion.parentId,
+                      };
+                  })();
+
         return {
             id: deletion.id,
-            parent: {
-                type: deletion.parentType,
-                ...(deletion.parentId ? { archiveId: deletion.parentId } : {}),
-            },
+            parent,
             deletedAt: deletion.deletedAt,
             selectedArchiveList,
             affectedArchiveCount: affectedArchiveCountMap.get(deletion.id) ?? 0,

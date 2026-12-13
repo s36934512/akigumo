@@ -1,9 +1,15 @@
 import { z } from "zod";
-import { ArchiveTypeSchema } from "#app/generated/zod/schemas/index.js";
+
+import { ArchiveModelSchema, ArchiveTypeSchema } from "#app/generated/zod/schemas/index.js";
 import {
-    ArchiveOpenapiSchema,
+    
     ArchiveParentSchema,
 } from "#app/modules/archive/schema/index.js";
+
+
+
+
+
 import { PaginationSchema } from "#app/shared/schema/index.js";
 
 export const QueryScopeSchema = z.discriminatedUnion("type", [
@@ -40,7 +46,7 @@ export const ArchivePlacementSchema = z.object({
 });
 
 export const ArchiveCollectionItemSchema = z.object({
-    archive: ArchiveOpenapiSchema,
+    archive: ArchiveModelSchema,
     placement: ArchivePlacementSchema,
 
     currentFileId: z.uuid().nullable().optional(),

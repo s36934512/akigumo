@@ -1,9 +1,7 @@
 import { z } from "@hono/zod-openapi";
 
-import {
-    ArchiveOpenapiSchema,
-    ArchiveParentSchema,
-} from "#app/modules/archive/schema/index.js";
+import { ArchiveModelSchema } from "#app/generated/zod/schemas/index.js";
+import { ArchiveParentSchema } from "#app/modules/archive/schema/index.js";
 import {
     PaginationQuerySchema,
     PaginationSchema,
@@ -19,7 +17,7 @@ export const ConceptItemSchema = z.object({
 export const ConceptListSchema = ConceptItemSchema.array();
 
 export const ArchiveTrashItemSchema = z.object({
-    archive: ArchiveOpenapiSchema,
+    archive: ArchiveModelSchema,
     currentFileId: z.uuid().nullable(),
     conceptList: ConceptListSchema,
 });

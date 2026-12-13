@@ -28,3 +28,5 @@ export {
     ArchiveUncompressEvent,
     archiveUncompressProcessor,
 } from "./uncompress.js";
+
+export * from "./workflow-input.js";
