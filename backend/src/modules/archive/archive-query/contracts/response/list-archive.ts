@@ -35,7 +35,9 @@ export const ListArchiveResultSchema = z.object({
         total: z.int().nonnegative(),
         pageSize: z.int().positive(),
         nextCursor: z.string().nullable(),
+        previousCursor: z.string().nullable(),
         hasNextPage: z.boolean(),
+        hasPreviousPage: z.boolean(),
     }),
 });
 

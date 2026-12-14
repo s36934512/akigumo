@@ -293,6 +293,8 @@ class ArchiveDeleteOperation(BaseOperation):
                 IN $keepNodeList
             )
 
+        WITH relationship, startNode(relationship) AS parent
+        SET parent._collectionRevision = coalesce(parent._collectionRevision, 1) + 1
         SET
             relationship.deletionId = $deletionId,
             relationship.deletedAt = coalesce(

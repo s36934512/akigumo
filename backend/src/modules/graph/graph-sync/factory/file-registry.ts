@@ -1,8 +1,10 @@
 import { z } from "zod";
+import { ArchiveProjectionSchema } from "./archive-projection.js";
 
 const InputSchema = z.object({
     fileId: z.uuid(),
     archiveId: z.uuid(),
+    archive: ArchiveProjectionSchema,
     fileExtensionCode: z.string().nullish(),
     originalName: z.string().nullish(),
 });
@@ -14,12 +16,10 @@ const TaskPayloadSchema = InputSchema.transform((data) => ({
         fileType: data.fileExtensionCode ?? null,
     },
     archiveId: data.archiveId,
-    archiveProps: {
-        name: data.originalName ?? data.fileId,
-    },
+    archiveProps: data.archive,
 }));
 
-type InputPayload = z.infer<typeof InputSchema>;
+type InputPayload = z.input<typeof InputSchema>;
 
 export function buildFileRegistryTask(payload: InputPayload) {
     return TaskPayloadSchema.parse(payload);

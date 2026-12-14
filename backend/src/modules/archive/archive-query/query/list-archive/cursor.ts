@@ -5,10 +5,15 @@ import { z } from "zod";
 import { env } from "#app/config/env.js";
 
 import type { ListArchiveQuery } from "../../contracts/query/list-archive.js";
-import type { ArchiveQueryRevision } from "./revision.js";
+import {
+    type ArchiveQueryRevision,
+    ArchiveQueryRevisionSchema,
+} from "./revision.js";
 
 const CURSOR_VERSION = 1;
 const CURSOR_TTL_MS = 30 * 60 * 1000;
+
+const ArchiveCursorDirectionSchema = z.enum(["NEXT", "PREVIOUS"]);
 
 const ArchiveCursorPositionSchema = z.object({
     archiveId: z.uuid(),
@@ -19,17 +24,20 @@ const ArchiveCursorPayloadSchema = z.object({
     version: z.literal(CURSOR_VERSION),
     queryHash: z.string().length(64),
 
-    revision: z.object({
-        collectionRevision: z.string(),
-        archiveDataRevision: z.string(),
-    }),
+    revision: ArchiveQueryRevisionSchema,
 
-    after: ArchiveCursorPositionSchema,
+    direction: ArchiveCursorDirectionSchema,
+
+    position: ArchiveCursorPositionSchema,
 
     total: z.number().int().nonnegative(),
 
     expiresAt: z.number().int().positive(),
 });
+
+export type ArchiveCursorDirection = z.infer<
+    typeof ArchiveCursorDirectionSchema
+>;
 
 export type ArchiveCursorPosition = z.infer<typeof ArchiveCursorPositionSchema>;
 
@@ -38,7 +46,8 @@ export type ArchiveCursorPayload = z.infer<typeof ArchiveCursorPayloadSchema>;
 type CreateArchiveCursorInput = {
     queryHash: string;
     revision: ArchiveQueryRevision;
-    after: ArchiveCursorPosition;
+    direction: ArchiveCursorDirection;
+    position: ArchiveCursorPosition;
     total: number;
 };
 
@@ -95,7 +104,9 @@ export function encodeArchiveCursor(input: CreateArchiveCursorInput): string {
 
         revision: input.revision,
 
-        after: input.after,
+        direction: input.direction,
+
+        position: input.position,
 
         total: input.total,
 
@@ -131,6 +142,7 @@ export function decodeArchiveCursor(
     const actualSignature = Buffer.from(signature, "base64url");
 
     if (
+        actualSignature.toString("base64url") !== signature ||
         expectedSignature.length !== actualSignature.length ||
         !timingSafeEqual(expectedSignature, actualSignature)
     ) {

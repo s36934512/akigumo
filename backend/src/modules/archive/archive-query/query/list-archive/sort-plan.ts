@@ -1,10 +1,19 @@
 import type { ListArchiveQuery } from "../../contracts/query/list-archive.js";
 
+import type { ArchiveCursorDirection } from "./cursor.js";
+
 type ArchiveSortInput = ListArchiveQuery["sort"];
 type ArchiveSortField = ArchiveSortInput[number]["field"];
 type ArchiveSortDirection = ArchiveSortInput[number]["direction"];
 
 type ArchiveSortPlanField = ArchiveSortField | "id";
+
+type ArchiveSortValueType = "STRING" | "DATETIME";
+
+type ArchiveSortDefinition = {
+    expression: string;
+    valueType: ArchiveSortValueType;
+};
 
 export type ArchiveSortPlanItem = {
     field: ArchiveSortPlanField;
@@ -22,30 +31,36 @@ export type ArchiveSortPlan = {
 
 /**
  * 固定欄位白名單，不允許使用者直接提供 Cypher expression。
- *
- * sourceNameSortKey、sourceCreatedAt、sourceUpdatedAt
- * 是 PostgreSQL 資料投影到 Neo4j 的欄位。
  */
-const SORT_EXPRESSION_MAP = {
-    position: "r.position",
-    name: "i.name",
-    createdAt: "i.sourceCreatedAt",
-    updatedAt: "i.sourceUpdatedAt",
-} as const satisfies Record<ArchiveSortField, string>;
+const SORT_DEFINITION_MAP = {
+    position: {
+        expression: "r.position",
+        valueType: "STRING",
+    },
+    name: {
+        expression: "i.name",
+        valueType: "STRING",
+    },
+    createdAt: {
+        expression: "i.sourceCreatedAt",
+        valueType: "DATETIME",
+    },
+    updatedAt: {
+        expression: "coalesce(i.sourceUpdatedAt, i.sourceCreatedAt)",
+        valueType: "DATETIME",
+    },
+} as const satisfies Record<ArchiveSortField, ArchiveSortDefinition>;
 
-function getParameterExpression(
-    field: ArchiveSortField,
-    index: number,
+function getCursorValueExpression(
+    valueType: ArchiveSortValueType,
+    parameterName: string,
 ): string {
-    const parameter = `$cursorValue${index}`;
+    switch (valueType) {
+        case "STRING":
+            return `$${parameterName}`;
 
-    switch (field) {
-        case "createdAt":
-        case "updatedAt":
-            return `datetime(${parameter})`;
-
-        default:
-            return parameter;
+        case "DATETIME":
+            return `datetime($${parameterName})`;
     }
 }
 
@@ -59,17 +74,25 @@ function getCursorOperator(direction: ArchiveSortDirection): ">" | "<" {
  * - Keyset Cursor Predicate
  * - Cursor 排序值投影
  *
- * id 永遠追加 ASC，確保排序具有唯一性。
+ * 追加 id ASC，確保排序具有唯一性。
  */
 export function createArchiveSortPlan(
     sortList: ArchiveSortInput,
+    direction: ArchiveCursorDirection,
 ): ArchiveSortPlan {
-    const sortPlanList: ArchiveSortPlanItem[] = sortList.map((item, index) => ({
-        field: item.field,
-        direction: item.direction,
-        expression: SORT_EXPRESSION_MAP[item.field],
-        parameterExpression: getParameterExpression(item.field, index),
-    }));
+    const sortPlanList: ArchiveSortPlanItem[] = sortList.map((sort, index) => {
+        const definition = SORT_DEFINITION_MAP[sort.field];
+
+        return {
+            field: sort.field,
+            direction: sort.direction,
+            expression: definition.expression,
+            parameterExpression: getCursorValueExpression(
+                definition.valueType,
+                `cursorValue${index}`,
+            ),
+        };
+    });
 
     sortPlanList.push({
         field: "id",
@@ -77,6 +100,12 @@ export function createArchiveSortPlan(
         expression: "i.id",
         parameterExpression: "$cursorId",
     });
+
+    if (direction === "PREVIOUS") {
+        for (const item of sortPlanList) {
+            item.direction = item.direction === "asc" ? "desc" : "asc";
+        }
+    }
 
     const orderByClause = sortPlanList
         .map((item) => `${item.expression} ${item.direction.toUpperCase()}`)
@@ -99,7 +128,7 @@ export function createArchiveSortPlan(
 
     const cursorProjectionList = sortPlanList
         .slice(0, -1)
-        .map((item, index) => `${item.expression} AS cursorValue${index}`);
+        .map((item) => item.expression);
 
     return {
         sortPlanList,

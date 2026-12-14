@@ -96,6 +96,7 @@ async function fileRegistryHandler(payload: Payload) {
         buildFileRegistryTask({
             fileId: file.id,
             archiveId: archive.id,
+            archive,
             fileExtensionCode: file.extensionCode,
             originalName: file.originalName,
         }),

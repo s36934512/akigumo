@@ -90,9 +90,7 @@ class ArchiveRestoreOperation(BaseOperation):
             """
         else:
             excluded_relationship_query = """
-                WITH
-                    scopeRelationshipList,
-                    [] AS excludedRelationshipList
+                WITH *, [] AS excludedRelationshipList
             """
 
         query = f"""
@@ -173,6 +171,9 @@ class ArchiveRestoreOperation(BaseOperation):
                 END AS restoreRelationshipList
 
             FOREACH (relationship IN restoreRelationshipList |
+                FOREACH (owner IN [startNode(relationship)] |
+                    SET owner._collectionRevision = coalesce(owner._collectionRevision, 1) + 1
+                )
                 REMOVE relationship.deletionId, relationship.deletedAt
             )
 

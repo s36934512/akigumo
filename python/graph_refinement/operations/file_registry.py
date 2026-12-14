@@ -32,8 +32,8 @@ class FileRegistryOperation(BaseOperation):
         if parent_type not in ("ROOT", "ARCHIVE"):
             raise ValueError(f"Unsupported parent type: {parent_type}")
 
-        if parent_type == "ARCHIVE" and not parent.get("id"):
-            raise ValueError("parent.id is required for ARCHIVE")
+        if parent_type == "ARCHIVE" and not (parent.get("archiveId") or parent.get("id")):
+            raise ValueError("parent.archiveId is required for ARCHIVE")
 
         item_list = payload.get("itemList")
 
@@ -93,7 +93,7 @@ class FileRegistryOperation(BaseOperation):
         await append_contains_batch(
             tx=tx,
             parent_type=parent["type"],
-            parent_id=parent.get("id"),
+            parent_id=parent.get("archiveId") or parent.get("id"),
             child_id_list=[item["archiveId"] for item in item_list],
         )
 

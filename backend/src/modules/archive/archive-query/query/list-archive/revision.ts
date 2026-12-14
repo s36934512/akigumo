@@ -2,8 +2,8 @@ import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
 export const ArchiveQueryRevisionSchema = z.object({
-    collectionRevision: z.string(),
-    archiveDataRevision: z.string(),
+    collectionRevision: z.string().regex(/^\d+$/),
+    archiveDataRevision: z.string().regex(/^\d+$/),
 });
 
 export type ArchiveQueryRevision = z.infer<typeof ArchiveQueryRevisionSchema>;

@@ -101,7 +101,8 @@ async def append_contains(
         MATCH (parent:Root {singletonKey: $singletonKey})
         MATCH (child:Archive {id: $childId})
         MERGE (parent)-[relationship:CONTAINS]->(child)
-        ON CREATE SET relationship.position = $position
+        ON CREATE SET relationship.position = $position,
+                parent._collectionRevision = coalesce(parent._collectionRevision, 1) + 1
         RETURN
             child.id AS childId,
             relationship.position AS position
@@ -117,7 +118,8 @@ async def append_contains(
         MATCH (parent:Archive {id: $parentId})
         MATCH (child:Archive {id: $childId})
         MERGE (parent)-[relationship:CONTAINS]->(child)
-        ON CREATE SET relationship.position = $position
+        ON CREATE SET relationship.position = $position,
+                parent._collectionRevision = coalesce(parent._collectionRevision, 1) + 1
         RETURN
             child.id AS childId,
             relationship.position AS position
@@ -179,7 +181,8 @@ async def append_contains_batch(
             MATCH (parent:Root {singletonKey: $singletonKey})
             MATCH (child:Archive {id: $childId})
             MERGE (parent)-[relationship:CONTAINS]->(child)
-            ON CREATE SET relationship.position = $position
+            ON CREATE SET relationship.position = $position,
+                parent._collectionRevision = coalesce(parent._collectionRevision, 1) + 1
             RETURN
                 child.id AS childId,
                 relationship.position AS position
@@ -195,7 +198,8 @@ async def append_contains_batch(
             MATCH (parent:Archive {id: $parentId})
             MATCH (child:Archive {id: $childId})
             MERGE (parent)-[relationship:CONTAINS]->(child)
-            ON CREATE SET relationship.position = $position
+            ON CREATE SET relationship.position = $position,
+                parent._collectionRevision = coalesce(parent._collectionRevision, 1) + 1
             RETURN
                 child.id AS childId,
                 relationship.position AS position

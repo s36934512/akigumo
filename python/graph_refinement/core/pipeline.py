@@ -1,4 +1,5 @@
 import structlog
+from neo4j import AsyncManagedTransaction
 from infrastructure.database.neo4j import Neo4jClient
 
 from graph_refinement.core.context import (
@@ -33,8 +34,21 @@ class Pipeline:
 
         operation.validate(request.payload)
 
-        result = await self.neo4j_client.execute_write_transaction(
-            lambda tx: operation.execute(context, tx)
-        )
+        async def execute_operation(tx: AsyncManagedTransaction) -> OperationResult:
+            # Placement-only mutations version their actual parents in Cypher.
+            # Archive, file and concept projections can affect multiple scopes.
+            if request.operation not in {
+                "CONTAINS_POSITION", "ARCHIVE_DELETE", "ARCHIVE_RESTORE"
+            }:
+                result = await tx.run(
+                    """
+                    MATCH (root:Root {singletonKey: "ROOT"})
+                    SET root._archiveDataRevision =
+                        coalesce(root._archiveDataRevision, 1) + 1
+                    RETURN root._archiveDataRevision AS revision
+                    """
+                )
+                await result.single(strict=True)
+            return await operation.execute(context, tx)
 
-        return result
+        return await self.neo4j_client.execute_write_transaction(execute_operation)

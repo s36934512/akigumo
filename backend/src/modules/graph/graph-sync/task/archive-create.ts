@@ -1,10 +1,9 @@
 import { z } from "zod";
-
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { ArchiveParentSchema } from "#app/modules/archive/schema/index.js";
-
 import { buildGraphOperation } from "../core/operation.js";
 import { defineGraphSyncTask } from "../core/task.js";
+import { ArchiveProjectionSchema } from "../factory/archive-projection.js";
 
 const PayloadSchema = z.object({
     archiveId: z.uuid(),
@@ -25,6 +24,8 @@ export const archiveCreateTask = defineGraphSyncTask({
                 id: true,
                 type: true,
                 name: true,
+                createdAt: true,
+                updatedAt: true,
             },
         });
 
@@ -35,9 +36,7 @@ export const archiveCreateTask = defineGraphSyncTask({
         return buildGraphOperation("ARCHIVE_CREATE", {
             archiveId,
             archiveType: archive.type,
-            archiveProps: {
-                name: archive.name,
-            },
+            archiveProps: ArchiveProjectionSchema.parse(archive),
             parentList,
         });
     },

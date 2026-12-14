@@ -30,10 +30,9 @@ async def initialize_root(client: Neo4jClient) -> None:
     await client.execute_write_query(
         """
         MERGE (root:Root {singletonKey: $singletonKey})
-        ON CREATE SET
-            root.createdAt = datetime(),
-            root._collectionRevision = 1,
-            root._archiveDataRevision = 1
+        ON CREATE SET root.createdAt = datetime()
+        SET root._collectionRevision = coalesce(root._collectionRevision, 1),
+            root._archiveDataRevision = coalesce(root._archiveDataRevision, 1)
         """,
         {"singletonKey": "ROOT"},
     )

@@ -38,6 +38,7 @@ class ArchiveUncompressOperation(BaseOperation):
         FOREACH (_ IN CASE WHEN old IS NOT NULL THEN [1] ELSE [] END |
             MERGE (p)-[new:CONTAINS]->(aw)
             ON CREATE SET new.position = position
+            SET p._collectionRevision = coalesce(p._collectionRevision, 1) + 1
             DELETE old
         )
 
@@ -48,7 +49,8 @@ class ArchiveUncompressOperation(BaseOperation):
             {merge_file("group")}
             {merge_contains("af", "f")}
             MERGE (aw)-[r:CONTAINS]->(af)
-            ON CREATE SET r.position = group.position
+            ON CREATE SET r.position = group.position,
+                aw._collectionRevision = coalesce(aw._collectionRevision, 1) + 1
 
             RETURN count(*) AS childCount
         }}

@@ -1,7 +1,6 @@
-import type { PaginationQuery } from "@akigumo/contracts";
-
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
+import type { PaginationQuery } from "#app/shared/schema/index.js";
 import { uniqueArray } from "#app/utils/array.js";
 
 import type { OntologyResolver } from "../api/schema.js";

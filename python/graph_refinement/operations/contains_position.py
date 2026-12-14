@@ -244,6 +244,7 @@ class ContainsPositionOperation(BaseOperation):
             MATCH (parent:Root {singletonKey: $singletonKey})
                   -[relationship:CONTAINS]->
                   (child:Archive {id: $childId})
+            SET parent._collectionRevision = coalesce(parent._collectionRevision, 1) + 1
             DELETE relationship
             RETURN child.id AS childId
             """
@@ -257,6 +258,7 @@ class ContainsPositionOperation(BaseOperation):
             MATCH (parent:Archive {id: $parentId})
                   -[relationship:CONTAINS]->
                   (child:Archive {id: $childId})
+            SET parent._collectionRevision = coalesce(parent._collectionRevision, 1) + 1
             DELETE relationship
             RETURN child.id AS childId
             """
@@ -360,6 +362,7 @@ class ContainsPositionOperation(BaseOperation):
             MATCH (parent:Root {singletonKey: $singletonKey})
                   -[relationship:CONTAINS]->
                   (child:Archive {id: $childId})
+            SET parent._collectionRevision = coalesce(parent._collectionRevision, 1) + 1
             SET relationship.position = $position
             RETURN
                 child.id AS childId,
@@ -376,6 +379,7 @@ class ContainsPositionOperation(BaseOperation):
             MATCH (parent:Archive {id: $parentId})
                   -[relationship:CONTAINS]->
                   (child:Archive {id: $childId})
+            SET parent._collectionRevision = coalesce(parent._collectionRevision, 1) + 1
             SET relationship.position = $position
             RETURN
                 child.id AS childId,
@@ -565,6 +569,7 @@ class ContainsPositionOperation(BaseOperation):
                 (child:Archive {id: item.childId})
             WHERE relationship.deletedAt IS NULL
 
+            SET parent._collectionRevision = coalesce(parent._collectionRevision, 1) + 1
             SET relationship.position = item.position
 
             RETURN child.id AS childId, relationship.position AS position
@@ -583,6 +588,7 @@ class ContainsPositionOperation(BaseOperation):
                 (child:Archive {id: item.childId})
             WHERE relationship.deletedAt IS NULL
 
+            SET parent._collectionRevision = coalesce(parent._collectionRevision, 1) + 1
             SET relationship.position = item.position
             
             RETURN child.id AS childId, relationship.position AS position

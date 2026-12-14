@@ -101,23 +101,41 @@ function getConceptCypher(include: ArchiveStructureQuery["include"]) {
     `;
 }
 
+function getScopeCypher(scope: ArchiveStructureQuery["scope"]) {
+    return `
+        MATCH (root:Root { singletonKey: "ROOT" })
+        ${getScopeNodeCypher(scope)}
+    `;
+}
+
+export function getArchiveRevisionCypher(
+    scope: ArchiveStructureQuery["scope"],
+) {
+    return `
+        ${getScopeCypher(scope)}
+        RETURN coalesce(scopeNode._collectionRevision, 1) AS collectionRevision,
+               coalesce(root._archiveDataRevision, 1) AS archiveDataRevision
+    `;
+}
+
 export function getArchiveStructureCypher({
     scope,
     include,
+    includeTotal,
     sortPlan,
 }: {
     scope: ArchiveStructureQuery["scope"];
     include: ArchiveStructureQuery["include"];
+    includeTotal: boolean;
     sortPlan: ArchiveSortPlan;
 }) {
-    const scopeNodePart = getScopeNodeCypher(scope);
-    const wherePart = getWhereCypher();
-
-    // id 是 Sort Plan 自動追加的最後一個排序欄位，
-    // 不需要將 id 本身放入 cursorValueList。
-    const cursorValueExpressionList = sortPlan.sortPlanList
-        .slice(0, -1)
-        .map((item) => item.expression);
+    const filteredMatch = `${getMatchCypher} ${getWhereCypher()}`;
+    const totalPart = includeTotal
+        ? `CALL (scopeNode) {
+            ${filteredMatch}
+            RETURN count(DISTINCT i.id) AS total
+        }`
+        : "WITH scopeNode, null AS total";
 
     const includePart = [
         include.conceptList || include.conceptCount
@@ -144,53 +162,31 @@ export function getArchiveStructureCypher({
 
         `
             cursorValueList: [
-                ${cursorValueExpressionList.join(",\n")}
+                ${sortPlan.cursorProjectionList.join(",\n")}
             ]
         `,
     ].filter((part): part is string => part !== null);
 
     return `
-        MATCH (root:Root { singletonKey: "ROOT" })
-
-        ${scopeNodePart}
-
-        CALL (scopeNode) {
-            ${getMatchCypher}
-
-            ${wherePart}
-
-            RETURN count(DISTINCT i.id) AS total
-        }
+        ${getScopeCypher(scope)}
+        ${totalPart}
 
         CALL (scopeNode) {
-            ${getMatchCypher}
+            ${filteredMatch}
 
-            ${wherePart}
-
-            WITH DISTINCT i, r
-
-            WHERE
-                NOT $hasCursor
-                OR (
-                    ${sortPlan.cursorPredicate}
-                )
-
-            ORDER BY
-                ${sortPlan.orderByClause}
-
+            WITH i, r
+            WHERE NOT $hasCursor OR (${sortPlan.cursorPredicate})
+            ORDER BY ${sortPlan.orderByClause}
             LIMIT $fetchLimit
 
             ${includePart.join("\n")}
 
+            WITH * ORDER BY ${sortPlan.orderByClause}
             RETURN collect({
                 ${archiveFieldList.join(",\n")}
             }) AS archiveList
         }
 
-        RETURN
-            total,
-            scopeNode._collectionRevision AS collectionRevision,
-            root._archiveDataRevision AS archiveDataRevision,
-            archiveList
+        RETURN total, archiveList
     `;
 }

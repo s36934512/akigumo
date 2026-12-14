@@ -1,14 +1,15 @@
 import { z } from "zod";
-
 import { FileModelSchema } from "#app/generated/zod/schemas/index.js";
+import { ArchiveProjectionSchema } from "./archive-projection.js";
 
 const InputSchema = z.object({
     fileId: z.uuid(),
     fileName: z.string().nullish(),
     archiveId: z.uuid(),
-    archiveName: z.string().nullish(),
+    archive: ArchiveProjectionSchema,
     childrenArchiveList: FileModelSchema.extend({
         position: z.string(),
+        archive: ArchiveProjectionSchema,
     })
         .array()
         .min(1, "至少包含一個子項目"),
@@ -22,9 +23,7 @@ const TaskPayloadSchema = InputSchema.transform((data) => ({
         fileType: data.fileExtensionCode ?? null,
     },
     archiveId: data.archiveId,
-    archiveProps: {
-        name: data.archiveName ?? null,
-    },
+    archiveProps: data.archive,
     childrenArchiveList: data.childrenArchiveList.map((i) => ({
         fileId: i.id,
         fileProps: {
@@ -32,14 +31,12 @@ const TaskPayloadSchema = InputSchema.transform((data) => ({
             fileType: i.extensionCode ?? null,
         },
         archiveId: i.id,
-        archiveProps: {
-            name: i.originalName ?? i.id,
-        },
+        archiveProps: i.archive,
         position: i.position,
     })),
 }));
 
-type InputPayload = z.infer<typeof InputSchema>;
+type InputPayload = z.input<typeof InputSchema>;
 
 export function buildArchiveUncompressTask(payload: InputPayload) {
     return TaskPayloadSchema.parse(payload);

@@ -22,22 +22,32 @@ export const archiveUncompressTask = defineGraphSyncTask({
     execute: async (input) => {
         const { fileId, derivedFileIdList } = input;
 
-        const { archive, file, derivedFileList } = await prisma.$transaction(
-            async (tx) => {
-                const [file, derivedFileList] = await Promise.all([
-                    tx.file.findUnique({
-                        where: {
-                            id: fileId,
-                        },
-                    }),
-                    tx.file.findMany({
-                        where: {
-                            id: {
-                                in: derivedFileIdList,
+        const { archive, file, derivedFileList, childArchiveList } =
+            await prisma.$transaction(async (tx) => {
+                const [childArchiveList, file, derivedFileList] =
+                    await Promise.all([
+                        tx.archive.findMany({
+                            where: { id: { in: derivedFileIdList } },
+                            select: {
+                                id: true,
+                                name: true,
+                                createdAt: true,
+                                updatedAt: true,
                             },
-                        },
-                    }),
-                ]);
+                        }),
+                        tx.file.findUnique({
+                            where: {
+                                id: fileId,
+                            },
+                        }),
+                        tx.file.findMany({
+                            where: {
+                                id: {
+                                    in: derivedFileIdList,
+                                },
+                            },
+                        }),
+                    ]);
 
                 if (!file || !derivedFileList.length) {
                     throw new NonRetryableError("file not found");
@@ -60,9 +70,8 @@ export const archiveUncompressTask = defineGraphSyncTask({
                     operation: "UPSERT",
                 });
 
-                return { archive, file, derivedFileList };
-            },
-        );
+                return { archive, file, derivedFileList, childArchiveList };
+            });
 
         const sortedFileList = [...derivedFileList].sort((a, b) =>
             (a.originalName ?? "").localeCompare(
@@ -77,16 +86,25 @@ export const archiveUncompressTask = defineGraphSyncTask({
 
         const positions = generatePositions(sortedFileList.length);
 
-        const childrenArchiveList = sortedFileList.map((file, index) => ({
-            ...file,
-            position: positions[index],
-        }));
+        const childArchiveMap = new Map(
+            childArchiveList.map((item) => [item.id, item]),
+        );
+        const childrenArchiveList = sortedFileList.map((file, index) => {
+            const childArchive = childArchiveMap.get(file.id);
+            if (!childArchive)
+                throw new NonRetryableError("Child Archive not found", file.id);
+            return {
+                ...file,
+                archive: childArchive,
+                position: positions[index],
+            };
+        });
 
         const task = buildArchiveUncompressTask({
             fileId: file.id,
             fileName: file.originalName,
             archiveId: archive.id,
-            archiveName: archive.name,
+            archive,
             childrenArchiveList,
             fileExtensionCode: file.extensionCode,
         });

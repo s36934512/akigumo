@@ -16,6 +16,9 @@ def merge_file_container(var_name: LiteralString = "data") -> LiteralString:
     ON CREATE SET af.createdAt = datetime()
     ON MATCH SET af.updatedAt = datetime()
     SET af += {var_name}.archiveProps
+    SET af._collectionRevision = coalesce(af._collectionRevision, 1),
+        af.sourceCreatedAt = datetime(af.sourceCreatedAt),
+        af.sourceUpdatedAt = datetime(af.sourceUpdatedAt)
     """
 
 
@@ -25,6 +28,9 @@ def merge_work(var_name: LiteralString = "data") -> LiteralString:
     ON CREATE SET aw.createdAt = datetime()
     ON MATCH SET aw.updatedAt = datetime()
     SET aw += {var_name}.archiveProps
+    SET aw._collectionRevision = coalesce(aw._collectionRevision, 1),
+        aw.sourceCreatedAt = datetime(aw.sourceCreatedAt),
+        aw.sourceUpdatedAt = datetime(aw.sourceUpdatedAt)
     """
 
 
@@ -34,6 +40,9 @@ def merge_series(var_name: LiteralString = "data") -> LiteralString:
     ON CREATE SET aw.createdAt = datetime()
     ON MATCH SET aw.updatedAt = datetime()
     SET aw += {var_name}.archiveProps
+    SET aw._collectionRevision = coalesce(aw._collectionRevision, 1),
+        aw.sourceCreatedAt = datetime(aw.sourceCreatedAt),
+        aw.sourceUpdatedAt = datetime(aw.sourceUpdatedAt)
     """
 
 
@@ -43,6 +52,9 @@ def merge_collection(var_name: LiteralString = "data") -> LiteralString:
     ON CREATE SET aw.createdAt = datetime()
     ON MATCH SET aw.updatedAt = datetime()
     SET aw += {var_name}.archiveProps
+    SET aw._collectionRevision = coalesce(aw._collectionRevision, 1),
+        aw.sourceCreatedAt = datetime(aw.sourceCreatedAt),
+        aw.sourceUpdatedAt = datetime(aw.sourceUpdatedAt)
     """
 
 
