@@ -4,23 +4,8 @@
  * My API
  * OpenAPI spec version: 1.0.0
  */
-import type { PostApiV1ArchiveQueryBodyArchiveTypeItem } from './postApiV1ArchiveQueryBodyArchiveTypeItem';
-import type { PostApiV1ArchiveQueryBodyInclude } from './postApiV1ArchiveQueryBodyInclude';
-import type { PostApiV1ArchiveQueryBodyScope } from './postApiV1ArchiveQueryBodyScope';
-import type { PostApiV1ArchiveQueryBodySortItem } from './postApiV1ArchiveQueryBodySortItem';
+import type { PostApiV1ArchiveQueryBodyQuery } from './postApiV1ArchiveQueryBodyQuery';
 
 export type PostApiV1ArchiveQueryBody = {
-  scope: PostApiV1ArchiveQueryBodyScope;
-  showDeleted?: boolean;
-  search?: string;
-  archiveType?: PostApiV1ArchiveQueryBodyArchiveTypeItem[];
-  sort?: PostApiV1ArchiveQueryBodySortItem[];
-  /** @minimum 1 */
-  page?: number;
-  /**
-     * @minimum 1
-     * @maximum 100
-     */
-  pageSize?: number;
-  include?: PostApiV1ArchiveQueryBodyInclude;
+  query: PostApiV1ArchiveQueryBodyQuery;
 };

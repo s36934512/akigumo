@@ -327,7 +327,11 @@ export class DefaultService {
       this.http,
       );
     }
-   postApiV1ArchiveQuery<TData = PostApiV1ArchiveQuery200>(
+  /**
+ * Execute an Archive query.
+ * @summary Query archives
+ */
+ postApiV1ArchiveQuery<TData = PostApiV1ArchiveQuery200>(
     postApiV1ArchiveQueryBody?: PostApiV1ArchiveQueryBody,
     ) {
       return angularHttp<TData>(

@@ -6,10 +6,16 @@
  */
 import * as zod from 'zod';
 
-export const postApiV1ArchiveQuery200ArchiveListItemConceptCountMin = 0;
+export const postApiV1ArchiveQuery200OneDataArchiveListItemConceptCountMin = 0;
+
+export const postApiV1ArchiveQuery200OneDataPaginationTotalMin = 0;
+
+export const postApiV1ArchiveQuery200OneDataPaginationPageSizeExclusiveMin = 0;
 
 
 export const PostApiV1ArchiveQuery200 = zod.object({
+  "type": zod.enum(['LIST_ARCHIVE']),
+  "data": zod.object({
   "archiveList": zod.array(zod.object({
   "archive": zod.object({
   "id": zod.string(),
@@ -39,14 +45,16 @@ export const PostApiV1ArchiveQuery200 = zod.object({
   "conceptId": zod.uuid(),
   "type": zod.string().nullable()
 })).optional(),
-  "conceptCount": zod.int().min(postApiV1ArchiveQuery200ArchiveListItemConceptCountMin).optional()
+  "conceptCount": zod.int().min(postApiV1ArchiveQuery200OneDataArchiveListItemConceptCountMin).optional()
 })),
   "pagination": zod.object({
-  "page": zod.int(),
-  "pageSize": zod.int(),
-  "total": zod.int(),
-  "totalPage": zod.int(),
-  "hasNextPage": zod.boolean()
+  "total": zod.int().min(postApiV1ArchiveQuery200OneDataPaginationTotalMin),
+  "pageSize": zod.int().gt(postApiV1ArchiveQuery200OneDataPaginationPageSizeExclusiveMin),
+  "nextCursor": zod.string().nullable(),
+  "previousCursor": zod.string().nullable(),
+  "hasNextPage": zod.boolean(),
+  "hasPreviousPage": zod.boolean()
+})
 })
 })
 

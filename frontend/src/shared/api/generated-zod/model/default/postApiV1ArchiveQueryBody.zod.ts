@@ -6,41 +6,42 @@
  */
 import * as zod from 'zod';
 
-export const postApiV1ArchiveQueryBodyShowDeletedDefault = false;
-export const postApiV1ArchiveQueryBodySearchDefault = ``;
-export const postApiV1ArchiveQueryBodyArchiveTypeDefault = [];
-export const postApiV1ArchiveQueryBodyPageDefault = 1;
-export const postApiV1ArchiveQueryBodyPageMin = 1;
+export const postApiV1ArchiveQueryBodyQueryOneShowDeletedDefault = false;
+export const postApiV1ArchiveQueryBodyQueryOneArchiveTypeDefault = [];
+export const postApiV1ArchiveQueryBodyQueryOneSearchDefault = ``;
+export const postApiV1ArchiveQueryBodyQueryOnePageSizeDefault = 30;
+export const postApiV1ArchiveQueryBodyQueryOnePageSizeMin = 1;
+export const postApiV1ArchiveQueryBodyQueryOnePageSizeMax = 100;
 
-export const postApiV1ArchiveQueryBodyPageSizeDefault = 30;
-export const postApiV1ArchiveQueryBodyPageSizeMin = 1;
-export const postApiV1ArchiveQueryBodyPageSizeMax = 100;
-
-export const postApiV1ArchiveQueryBodyIncludeCurrentFileDefault = false;
-export const postApiV1ArchiveQueryBodyIncludeConceptListDefault = false;
-export const postApiV1ArchiveQueryBodyIncludeConceptCountDefault = false;
-export const postApiV1ArchiveQueryBodyIncludeDefault = { "currentFile": false, "conceptList": false, "conceptCount": false };
+export const postApiV1ArchiveQueryBodyQueryOneCursorDefault = null;
+export const postApiV1ArchiveQueryBodyQueryOneIncludeCurrentFileDefault = false;
+export const postApiV1ArchiveQueryBodyQueryOneIncludeConceptListDefault = false;
+export const postApiV1ArchiveQueryBodyQueryOneIncludeConceptCountDefault = false;
+export const postApiV1ArchiveQueryBodyQueryOneIncludeDefault = { "currentFile": false, "conceptList": false, "conceptCount": false };
 export const PostApiV1ArchiveQueryBody = zod.object({
+  "query": zod.object({
   "scope": zod.union([zod.object({
   "type": zod.enum(['ROOT'])
 }),zod.object({
   "type": zod.enum(['PARENT']),
   "parentId": zod.uuid()
 })]),
-  "showDeleted": zod.boolean().default(postApiV1ArchiveQueryBodyShowDeletedDefault),
-  "search": zod.string().default(postApiV1ArchiveQueryBodySearchDefault),
-  "archiveType": zod.array(zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER'])).default(postApiV1ArchiveQueryBodyArchiveTypeDefault),
+  "showDeleted": zod.boolean().default(postApiV1ArchiveQueryBodyQueryOneShowDeletedDefault),
+  "archiveType": zod.array(zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER'])).default(postApiV1ArchiveQueryBodyQueryOneArchiveTypeDefault),
+  "type": zod.enum(['LIST_ARCHIVE']),
+  "search": zod.string().default(postApiV1ArchiveQueryBodyQueryOneSearchDefault),
   "sort": zod.array(zod.object({
   "field": zod.enum(['position', 'name', 'createdAt', 'updatedAt']),
   "direction": zod.enum(['asc', 'desc'])
 })).default([{ field: 'position', direction: 'asc', }]),
-  "page": zod.int().min(postApiV1ArchiveQueryBodyPageMin).default(postApiV1ArchiveQueryBodyPageDefault),
-  "pageSize": zod.int().min(postApiV1ArchiveQueryBodyPageSizeMin).max(postApiV1ArchiveQueryBodyPageSizeMax).default(postApiV1ArchiveQueryBodyPageSizeDefault),
+  "pageSize": zod.int().min(postApiV1ArchiveQueryBodyQueryOnePageSizeMin).max(postApiV1ArchiveQueryBodyQueryOnePageSizeMax).default(postApiV1ArchiveQueryBodyQueryOnePageSizeDefault),
+  "cursor": zod.string().nullish().default(postApiV1ArchiveQueryBodyQueryOneCursorDefault),
   "include": zod.object({
-  "currentFile": zod.boolean().default(postApiV1ArchiveQueryBodyIncludeCurrentFileDefault),
-  "conceptList": zod.boolean().default(postApiV1ArchiveQueryBodyIncludeConceptListDefault),
-  "conceptCount": zod.boolean().default(postApiV1ArchiveQueryBodyIncludeConceptCountDefault)
-}).default(postApiV1ArchiveQueryBodyIncludeDefault)
+  "currentFile": zod.boolean().default(postApiV1ArchiveQueryBodyQueryOneIncludeCurrentFileDefault),
+  "conceptList": zod.boolean().default(postApiV1ArchiveQueryBodyQueryOneIncludeConceptListDefault),
+  "conceptCount": zod.boolean().default(postApiV1ArchiveQueryBodyQueryOneIncludeConceptCountDefault)
+}).default(postApiV1ArchiveQueryBodyQueryOneIncludeDefault)
+})
 })
 
 export type PostApiV1ArchiveQueryBody = zod.input<typeof PostApiV1ArchiveQueryBody>;

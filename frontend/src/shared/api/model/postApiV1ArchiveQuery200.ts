@@ -4,10 +4,60 @@
  * My API
  * OpenAPI spec version: 1.0.0
  */
-import type { PostApiV1ArchiveQuery200ArchiveListItem } from './postApiV1ArchiveQuery200ArchiveListItem';
-import type { PostApiV1ArchiveQuery200Pagination } from './postApiV1ArchiveQuery200Pagination';
 
 export type PostApiV1ArchiveQuery200 = {
-  archiveList: PostApiV1ArchiveQuery200ArchiveListItem[];
-  pagination: PostApiV1ArchiveQuery200Pagination;
+  type: 'LIST_ARCHIVE';
+  data: {
+  archiveList: ({
+  archive: {
+  id: string;
+  name: string;
+  /** @nullable */
+  description: string | null;
+  metadata?: unknown;
+  type: 'WORK' | 'SERIES' | 'COLLECTION' | 'FILE_CONTAINER';
+  status: 'ONGOING' | 'COMPLETED' | 'HIATUS' | 'UPCOMING' | 'DRAFT' | 'PRIVATE' | 'ACTIVE' | 'ARCHIVED' | 'LOCKED' | 'HIDDEN' | 'PROCESSING' | 'DELETED' | 'FAILED';
+  /** @nullable */
+  publishedDate: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** @nullable */
+  deletedAt: string | null;
+};
+  placement: {
+  parent: {
+  type: 'ROOT';
+} | {
+  type: 'ARCHIVE';
+  archiveId: string;
+};
+  position: string;
+  /** @nullable */
+  deletionId: string | null;
+  /** @nullable */
+  deletedAt: string | null;
+};
+  /** @nullable */
+  currentFileId?: string | null;
+  conceptList?: ({
+  conceptId: string;
+  /** @nullable */
+  type: string | null;
+})[];
+  /** @minimum 0 */
+  conceptCount?: number;
+})[];
+  pagination: {
+  /** @minimum 0 */
+  total: number;
+  /** @exclusiveMinimum 0 */
+  pageSize: number;
+  /** @nullable */
+  nextCursor: string | null;
+  /** @nullable */
+  previousCursor: string | null;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+};
+};
 };
