@@ -8,16 +8,14 @@ import {
     output,
     signal,
 } from "@angular/core";
-import {
-    injectInfiniteQuery,
-    injectQuery,
-} from "@tanstack/angular-query";
+import { injectInfiniteQuery, injectQuery } from "@tanstack/angular-query";
 
 import type { PostApiV1ArchiveId200ItemOutput } from "#app/shared/api/generated-zod/model";
 import { OverlayPanelDirective } from "#app/shared/ui/overlay-panel";
 
 import { ArchivePreviewService } from "../..";
 import { getArchiveImageUrl } from "../../lib/archive-image";
+import { mergeArchiveList } from "../../model/archive.query";
 import {
     type ArchivePreviewItem,
     ArchiveTypeSchema,
@@ -75,13 +73,11 @@ export class ArchiveListItemComponent {
             return [this.item()];
         }
 
-        return (
-            this.previewQuery.data()?.pages.flatMap((page) =>
-                page.archiveList.map((item) => ({
-                    archive: { id: item.archive.id, name: item.archive.name },
-                    currentFileId: item.currentFileId ?? null,
-                })),
-            ) ?? []
+        return mergeArchiveList(this.previewQuery.data()?.pages).map(
+            (item) => ({
+                archive: { id: item.archive.id, name: item.archive.name },
+                currentFileId: item.currentFileId ?? null,
+            }),
         );
     });
 

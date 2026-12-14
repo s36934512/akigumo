@@ -7,15 +7,12 @@ import {
     output,
     signal,
 } from "@angular/core";
-import {
-    injectInfiniteQuery,
-    injectQuery,
-} from "@tanstack/angular-query";
+import { injectInfiniteQuery, injectQuery } from "@tanstack/angular-query";
 
 import type { PostApiV1ArchiveId200ItemOutput } from "#app/shared/api/generated-zod/model";
 import { OverlayPanelDirective } from "#app/shared/ui/overlay-panel";
-
 import { getArchiveImageUrl } from "../../lib/archive-image";
+import { mergeArchiveList } from "../../model/archive.query";
 import {
     type ArchivePreviewItem,
     ArchiveTypeSchema,
@@ -87,13 +84,11 @@ export class ArchiveCardComponent {
             return [this.item()];
         }
 
-        return (
-            this.previewQuery.data()?.pages.flatMap((page) =>
-                page.archiveList.map((item) => ({
-                    archive: { id: item.archive.id, name: item.archive.name },
-                    currentFileId: item.currentFileId ?? null,
-                })),
-            ) ?? []
+        return mergeArchiveList(this.previewQuery.data()?.pages).map(
+            (item) => ({
+                archive: { id: item.archive.id, name: item.archive.name },
+                currentFileId: item.currentFileId ?? null,
+            }),
         );
     });
 
@@ -175,7 +170,10 @@ export class ArchiveCardComponent {
             const currentLength = this.preview.previewList().length;
 
             while (this.previewQuery.hasNextPage()) {
-                await this.previewQuery.fetchNextPage();
+                const result = await this.previewQuery.fetchNextPage({
+                    cancelRefetch: false,
+                });
+                if (result.isError || !result.data) return;
 
                 if (this.preview.previewList().length > currentLength) {
                     this.preview.showNext();

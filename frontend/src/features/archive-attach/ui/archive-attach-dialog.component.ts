@@ -4,10 +4,13 @@ import {
     DynamicDialogConfig,
     DynamicDialogRef,
 } from "@openng/optimus-ui/dynamicdialog";
-import { injectQuery } from "@tanstack/angular-query";
+import { injectInfiniteQuery } from "@tanstack/angular-query";
 
-import { ArchiveQuery } from "#app/entities/archive";
-import type { PostApiV1ArchiveQueryBodyScope } from "#app/shared/api/model";
+import {
+    ArchiveQuery,
+    type ArchiveScope,
+    mergeArchiveList,
+} from "#app/entities/archive";
 
 import { ArchiveAttachMutation } from "../api/archive-attach.mutation";
 
@@ -24,22 +27,19 @@ export class ArchiveAttachDialogComponent {
     private readonly archiveQuery = inject(ArchiveQuery);
     private readonly archiveAttachMutation = inject(ArchiveAttachMutation);
 
-    readonly parentScope = signal<PostApiV1ArchiveQueryBodyScope>(
-        this.dialogConfig.data.scope,
-    );
+    readonly parentScope = signal<ArchiveScope>(this.dialogConfig.data.scope);
 
-    readonly scope = signal<PostApiV1ArchiveQueryBodyScope>({
+    readonly scope = signal<ArchiveScope>({
         type: "ROOT",
     });
 
-    readonly scopeStack = signal<PostApiV1ArchiveQueryBodyScope[]>([]);
+    readonly scopeStack = signal<ArchiveScope[]>([]);
     readonly selectedArchiveIdSet = signal<Set<string>>(new Set());
 
-    readonly collectionQuery = injectQuery(() =>
-        this.archiveQuery.collection({
+    readonly collectionQuery = injectInfiniteQuery(() =>
+        this.archiveQuery.infiniteCollection({
             scope: this.scope(),
             archiveType: ["WORK", "SERIES", "COLLECTION"],
-            page: 1,
             pageSize: 100,
             sort: [{ field: "position", direction: "asc" }],
         }),
@@ -53,8 +53,8 @@ export class ArchiveAttachDialogComponent {
         () => this.selectedArchiveIdSet().size > 0 && !this.isPending(),
     );
 
-    readonly archiveList = computed(
-        () => this.collectionQuery.data()?.archiveList ?? [],
+    readonly archiveList = computed(() =>
+        mergeArchiveList(this.collectionQuery.data()?.pages),
     );
 
     protected openArchive(archiveId: string): void {

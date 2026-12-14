@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from "@angular/common/http";
 import { inject, Service } from "@angular/core";
 
 import { DefaultService } from "#app/shared/api";
@@ -10,9 +11,17 @@ import {
 } from "#app/shared/api/generated-zod/model";
 import type {
     PostApiV1ArchiveOrderListBody,
-    PostApiV1ArchiveQueryBody,
+    PostApiV1ArchiveQueryBodyQuery,
     PostApiV1ArchiveTrashQueryBody,
 } from "#app/shared/api/model";
+
+export type ArchiveCollectionFilter = Omit<
+    PostApiV1ArchiveQueryBodyQuery,
+    "type" | "cursor"
+>;
+export type ArchiveScope = ArchiveCollectionFilter["scope"];
+
+export class ArchiveCursorError extends Error {}
 
 @Service()
 export class ArchiveApi {
@@ -58,9 +67,25 @@ export class ArchiveApi {
         return PostApiV1ArchiveOrderList200.parse(response);
     }
 
-    public async query(query: PostApiV1ArchiveQueryBody) {
-        const response = await this.defaultService.postApiV1ArchiveQuery(query);
-
-        return PostApiV1ArchiveQuery200.parse(response);
+    public async query(
+        filter: ArchiveCollectionFilter,
+        cursor: string | null = null,
+    ) {
+        try {
+            const response = await this.defaultService.postApiV1ArchiveQuery({
+                query: { ...filter, type: "LIST_ARCHIVE", cursor },
+            });
+            return PostApiV1ArchiveQuery200.parse(response).data;
+        } catch (error) {
+            if (
+                cursor !== null &&
+                error instanceof HttpErrorResponse &&
+                ((error.status === 409 && error.error === "CURSOR_STALE") ||
+                    (error.status === 400 && error.error === "INVALID_CURSOR"))
+            ) {
+                throw new ArchiveCursorError(error.error, { cause: error });
+            }
+            throw error;
+        }
     }
 }

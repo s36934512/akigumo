@@ -5,23 +5,27 @@ import {
     moveItemInArray,
 } from "@angular/cdk/drag-drop";
 import {
+    afterNextRender,
     Component,
     computed,
+    type ElementRef,
+    effect,
+    Injector,
     inject,
     input,
     output,
     signal,
+    viewChild,
 } from "@angular/core";
 import { DialogService } from "@openng/optimus-ui/dynamicdialog";
-import {
-    injectInfiniteQuery,
-    injectQuery,
-} from "@tanstack/angular-query";
+import { injectInfiniteQuery, injectQuery } from "@tanstack/angular-query";
 
 import {
     ArchiveCardComponent,
     ArchiveListItemComponent,
     ArchiveQuery,
+    type ArchiveScope,
+    mergeArchiveList,
 } from "#app/entities/archive";
 import type { ArchiveType } from "#app/entities/archive/model/archive.schema";
 import { ArchiveAttachApi } from "#app/features/archive-attach";
@@ -34,7 +38,6 @@ import { CreateArchiveComponent } from "#app/features/create-archive";
 import { createArchiveProviders } from "#app/features/create-archive/create-archive.provider";
 import { uploadProviders } from "#app/features/upload-file";
 import { UploadDropDirective } from "#app/features/upload-file/ui/upload-drop.directive";
-import type { PostApiV1ArchiveQueryBodyScope } from "#app/shared/api/model";
 import { OverlayCoordinatorService } from "#app/shared/ui/overlay-panel";
 
 import type {
@@ -80,7 +83,7 @@ export class ArchiveCollectionComponent {
     private readonly archiveReorderMutation = inject(ArchiveReorderMutation);
     private readonly dialogService = inject(DialogService);
 
-    readonly scope = input.required<PostApiV1ArchiveQueryBodyScope>();
+    readonly scope = input.required<ArchiveScope>();
 
     readonly selectionMode = input(false);
     readonly selectedIdSet = input<ReadonlySet<string>>(new Set());
@@ -99,61 +102,61 @@ export class ArchiveCollectionComponent {
     ]);
     protected readonly isReordering = signal(false);
     protected readonly originalOrder = signal<string[]>([]);
-    protected readonly reorderedIds = signal<string[]>([]);
+    protected readonly reorderedIdList = signal<string[]>([]);
     protected readonly page = signal(1);
     protected readonly pageSize = signal(30);
     protected readonly isDraggingFiles = signal(false);
     protected readonly isDraggingArchive = signal(false);
 
-    readonly archiveList = computed(() => {
-        if (this.loadMode() === "infinite") {
-            return (
-                this.infiniteCollectionQuery
-                    .data()
-                    ?.pages.flatMap((page) => page.archiveList) ?? []
-            );
-        }
+    private readonly injector = inject(Injector);
+    private readonly viewport = viewChild<ElementRef<HTMLElement>>("viewport");
+    private readonly isPreparingOrder = signal(false);
 
-        return this.collectionQuery.data()?.archiveList ?? [];
-    });
+    private readonly filter = computed(() => ({
+        scope: this.scope(),
+        archiveType: [...this.archiveType()].sort(),
+        pageSize: this.pageSize(),
+        sort: this.sort(),
+        search: this.searchQuery().trim(),
+        include: { currentFile: true },
+    }));
 
-    protected readonly displayedArchives = computed(() => {
-        if (!this.isReordering()) {
-            return this.archiveList();
-        }
-
-        const items = this.archiveList();
-        const itemMap = new Map(items.map((item) => [item.archive.id, item]));
-
-        return this.reorderedIds()
-            .map((id) => itemMap.get(id))
-            .filter((item) => item !== undefined);
-    });
-
-    readonly isEmpty = computed(() => this.archiveList().length === 0);
-
-    readonly totalPage = computed(
-        () => this.collectionQuery.data()?.pagination.totalPage ?? 1,
+    protected readonly collectionQuery = injectInfiniteQuery(() =>
+        this.archiveQuery.infiniteCollection(
+            this.filter(),
+            this.loadMode() === "pagination" ? 1 : 5,
+        ),
     );
 
-    protected readonly reorderArchiveList = computed(() => {
-        const archiveList =
-            this.infiniteCollectionQuery
-                .data()
-                ?.pages.flatMap((page) => page.archiveList) ?? [];
+    private readonly reorderQuery = injectInfiniteQuery(() => ({
+        ...this.archiveQuery.infiniteCollection(this.filter()),
+        enabled: false,
+    }));
 
+    readonly archiveList = computed(() =>
+        mergeArchiveList(this.collectionQuery.data()?.pages),
+    );
+    readonly isEmpty = computed(() => this.archiveList().length === 0);
+    readonly totalPage = computed(() => {
+        const pagination = this.collectionQuery.data()?.pages[0]?.pagination;
+        return pagination
+            ? Math.ceil(pagination.total / pagination.pageSize)
+            : 0;
+    });
+
+    protected readonly reorderArchiveList = computed(() => {
+        const archiveList = mergeArchiveList(this.reorderQuery.data()?.pages);
         const archiveMap = new Map(
             archiveList.map((item) => [item.archive.id, item]),
         );
-
-        return this.reorderedIds()
+        return this.reorderedIdList()
             .map((id) => archiveMap.get(id))
             .filter((item) => item !== undefined);
     });
 
     protected readonly hasOrderChanged = computed(() => {
         const original = this.originalOrder();
-        const reordered = this.reorderedIds();
+        const reordered = this.reorderedIdList();
 
         return (
             original.length !== reordered.length ||
@@ -161,41 +164,19 @@ export class ArchiveCollectionComponent {
         );
     });
 
-    readonly hasNextPage = computed(() => {
-        if (this.loadMode() === "infinite") {
-            return this.infiniteCollectionQuery.hasNextPage();
-        }
-
-        return this.collectionQuery.data()?.pagination.hasNextPage ?? false;
-    });
-
-    readonly isLoading = computed(() => {
-        if (this.loadMode() === "infinite") {
-            return this.infiniteCollectionQuery.isFetching();
-        }
-
-        return this.collectionQuery.isFetching();
-    });
-
-    readonly isInitialLoading = computed(() => {
-        if (this.loadMode() === "infinite") {
-            return this.infiniteCollectionQuery.isPending();
-        }
-
-        return this.collectionQuery.isPending();
-    });
-
-    readonly isInitialError = computed(
-        () => this.isError() && this.archiveList().length === 0,
+    readonly hasNextPage = computed(() => this.collectionQuery.hasNextPage());
+    readonly hasPreviousPage = computed(() =>
+        this.collectionQuery.hasPreviousPage(),
     );
-
-    readonly isError = computed(() => {
-        if (this.loadMode() === "infinite") {
-            return this.infiniteCollectionQuery.isError();
-        }
-
-        return this.collectionQuery.isError();
-    });
+    readonly isLoading = computed(
+        () => this.collectionQuery.isFetching() || this.isPreparingOrder(),
+    );
+    readonly isInitialLoading = computed(() =>
+        this.collectionQuery.isPending(),
+    );
+    readonly isInitialError = computed(
+        () => this.collectionQuery.isError() && this.isEmpty(),
+    );
 
     protected readonly canEnterReorderMode = computed(
         () =>
@@ -206,14 +187,6 @@ export class ArchiveCollectionComponent {
             this.sortDirection() === "asc",
     );
 
-    readonly error = computed(() => {
-        if (this.loadMode() === "infinite") {
-            return this.infiniteCollectionQuery.error();
-        }
-
-        return this.collectionQuery.error();
-    });
-
     protected readonly sortField = computed(
         () => this.sort()[0]?.field ?? "position",
     );
@@ -222,39 +195,36 @@ export class ArchiveCollectionComponent {
         () => this.sort()[0]?.direction ?? "asc",
     );
 
-    private readonly orderListQuery = injectQuery(() => ({
-        ...this.archiveQuery.orderList({
-            parent: { type: "ROOT" },
-        }),
-        enabled: false,
-    }));
+    private readonly orderListQuery = injectQuery(() => {
+        const scope = this.scope();
+        return {
+            ...this.archiveQuery.orderList({
+                parent:
+                    scope.type === "ROOT"
+                        ? scope
+                        : { type: "ARCHIVE", archiveId: scope.parentId },
+            }),
+            enabled: false,
+        };
+    });
 
-    protected readonly collectionQuery = injectQuery(() =>
-        this.archiveQuery.collection({
-            scope: this.scope(),
-            archiveType: this.archiveType(),
-            page: this.page(),
-            pageSize: this.pageSize(),
-            sort: this.sort(),
-            search: this.searchQuery(),
-            include: {
-                currentFile: true,
-            },
-        }),
-    );
-
-    protected readonly infiniteCollectionQuery = injectInfiniteQuery(() =>
-        this.archiveQuery.infiniteCollection({
-            scope: this.scope(),
-            archiveType: this.archiveType(),
-            pageSize: this.pageSize(),
-            sort: this.sort(),
-            search: this.searchQuery(),
-            include: {
-                currentFile: true,
-            },
-        }),
-    );
+    constructor() {
+        effect(() => {
+            this.filter();
+            this.loadMode();
+            this.cancelReorder();
+            const viewport = this.viewport()?.nativeElement;
+            if (viewport) viewport.scrollTop = 0;
+        });
+        effect(() => {
+            if (
+                !this.collectionQuery.data()?.pages[0]?.pagination
+                    .hasPreviousPage
+            ) {
+                this.page.set(1);
+            }
+        });
+    }
 
     protected onArchiveClick(archiveId: string): void {
         this.archiveClick.emit(archiveId);
@@ -281,7 +251,7 @@ export class ArchiveCollectionComponent {
             return;
         }
 
-        this.reorderedIds.update((ids) => {
+        this.reorderedIdList.update((ids) => {
             const reordered = [...ids];
 
             moveItemInArray(reordered, previousIndex, currentIndex);
@@ -306,13 +276,13 @@ export class ArchiveCollectionComponent {
     readonly isFetchingNextPage = computed(
         () =>
             this.loadMode() === "infinite" &&
-            this.infiniteCollectionQuery.isFetchingNextPage(),
+            this.collectionQuery.isFetchingNextPage(),
     );
 
     readonly isFetchNextPageError = computed(
         () =>
             this.loadMode() === "infinite" &&
-            this.infiniteCollectionQuery.isFetchNextPageError(),
+            this.collectionQuery.isFetchNextPageError(),
     );
 
     protected setViewMode(mode: ArchiveViewMode): void {
@@ -326,7 +296,6 @@ export class ArchiveCollectionComponent {
                 direction: sortList[0]?.direction ?? "asc",
             },
         ]);
-        this.page.set(1);
     }
 
     protected setLoadMode(mode: ArchiveLoadMode): void {
@@ -335,17 +304,14 @@ export class ArchiveCollectionComponent {
         }
 
         this.loadMode.set(mode);
-        this.page.set(1);
     }
 
     protected setSearchQuery(value: string): void {
         this.searchQuery.set(value);
-        this.page.set(1);
     }
 
     protected setArchiveType(archiveType: ArchiveType[]): void {
         this.archiveType.set(archiveType);
-        this.page.set(1);
     }
 
     protected setSortDirection(direction: ArchiveSortDirection): void {
@@ -358,8 +324,6 @@ export class ArchiveCollectionComponent {
 
             return [{ ...primarySort, direction }, ...sortList.slice(1)];
         });
-
-        this.page.set(1);
     }
 
     protected readonly canDecreaseColumnCount = computed(
@@ -378,73 +342,131 @@ export class ArchiveCollectionComponent {
         this.columnCount.update((count) => Math.min(12, count + 1));
     }
 
-    protected loadNextPage(): void {
-        if (this.loadMode() === "infinite") {
-            if (
-                this.infiniteCollectionQuery.hasNextPage() &&
-                !this.infiniteCollectionQuery.isFetchingNextPage()
-            ) {
-                void this.infiniteCollectionQuery.fetchNextPage();
-            }
-
+    protected onCollectionScroll(viewport: HTMLElement): void {
+        if (
+            this.loadMode() !== "infinite" ||
+            this.collectionQuery.isError() ||
+            this.isReordering()
+        )
             return;
+        if (viewport.scrollTop <= 80 && this.hasPreviousPage()) {
+            void this.previousPage();
+        } else if (
+            viewport.scrollHeight -
+                viewport.scrollTop -
+                viewport.clientHeight <=
+            80
+        ) {
+            void this.loadNextPage();
         }
+    }
 
-        if (this.hasNextPage() && !this.collectionQuery.isFetching()) {
-            this.page.update((page) => page + 1);
+    protected loadNextPage(): Promise<void> {
+        return this.loadCollectionPage(false);
+    }
+
+    protected previousPage(): Promise<void> {
+        return this.loadCollectionPage(true);
+    }
+
+    private async loadCollectionPage(previous: boolean): Promise<void> {
+        if (
+            this.isLoading() ||
+            (previous ? !this.hasPreviousPage() : !this.hasNextPage())
+        )
+            return;
+        const filter = this.filter();
+        const mode = this.loadMode();
+        const viewport = this.viewport()?.nativeElement;
+        if (!viewport) return;
+        const top = viewport.getBoundingClientRect().top;
+        const anchor = Array.from(
+            viewport.querySelectorAll(".archive-collection__drag-item"),
+        ).find((item) => item.getBoundingClientRect().bottom > top);
+        const offset = anchor?.getBoundingClientRect().top;
+        const currentPage = this.page();
+        const result = previous
+            ? await this.collectionQuery.fetchPreviousPage({
+                  cancelRefetch: false,
+              })
+            : await this.collectionQuery.fetchNextPage({
+                  cancelRefetch: false,
+              });
+
+        if (
+            result.isError ||
+            !result.data ||
+            filter !== this.filter() ||
+            mode !== this.loadMode()
+        )
+            return;
+        if (mode === "pagination") {
+            this.page.set(Math.max(1, currentPage + (previous ? -1 : 1)));
+            viewport.scrollTop = 0;
+        } else if (anchor && offset !== undefined) {
+            afterNextRender(
+                () => {
+                    if (
+                        anchor.isConnected &&
+                        filter === this.filter() &&
+                        mode === this.loadMode()
+                    ) {
+                        viewport.scrollTop +=
+                            anchor.getBoundingClientRect().top - offset;
+                    }
+                },
+                { injector: this.injector },
+            );
         }
     }
 
     protected loadRetry(): void {
-        if (this.loadMode() === "infinite") {
-            void this.infiniteCollectionQuery.refetch();
-        } else {
-            void this.collectionQuery.refetch();
-        }
-    }
-
-    protected retryNextPage(): void {
-        if (
-            this.infiniteCollectionQuery.hasNextPage() &&
-            !this.infiniteCollectionQuery.isFetchingNextPage()
-        ) {
-            void this.infiniteCollectionQuery.fetchNextPage();
-        }
-    }
-
-    protected previousPage(): void {
-        this.page.update((page) => Math.max(1, page - 1));
+        void this.collectionQuery.refetch();
     }
 
     protected async enterReorderMode(): Promise<void> {
+        if (!this.canEnterReorderMode() || this.isLoading()) return;
+        const filter = this.filter();
+        this.isPreparingOrder.set(true);
         try {
             const orderResult = await this.orderListQuery.refetch();
-
-            if (!orderResult.data) {
-                return;
+            if (!orderResult.isSuccess || filter !== this.filter()) return;
+            const orderedIdList = orderResult.data.orderedChildIdList;
+            let result = await this.reorderQuery.refetch();
+            while (
+                result.isSuccess &&
+                result.data.pages.at(-1)?.pagination.nextCursor &&
+                filter === this.filter()
+            ) {
+                result = await this.reorderQuery.fetchNextPage({
+                    cancelRefetch: false,
+                });
             }
-
-            await this.fetchAllArchives();
-
-            const orderedIds = orderResult.data.orderedChildIdList;
-
-            this.originalOrder.set([...orderedIds]);
-            this.reorderedIds.set([...orderedIds]);
-
+            if (!result.isSuccess || filter !== this.filter()) return;
+            const archiveList = mergeArchiveList(result.data.pages);
+            if (
+                archiveList.length !== orderedIdList.length ||
+                archiveList.some(
+                    (item, index) => item.archive.id !== orderedIdList[index],
+                )
+            )
+                return;
+            this.originalOrder.set([...orderedIdList]);
+            this.reorderedIdList.set([...orderedIdList]);
             this.isReordering.set(true);
-        } catch (error) {
-            console.error("Failed to enter reorder mode", error);
+        } finally {
+            this.isPreparingOrder.set(false);
         }
     }
 
     protected cancelReorder(): void {
         this.originalOrder.set([]);
-        this.reorderedIds.set([]);
+        this.reorderedIdList.set([]);
         this.isReordering.set(false);
     }
 
     protected saveOrder(): void {
-        const orderedArchiveIdList = this.reorderedIds();
+        const orderedArchiveIdList = this.reorderedIdList();
 
         if (!this.hasOrderChanged() || orderedArchiveIdList.length === 0) {
             return;
@@ -460,20 +482,13 @@ export class ArchiveCollectionComponent {
                       archiveId: scope.parentId,
                   };
 
-        this.archiveReorderMutation.reorder.mutate({
-            parent,
-            orderedArchiveIdList,
-        });
-    }
-
-    private async fetchAllArchives(): Promise<void> {
-        while (this.infiniteCollectionQuery.hasNextPage()) {
-            const result = await this.infiniteCollectionQuery.fetchNextPage();
-
-            if (result.isError) {
-                throw result.error;
-            }
-        }
+        this.archiveReorderMutation.reorder.mutate(
+            {
+                parent,
+                orderedArchiveIdList,
+            },
+            { onSuccess: () => this.cancelReorder() },
+        );
     }
 
     protected onCreateArchive(): void {
