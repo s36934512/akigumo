@@ -73,6 +73,12 @@
         </section>
     }
 
+    @if (archiveConceptPairMutation.add.isError()) {
+        <p role="alert">送出失敗，請稍後重試。</p>
+    }
+    @if (archiveConceptPairMutation.add.isSuccess()) {
+        <p role="status">關聯請求已受理。</p>
+    }
     <footer
         class="grid grid-cols-[1fr_auto] items-center gap-4 border-t pt-3 max-[30rem]:grid-cols-1"
     >

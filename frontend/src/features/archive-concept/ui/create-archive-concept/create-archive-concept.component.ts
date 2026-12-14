@@ -2,6 +2,7 @@ import { Component, output, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { InputTextModule } from "@openng/optimus-ui/inputtext";
 import { z } from "zod";
+import { parseConceptMetadata } from "#app/entities/concept";
 
 export const NewConceptSchema = z.object({
     name: z.string().trim().min(1),
@@ -36,25 +37,11 @@ export class CreateArchiveConceptComponent {
             return;
         }
 
-        let metadata: NewConcept["metadata"];
-
-        if (metadataText) {
-            try {
-                const parsedMetadata: unknown = JSON.parse(metadataText);
-                const result = z.json().safeParse(parsedMetadata);
-
-                if (!result.success) {
-                    this.metadataError.set("Metadata 必須是合法 JSON。");
-                    this.draftChange.emit(null);
-                    return;
-                }
-
-                metadata = result.data;
-            } catch {
-                this.metadataError.set("Metadata JSON 格式錯誤。");
-                this.draftChange.emit(null);
-                return;
-            }
+        const { valid, value: metadata } = parseConceptMetadata(metadataText);
+        if (!valid) {
+            this.metadataError.set("Metadata JSON 格式錯誤。");
+            this.draftChange.emit(null);
+            return;
         }
 
         this.metadataError.set(null);

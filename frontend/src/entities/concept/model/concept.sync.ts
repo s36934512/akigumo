@@ -3,6 +3,10 @@ import { QueryClient } from "@tanstack/angular-query";
 
 import { SseBrokerService } from "#app/shared/services/sse-broker.service";
 
+import {
+    ConceptDeletedPayloadSchema,
+    GraphChangedPayloadSchema,
+} from "../api/sse";
 import { conceptQueryKey } from "./concept.query";
 
 @Service()
@@ -14,19 +18,33 @@ export class ConceptSync {
     constructor() {
         const streamUrl = "/api/v1/stream";
 
+        const refreshConcept = () => {
+            void this.queryClient.invalidateQueries({
+                queryKey: conceptQueryKey,
+            });
+            void this.queryClient.invalidateQueries({ queryKey: ["search"] });
+        };
+        const unregisterDeleted = this.sseBrokerService.registerHandler(
+            streamUrl,
+            "CONCEPT_DELETED",
+            (payload) => {
+                if (ConceptDeletedPayloadSchema.safeParse(payload).success)
+                    refreshConcept();
+            },
+        );
         const unregisterGraphChanged = this.sseBrokerService.registerHandler(
             streamUrl,
             "GRAPH_CHANGED",
-            () => {
-                void this.queryClient.invalidateQueries({
-                    queryKey: conceptQueryKey,
-                });
+            (payload) => {
+                if (GraphChangedPayloadSchema.safeParse(payload).success)
+                    refreshConcept();
             },
         );
 
         this.sseBrokerService.listen(streamUrl);
 
         this.destroyRef.onDestroy(() => {
+            unregisterDeleted();
             unregisterGraphChanged();
         });
     }

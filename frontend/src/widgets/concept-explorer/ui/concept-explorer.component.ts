@@ -61,11 +61,25 @@ export class ConceptExplorerComponent {
                     {
                         selector: "edge",
                         style: {
+                            label: "data(label)",
+                            "curve-style": "bezier",
+                            "font-size": 10,
                             width: 2,
                             "line-color": "#BDBDBD",
                             "target-arrow-shape": "triangle",
                             "target-arrow-color": "#BDBDBD",
                         },
+                    },
+                    {
+                        selector: 'node[entityType = "STATEMENT"]',
+                        style: {
+                            shape: "diamond",
+                            "background-color": "#FFA726",
+                        },
+                    },
+                    {
+                        selector: 'edge[edgeType = "PARTICIPANT"]',
+                        style: { "target-arrow-shape": "none" },
                     },
                     {
                         selector: "node:selected",
@@ -82,6 +96,7 @@ export class ConceptExplorerComponent {
             });
 
             this.bindEvents();
+            this.syncSelection();
 
             this.destroyRef.onDestroy(() => {
                 this.cy?.destroy();

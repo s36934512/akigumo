@@ -10,8 +10,8 @@ import { FormsModule } from "@angular/forms";
 import { ButtonModule } from "@openng/optimus-ui/button";
 import { DynamicDialogRef } from "@openng/optimus-ui/dynamicdialog";
 import { InputTextModule } from "@openng/optimus-ui/inputtext";
-
-import type { Concept } from "#app/entities/concept/model/concept.schema";
+import type { Concept } from "#app/entities/concept";
+import { parseConceptMetadata } from "#app/entities/concept";
 import type { PostApiV1OntologyEditorBody } from "#app/shared/api/model";
 
 import { EditConceptApi } from "../api/edit-concept.api";
@@ -42,23 +42,11 @@ export class EditConceptComponent {
             : JSON.stringify(this.concept().metadata, null, 2),
     );
 
-    readonly saved = output<void>();
+    readonly submitted = output<string>();
 
-    readonly metadataValid = computed(() => {
-        const value = this.conceptMetadata().trim();
-
-        if (!value) {
-            return true;
-        }
-
-        try {
-            JSON.parse(value);
-            return true;
-        } catch {
-            return false;
-        }
-    });
-
+    readonly metadata = computed(() =>
+        parseConceptMetadata(this.conceptMetadata()),
+    );
     readonly isPending = computed(() =>
         this.editConceptMutation.edit.isPending(),
     );
@@ -66,7 +54,7 @@ export class EditConceptComponent {
     readonly canSubmit = computed(() => {
         return (
             this.conceptName().trim().length > 0 &&
-            this.metadataValid() &&
+            this.metadata().valid &&
             !this.isPending()
         );
     });
@@ -74,7 +62,6 @@ export class EditConceptComponent {
     submit(): void {
         const name = this.conceptName().trim();
         const description = this.conceptDescription().trim();
-        const metadataText = this.conceptMetadata().trim();
 
         if (!this.canSubmit()) {
             return;
@@ -84,13 +71,13 @@ export class EditConceptComponent {
             id: this.concept().id,
             name,
             description,
-            ...(metadataText ? { metadata: JSON.parse(metadataText) } : {}),
+            metadata: this.metadata().value,
         };
 
         this.editConceptMutation.edit.mutate(input, {
-            onSuccess: () => {
-                this.dialogRef.close();
-                this.saved.emit();
+            onSuccess: ({ workflowId }) => {
+                this.submitted.emit(workflowId);
+                this.dialogRef.close({ workflowId });
             },
         });
     }

@@ -49,7 +49,7 @@ export class AddArchiveConceptPairComponent {
     private readonly archiveQuery = inject(ArchiveQuery);
 
     readonly archiveId = input.required<string>();
-    readonly saved = output<void>();
+    readonly submitted = output<string>();
 
     readonly archiveConceptPairMutation = inject(ArchiveConceptPairMutation);
 
@@ -152,10 +152,10 @@ export class AddArchiveConceptPairComponent {
         ];
 
         this.archiveConceptPairMutation.add.mutate(input, {
-            onSuccess: () => {
+            onSuccess: ({ workflowId }) => {
                 this.pairList.set([]);
                 this.resetCurrentPair();
-                this.saved.emit();
+                this.submitted.emit(workflowId);
             },
         });
     }

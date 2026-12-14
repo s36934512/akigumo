@@ -51,8 +51,9 @@
         <div class="max-h-56 min-h-24 overflow-y-auto rounded border">
             @if (collectionQuery.isPending()) {
                 <p class="p-3 text-sm text-zinc-400">載入中…</p>
-            } @else if (collectionQuery.isError()) {
+            } @else if (collectionQuery.isError() && !collectionQuery.data()) {
                 <p class="p-3 text-sm text-red-500">載入 Archive 失敗</p>
+                <button type="button" (click)="collectionQuery.refetch()">重試</button>
             } @else if (archiveList().length === 0) {
                 <p class="p-3 text-sm text-zinc-400">此處沒有 Archive</p>
             } @else {
@@ -83,6 +84,12 @@
                         </button>
                     </div>
                 }
+            }
+            @if (collectionQuery.hasNextPage()) {
+                <button type="button" class="w-full p-2" [disabled]="collectionQuery.isFetching()"
+                    (click)="collectionQuery.fetchNextPage({ cancelRefetch: false })">
+                    {{ collectionQuery.isFetchNextPageError() ? "重試" : "載入更多" }}
+                </button>
             }
         </div>
     </section>

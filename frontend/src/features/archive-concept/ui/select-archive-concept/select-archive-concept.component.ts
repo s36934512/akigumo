@@ -11,7 +11,7 @@ import { ButtonModule } from "@openng/optimus-ui/button";
 import { CheckboxModule } from "@openng/optimus-ui/checkbox";
 import { injectInfiniteQuery } from "@tanstack/angular-query";
 
-import { ConceptQuery } from "#app/entities/concept";
+import { ConceptQuery, createConceptSearch } from "#app/entities/concept";
 
 @Component({
     selector: "feature-select-archive-concept",
@@ -30,10 +30,11 @@ export class SelectArchiveConceptComponent {
     readonly searchKeyword = signal("");
     readonly selectedConceptIdSet = signal(new Set<string>());
 
+    private readonly search = createConceptSearch(this.searchKeyword);
     readonly conceptListQuery = injectInfiniteQuery(() =>
         this.conceptQuery.infiniteList({
             showDeleted: false,
-            search: this.searchKeyword(),
+            search: this.search(),
             pageSize: 30,
         }),
     );
@@ -48,17 +49,12 @@ export class SelectArchiveConceptComponent {
         ).filter((concept) => !existingConceptIdSet.has(concept.id));
     });
 
-    readonly selectedConceptIdList = computed(() => [
-        ...this.selectedConceptIdSet(),
-    ]);
-
     setSearchKeyword(keyword: string): void {
         this.searchKeyword.set(keyword);
-        this.selectedConceptIdSet.set(new Set());
-        this.selectionChange.emit([]);
     }
 
     toggleSelection(conceptId: string): void {
+        if (this.disabled()) return;
         const selectedConceptIdSet = new Set(this.selectedConceptIdSet());
 
         if (selectedConceptIdSet.has(conceptId)) {

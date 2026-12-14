@@ -45,14 +45,14 @@ export class ConceptDeleteDialogComponent {
         };
 
         this.conceptDeleteMutation.delete.mutate(input, {
-            onSuccess: () => {
+            onSuccess: ({ workflowId }) => {
                 this.messageService.add({
-                    severity: "success",
-                    summary: "刪除成功",
+                    severity: "info",
+                    summary: "刪除請求已受理",
                     detail: `已送出 ${input.conceptIdList.length} 筆資料的刪除操作。`,
                 });
 
-                this.dialogRef.close({ submitted: true });
+                this.dialogRef.close({ submitted: true, workflowId });
             },
             onError: () => {
                 this.messageService.add({

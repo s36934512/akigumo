@@ -36,13 +36,16 @@
             spellcheck="false"
         ></textarea>
 
-        @if (!metadataValid()) {
+        @if (!metadata().valid) {
             <span class="text-sm text-red-500"> JSON 格式錯誤 </span>
         }
 
         <span class="text-xs text-gray-500"> 支援任意 JSON 格式，留空表示不修改 Metadata。 </span>
     </label>
 
+    @if (editConceptMutation.edit.isError()) {
+        <p role="alert">送出失敗，請稍後重試。</p>
+    }
     <footer
         class="grid grid-cols-[1fr_auto] items-center gap-4 border-t pt-3 max-[30rem]:grid-cols-1"
     >

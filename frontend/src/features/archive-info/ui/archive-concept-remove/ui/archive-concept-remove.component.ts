@@ -19,6 +19,7 @@ export class ArchiveConceptRemoveComponent {
 
     protected readonly isPending = this.mutation.remove.isPending;
 
+    protected readonly status = this.mutation.remove.status;
     protected onRemove(): void {
         this.mutation.remove.mutate({
             archiveId: this.archiveId(),

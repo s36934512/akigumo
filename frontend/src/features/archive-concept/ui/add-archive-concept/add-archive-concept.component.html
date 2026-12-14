@@ -27,10 +27,13 @@
         <feature-create-archive-concept (draftChange)="newConceptDraft.set($event)" />
     }
 
+    @if (archiveConceptMutation.add.isError()) {
+        <p role="alert">送出失敗，請稍後重試。</p>
+    }
     <footer class="flex items-center justify-between gap-4 border-t pt-3">
         <span class="text-sm text-[var(--text-color-secondary)]">
             @if (mode() === "existing") {
-                已選取 {{ selectedConceptIdList().length }} 個
+                已選取 {{ availableConceptIdList().length }} 個
             }
         </span>
 

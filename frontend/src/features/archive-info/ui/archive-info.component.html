@@ -24,7 +24,7 @@
         >
             @if (conceptList().length > 0) {
                 <ul class="m-0 flex list-none flex-col gap-2 p-0">
-                    @for (item of conceptList(); track item.concept.id) {
+                    @for (item of conceptList(); track item.concept.id + ":" + item.type) {
                         <li
                             class="archive-info__concept-item flex min-w-0 items-center justify-between gap-3 rounded-lg border px-3 py-2.5"
                         >
@@ -32,17 +32,27 @@
                                 <span
                                     class="archive-info__concept-type shrink-0 text-xs font-medium"
                                 >
-                                    {{ item.type }}
+                                    {{ item.type ?? "直接關聯" }}
                                 </span>
 
                                 <entity-concept-chip [concept]="item.concept" />
+                                @if (item.concept.metadata != null) {
+                                    <details class="w-full text-xs">
+                                        <summary>Metadata</summary>
+                                        <pre class="whitespace-pre-wrap break-all">{{
+                                            item.concept.metadata | json
+                                        }}</pre>
+                                    </details>
+                                }
                             </div>
 
-                            <feature-archive-info-archive-concept-remove
-                                class="shrink-0"
-                                [archiveId]="archiveDetail().archive.id"
-                                [conceptId]="item.concept.id"
-                            />
+                            @if (item.type === null) {
+                                <feature-archive-info-archive-concept-remove
+                                    class="shrink-0"
+                                    [archiveId]="archiveDetail().archive.id"
+                                    [conceptId]="item.concept.id"
+                                />
+                            }
                         </li>
                     }
                 </ul>

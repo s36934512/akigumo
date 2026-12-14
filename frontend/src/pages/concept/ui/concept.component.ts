@@ -1,25 +1,31 @@
 import { JsonPipe } from "@angular/common";
-import { Component, computed, inject, signal } from "@angular/core";
+import { Component, computed, effect, inject, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { ActivatedRoute } from "@angular/router";
 import { MessageService } from "@openng/optimus-ui/api";
 import { DialogService } from "@openng/optimus-ui/dynamicdialog";
-import { injectQuery } from "@tanstack/angular-query";
+import { injectInfiniteQuery, injectQuery } from "@tanstack/angular-query";
 import type { ElementsDefinition } from "cytoscape";
-
-import { ArchiveQuery } from "#app/entities/archive";
+import { distinctUntilChanged, map } from "rxjs";
 import {
     ConceptQuery,
+    ConceptSchema,
+    createConceptSearch,
     type RelationshipEntityReference,
 } from "#app/entities/concept";
 import { ConceptDeleteDialogComponent } from "#app/features/concept-delete";
 import { CreateConceptComponent } from "#app/features/create-concept";
 import { EditConceptComponent } from "#app/features/edit-concept";
 import { ViewConceptArchiveComponent } from "#app/features/view-concept-archive";
-import { searchConcept } from "#app/shared/lib/concept-search";
+
 import { SelectionStore } from "#app/shared/model/selection-store";
 import { ArchiveDetailPanelComponent } from "#app/widgets/archive-detail-panel";
 import { ConceptExplorerComponent } from "#app/widgets/concept-explorer";
 
-import { toRelationshipElements } from "../model/relationship.adapter";
+import {
+    mapResolverToElements,
+    toRelationshipElements,
+} from "../model/relationship.adapter";
 
 @Component({
     selector: "page-concept",
@@ -34,161 +40,177 @@ import { toRelationshipElements } from "../model/relationship.adapter";
     providers: [SelectionStore, DialogService, MessageService],
 })
 export class ConceptPageComponent {
-    //     private readonly dialogService = inject(DialogService);
-    //     private readonly conceptQuery = inject(ConceptQuery);
-    //     private readonly archiveQuery = inject(ArchiveQuery);
-    //     protected readonly selectionStore = inject(SelectionStore);
-    //     protected readonly conceptListQuery = injectQuery(() =>
-    //         this.conceptQuery.list({}),
-    //     );
-    //     protected readonly relationshipGraphQuery = injectQuery(() =>
-    //         this.conceptQuery.relationship(
-    //             this.selectionStore.singleSelectedId() ?? "",
-    //         ),
-    //     );
-    //     protected readonly selectedArchiveQuery = injectQuery(() =>
-    //         this.archiveQuery.detail(this.selectedArchiveId()),
-    //     );
-    //     protected readonly selectedArchiveId = signal<string | null>(null);
-    //     protected readonly searchTerm = signal("");
-    //     protected readonly viewMode = signal<"list" | "graph">("list");
-    //     // protected readonly conceptList = computed(
-    //     //     () => this.conceptListQuery.data()?.nodes ?? [],
-    //     // );
-    //     // protected readonly edgeList = computed(
-    //     //     () => this.conceptListQuery.data()?.edges ?? [],
-    //     // );
-    //     // protected readonly filteredConceptList = computed(() =>
-    //     //     searchConcept(this.conceptList(), this.searchTerm()),
-    //     // );
-    //     // protected readonly selectedConcept = computed(() => {
-    //     //     const selectedId = this.selectionStore.singleSelectedId();
-    //     //     if (!selectedId) return null;
-    //     //     return (
-    //     //         this.conceptListQuery
-    //     //             .data()
-    //     //             ?.nodes.find((concept) => concept.id === selectedId) ?? null
-    //     //     );
-    //     // });
-    //     protected readonly selectedNode =
-    //         computed<RelationshipEntityReference | null>(() => {
-    //             const archiveId = this.selectedArchiveId();
-    //             if (archiveId) {
-    //                 return {
-    //                     entityType: "ARCHIVE",
-    //                     id: archiveId,
-    //                 };
-    //             }
-    //             const conceptId = this.selectionStore.singleSelectedId();
-    //             if (conceptId) {
-    //                 return {
-    //                     entityType: "CONCEPT",
-    //                     id: conceptId,
-    //                 };
-    //             }
-    //             return null;
-    //         });
-    //     // 全部 Concept 的瀏覽圖，維持原本 Resolver 資料格式。
-    //     protected readonly graphElements = computed<ElementsDefinition>(() => ({
-    //         nodes: this.conceptList().map((concept) => ({
-    //             data: {
-    //                 id: concept.id,
-    //                 entityId: concept.id,
-    //                 entityType: "CONCEPT",
-    //                 name: concept.name,
-    //             },
-    //         })),
-    //         edges: this.edgeList().flatMap((edge) => {
-    //             if (
-    //                 !this.conceptList().some(
-    //                     (concept) => concept.id === edge.source,
-    //                 ) ||
-    //                 !this.conceptList().some(
-    //                     (concept) => concept.id === edge.target,
-    //                 )
-    //             ) {
-    //                 return [];
-    //             }
-    //             return [
-    //                 {
-    //                     data: {
-    //                         id: edge.id,
-    //                         source: edge.source,
-    //                         target: edge.target,
-    //                         label: edge.label ?? undefined,
-    //                     },
-    //                 },
-    //             ];
-    //         }),
-    //     }));
-    //     // 單一 Concept 的完整關聯圖，使用新的 DTO Adapter。
-    //     protected readonly relationshipGraphElements = computed<ElementsDefinition>(
-    //         () => {
-    //             const response = this.relationshipGraphQuery.data();
-    //             if (!response) {
-    //                 return {
-    //                     nodes: [],
-    //                     edges: [],
-    //                 };
-    //             }
-    //             return toRelationshipElements(response);
-    //         },
-    //     );
-    //     protected onSearchChange(value: string): void {
-    //         this.searchTerm.set(value);
-    //     }
-    //     protected onConceptSelect(conceptId: string): void {
-    //         this.selectionStore.setSelected([conceptId]);
-    //     }
-    //     protected clearSelection(): void {
-    //         this.selectionStore.clearSelection();
-    //         this.selectedArchiveId.set(null);
-    //     }
-    //     protected onConceptToggle(conceptId: string): void {
-    //         this.selectedArchiveId.set(null);
-    //         if (this.selectionStore.singleSelectedId() === conceptId) {
-    //             this.selectionStore.clearSelection();
-    //             return;
-    //         }
-    //         this.selectionStore.setSelected([conceptId]);
-    //     }
-    //     protected onNodeSelect(selection: RelationshipEntityReference): void {
-    //         if (selection.entityType === "CONCEPT") {
-    //             this.onConceptToggle(selection.id);
-    //             return;
-    //         }
-    //         this.selectionStore.clearSelection();
-    //         this.selectedArchiveId.set(selection.id);
-    //     }
-    //     protected onEditConcept(): void {
-    //         const concept = this.selectedConcept();
-    //         if (!concept) return;
-    //         this.dialogService.open(EditConceptComponent, {
-    //             header: "編輯 Concept",
-    //             width: "40rem",
-    //             modal: true,
-    //             inputValues: {
-    //                 concept,
-    //             },
-    //         });
-    //     }
-    //     protected onCreateConcept(): void {
-    //         this.dialogService.open(CreateConceptComponent, {
-    //             header: "新增 Concept",
-    //             width: "40rem",
-    //             modal: true,
-    //         });
-    //     }
-    //     protected onDeleteConcept(): void {
-    //         const concept = this.selectedConcept();
-    //         if (!concept) return;
-    //         this.dialogService.open(ConceptDeleteDialogComponent, {
-    //             header: "刪除 Concept",
-    //             width: "40rem",
-    //             modal: true,
-    //             inputValues: {
-    //                 conceptIdList: [concept.id],
-    //             },
-    //         });
-    //     }
+    private readonly dialogService = inject(DialogService);
+    private readonly conceptQuery = inject(ConceptQuery);
+
+    protected readonly selectionStore = inject(SelectionStore);
+    protected readonly selectedArchiveId = signal<string | null>(null);
+    protected readonly searchTerm = signal("");
+    protected readonly viewMode = signal<"list" | "graph">("list");
+    private readonly search = createConceptSearch(this.searchTerm);
+    protected readonly conceptListQuery = injectInfiniteQuery(() => ({
+        ...this.conceptQuery.infiniteList({
+            search: this.search(),
+            showDeleted: false,
+            pageSize: 30,
+        }),
+        enabled: this.viewMode() === "list",
+    }));
+    protected readonly conceptList = computed(
+        () =>
+            this.conceptListQuery
+                .data()
+                ?.pages.flatMap((page) => page.conceptList) ?? [],
+    );
+    protected readonly conceptId = computed(
+        () => this.selectionStore.singleSelectedId() ?? "",
+    );
+    protected readonly relationshipGraphQuery = injectQuery(() =>
+        this.conceptQuery.relationship(this.conceptId()),
+    );
+    protected readonly selectedConcept = computed(() => {
+        const id = this.conceptId();
+        if (!id) return null;
+        const detail = this.relationshipGraphQuery
+            .data()
+            ?.conceptList.find((item) => item.id === id);
+        const result = ConceptSchema.safeParse(detail);
+        const concept = result.success
+            ? result.data
+            : this.conceptList().find((item) => item.id === id);
+        return concept && !concept.deletedAt ? concept : null;
+    });
+    protected readonly rootQuery = injectInfiniteQuery(() => ({
+        ...this.conceptQuery.root(),
+        enabled: this.viewMode() === "graph" && !this.conceptId(),
+    }));
+    protected readonly neighborsQuery = injectInfiniteQuery(() => ({
+        ...this.conceptQuery.neighbors(this.conceptId()),
+        enabled: this.viewMode() === "graph" && !!this.conceptId(),
+    }));
+    protected readonly graphQuery = computed(() =>
+        this.conceptId() ? this.neighborsQuery : this.rootQuery,
+    );
+    protected readonly graphElements = computed(() => {
+        if (this.conceptId()) {
+            const pageList = this.neighborsQuery.data()?.pages ?? [];
+            return mapResolverToElements(
+                pageList.flatMap((page) => page.nodeList),
+                pageList.flatMap((page) => page.statementList),
+            );
+        }
+        return mapResolverToElements(
+            this.rootQuery
+                .data()
+                ?.pages.flatMap((page) => [
+                    ...page.isolated.nodeList,
+                    ...page.keyOnly.nodeList,
+                ]) ?? [],
+            [],
+        );
+    });
+
+    constructor() {
+        effect(() => {
+            const id = this.conceptId();
+            const detail = this.relationshipGraphQuery
+                .data()
+                ?.conceptList.find((item) => item.id === id);
+            if (detail?.["deletedAt"]) this.clearSelection();
+        });
+        inject(ActivatedRoute)
+            .queryParamMap.pipe(
+                map((params) => params.get("conceptId")),
+                distinctUntilChanged(),
+                takeUntilDestroyed(),
+            )
+            .subscribe((id) => {
+                this.clearSelection();
+                if (id) this.selectionStore.setSelected([id]);
+            });
+    }
+    protected readonly selectedNode =
+        computed<RelationshipEntityReference | null>(() => {
+            const archiveId = this.selectedArchiveId();
+            if (archiveId) {
+                return {
+                    entityType: "ARCHIVE",
+                    id: archiveId,
+                };
+            }
+            const conceptId = this.selectionStore.singleSelectedId();
+            if (conceptId) {
+                return {
+                    entityType: "CONCEPT",
+                    id: conceptId,
+                };
+            }
+            return null;
+        });
+    protected readonly relationshipGraphElements = computed<ElementsDefinition>(
+        () => {
+            const response = this.relationshipGraphQuery.data();
+            if (!response) {
+                return {
+                    nodes: [],
+                    edges: [],
+                };
+            }
+            return toRelationshipElements(response);
+        },
+    );
+    protected onSearchChange(value: string): void {
+        this.searchTerm.set(value);
+    }
+    protected clearSelection(): void {
+        this.selectionStore.clearSelection();
+        this.selectedArchiveId.set(null);
+    }
+    protected onConceptToggle(conceptId: string): void {
+        this.selectedArchiveId.set(null);
+        if (this.selectionStore.singleSelectedId() === conceptId) {
+            this.selectionStore.clearSelection();
+            return;
+        }
+        this.selectionStore.setSelected([conceptId]);
+    }
+    protected onNodeSelect(selection: RelationshipEntityReference): void {
+        if (selection.entityType === "CONCEPT") {
+            this.onConceptToggle(selection.id);
+            return;
+        }
+        this.selectionStore.clearSelection();
+        this.selectedArchiveId.set(selection.id);
+    }
+    protected onEditConcept(): void {
+        const concept = this.selectedConcept();
+        if (!concept) return;
+        this.dialogService.open(EditConceptComponent, {
+            header: "編輯 Concept",
+            width: "40rem",
+            modal: true,
+            inputValues: {
+                concept,
+            },
+        });
+    }
+    protected onCreateConcept(): void {
+        this.dialogService.open(CreateConceptComponent, {
+            header: "新增 Concept",
+            width: "40rem",
+            modal: true,
+        });
+    }
+    protected onDeleteConcept(): void {
+        const concept = this.selectedConcept();
+        if (!concept) return;
+        this.dialogService.open(ConceptDeleteDialogComponent, {
+            header: "刪除 Concept",
+            width: "40rem",
+            modal: true,
+            inputValues: {
+                conceptIdList: [concept.id],
+            },
+        });
+    }
 }

@@ -1,10 +1,5 @@
 import { Injectable, inject } from "@angular/core";
-import {
-    injectMutation,
-    QueryClient,
-} from "@tanstack/angular-query";
-
-import { conceptQueryKey } from "#app/entities/concept";
+import { injectMutation } from "@tanstack/angular-query";
 import type { PostApiV1OntologyEditorBody } from "#app/shared/api/model";
 
 import { EditConceptApi } from "./edit-concept.api";
@@ -12,14 +7,9 @@ import { EditConceptApi } from "./edit-concept.api";
 @Injectable()
 export class EditConceptMutation {
     private readonly editConceptApi = inject(EditConceptApi);
-    private readonly queryClient = inject(QueryClient);
 
     readonly edit = injectMutation(() => ({
         mutationFn: (input: PostApiV1OntologyEditorBody) =>
             this.editConceptApi.edit(input),
-        onSuccess: () =>
-            this.queryClient.invalidateQueries({
-                queryKey: conceptQueryKey,
-            }),
     }));
 }

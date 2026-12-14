@@ -14,7 +14,7 @@
             [ngModel]="searchKeyword()"
             (ngModelChange)="setSearchKeyword($event)"
             [disabled]="disabled()"
-            placeholder="輸入名稱或描述"
+            placeholder="輸入 Concept 名稱"
         />
     </label>
 
@@ -115,12 +115,24 @@
                 label="加入"
                 severity="secondary"
                 [outlined]="true"
-                [disabled]="disabled() || !newValueName().trim()"
+                [disabled]="disabled() || !newValueName().trim() || !metadata().valid"
                 (onClick)="addNewValue()"
             />
         </div>
     </label>
 
+    <label class="flex flex-col gap-1">
+        Value Metadata（選填 JSON）
+        <textarea
+            class="w-full font-mono"
+            [disabled]="disabled()"
+            [ngModel]="metadataText()"
+            (ngModelChange)="metadataText.set($event)"
+        ></textarea>
+        @if (!metadata().valid) {
+            <span role="alert">JSON 格式錯誤</span>
+        }
+    </label>
     @if (newValueNameList().length > 0) {
         <div class="flex min-w-0 flex-col gap-2">
             <span class="text-sm font-medium">

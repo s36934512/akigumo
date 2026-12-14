@@ -1,10 +1,5 @@
 import { Injectable, inject } from "@angular/core";
-import {
-    injectMutation,
-    QueryClient,
-} from "@tanstack/angular-query";
-
-import { conceptQueryKey } from "#app/entities/concept";
+import { injectMutation } from "@tanstack/angular-query";
 import type { PostApiV1OntologyRegistryBodyItem } from "#app/shared/api/model";
 
 import { CreateConceptApi } from "./create-concept.api";
@@ -12,14 +7,9 @@ import { CreateConceptApi } from "./create-concept.api";
 @Injectable()
 export class CreateConceptMutation {
     private readonly createConceptApi = inject(CreateConceptApi);
-    private readonly queryClient = inject(QueryClient);
 
     readonly create = injectMutation(() => ({
         mutationFn: (input: PostApiV1OntologyRegistryBodyItem[]) =>
             this.createConceptApi.create(input),
-        onSuccess: () =>
-            this.queryClient.invalidateQueries({
-                queryKey: conceptQueryKey,
-            }),
     }));
 }

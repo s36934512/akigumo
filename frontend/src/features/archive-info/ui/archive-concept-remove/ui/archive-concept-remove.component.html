@@ -9,3 +9,9 @@
     aria-label="移除 Concept 關聯"
     (onClick)="onRemove()"
 />
+@if (status() === "success") {
+    <span role="status">已送出</span>
+}
+@if (status() === "error") {
+    <span role="alert">送出失敗</span>
+}

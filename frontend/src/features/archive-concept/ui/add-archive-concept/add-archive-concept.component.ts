@@ -39,7 +39,7 @@ export class AddArchiveConceptComponent {
     private readonly archiveConceptMutation = inject(ArchiveConceptMutation);
 
     readonly archiveId = input.required<string>();
-    readonly saved = output<void>();
+    readonly submitted = output<string>();
 
     readonly mode = signal<AddMode>("existing");
     readonly selectedConceptIdList = signal<string[]>([]);
@@ -57,8 +57,16 @@ export class AddArchiveConceptComponent {
         () =>
             this.archiveDetailQuery
                 .data()
-                ?.conceptList.map((item) => item.concept.id) ?? [],
+                ?.conceptList.filter((item) => item.type === null)
+                .map((item) => item.concept.id) ?? [],
     );
+
+    readonly availableConceptIdList = computed(() => {
+        const existingIdSet = new Set(this.existingConceptIdList());
+        return this.selectedConceptIdList().filter(
+            (id) => !existingIdSet.has(id),
+        );
+    });
 
     readonly isPending = computed(() =>
         this.archiveConceptMutation.add.isPending(),
@@ -75,7 +83,7 @@ export class AddArchiveConceptComponent {
         }
 
         return this.mode() === "existing"
-            ? this.selectedConceptIdList().length > 0
+            ? this.availableConceptIdList().length > 0
             : !!this.newConceptDraft();
     });
 
@@ -84,6 +92,7 @@ export class AddArchiveConceptComponent {
             return;
         }
 
+        if (mode === this.mode()) return;
         this.mode.set(mode);
         this.selectedConceptIdList.set([]);
         this.newConceptDraft.set(null);
@@ -105,14 +114,14 @@ export class AddArchiveConceptComponent {
                     archiveId: archive.id,
                     conceptIdList: isCreating
                         ? []
-                        : this.selectedConceptIdList(),
+                        : this.availableConceptIdList(),
                     newConceptList: isCreating && draft ? [draft] : [],
                 },
             ],
             {
-                onSuccess: () => {
-                    this.saved.emit();
-                    this.dialogRef.close();
+                onSuccess: ({ workflowId }) => {
+                    this.submitted.emit(workflowId);
+                    this.dialogRef.close({ workflowId });
                 },
             },
         );

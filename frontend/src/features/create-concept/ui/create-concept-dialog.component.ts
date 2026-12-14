@@ -3,6 +3,7 @@ import { FormsModule } from "@angular/forms";
 import { ButtonModule } from "@openng/optimus-ui/button";
 import { DynamicDialogRef } from "@openng/optimus-ui/dynamicdialog";
 import { InputTextModule } from "@openng/optimus-ui/inputtext";
+import { parseConceptMetadata } from "#app/entities/concept";
 
 import type { PostApiV1OntologyRegistryBodyItem } from "#app/shared/api/model";
 
@@ -23,16 +24,24 @@ export class CreateConceptComponent {
 
     readonly conceptDescription = signal("");
 
-    readonly saved = output<void>();
+    readonly conceptMetadata = signal("");
+    readonly submitted = output<string>();
 
     readonly createConceptMutation = inject(CreateConceptMutation);
 
+    readonly metadata = computed(() =>
+        parseConceptMetadata(this.conceptMetadata()),
+    );
     readonly isPending = computed(() =>
         this.createConceptMutation.create.isPending(),
     );
 
     readonly canSubmit = computed(() => {
-        return this.conceptName().trim().length > 0 && !this.isPending();
+        return (
+            this.conceptName().trim().length > 0 &&
+            this.metadata().valid &&
+            !this.isPending()
+        );
     });
 
     submit(): void {
@@ -46,14 +55,15 @@ export class CreateConceptComponent {
         const input: PostApiV1OntologyRegistryBodyItem[] = [
             {
                 name,
+                metadata: this.metadata().value,
                 ...(description ? { description } : {}),
             },
         ];
 
         this.createConceptMutation.create.mutate(input, {
-            onSuccess: () => {
-                this.dialogRef.close();
-                this.saved.emit();
+            onSuccess: ({ workflowId }) => {
+                this.submitted.emit(workflowId);
+                this.dialogRef.close({ workflowId });
             },
         });
     }

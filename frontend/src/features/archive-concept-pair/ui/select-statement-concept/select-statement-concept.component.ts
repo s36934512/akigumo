@@ -13,7 +13,7 @@ import { ButtonModule } from "@openng/optimus-ui/button";
 import { InputTextModule } from "@openng/optimus-ui/inputtext";
 import { injectInfiniteQuery } from "@tanstack/angular-query";
 
-import { ConceptQuery } from "#app/entities/concept";
+import { ConceptQuery, createConceptSearch } from "#app/entities/concept";
 import type {
     PostApiV1ArchiveConceptPairBodyItemPairListItemStatement,
     PostApiV1OntologyQuery200ConceptListItem,
@@ -47,13 +47,15 @@ export class SelectStatementConceptComponent implements OnChanges {
         signal<PostApiV1OntologyQuery200ConceptListItem | null>(null);
     readonly newStatementName = signal("");
 
-    readonly conceptListQuery = injectInfiniteQuery(() =>
-        this.conceptQuery.infiniteList({
+    private readonly search = createConceptSearch(this.searchKeyword);
+    readonly conceptListQuery = injectInfiniteQuery(() => ({
+        ...this.conceptQuery.infiniteList({
             showDeleted: false,
-            search: this.searchKeyword(),
+            search: this.search(),
             pageSize: 30,
         }),
-    );
+        enabled: this.mode() === "existing",
+    }));
 
     readonly conceptList = computed(
         () =>
@@ -87,6 +89,7 @@ export class SelectStatementConceptComponent implements OnChanges {
             return;
         }
 
+        if (mode === this.mode()) return;
         this.mode.set(mode);
         this.selectedConcept.set(null);
         this.newStatementName.set("");
@@ -103,9 +106,12 @@ export class SelectStatementConceptComponent implements OnChanges {
         }
 
         const concept =
-            this.conceptList().find((item) => item.id === conceptId) ?? null;
+            this.displayConceptList().find((item) => item.id === conceptId) ??
+            null;
 
         if (!concept) {
+            this.selectedConcept.set(null);
+            this.emitSelection(null);
             return;
         }
 

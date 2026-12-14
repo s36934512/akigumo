@@ -14,7 +14,11 @@ import { CheckboxModule } from "@openng/optimus-ui/checkbox";
 import { InputTextModule } from "@openng/optimus-ui/inputtext";
 import { injectInfiniteQuery } from "@tanstack/angular-query";
 
-import { ConceptQuery } from "#app/entities/concept";
+import {
+    ConceptQuery,
+    createConceptSearch,
+    parseConceptMetadata,
+} from "#app/entities/concept";
 import type {
     PostApiV1ArchiveConceptPairBodyItemPairListItemValueItem,
     PostApiV1OntologyQuery200ConceptListItem,
@@ -43,7 +47,14 @@ export class SelectValueConceptComponent implements OnChanges {
 
     readonly searchKeyword = signal("");
     readonly newValueName = signal("");
-    readonly newValueNameList = signal<string[]>([]);
+    readonly metadataText = signal("");
+    readonly metadata = computed(() =>
+        parseConceptMetadata(this.metadataText()),
+    );
+    readonly newValueList = signal<Extract<ValueItem, { name: string }>[]>([]);
+    readonly newValueNameList = computed(() =>
+        this.newValueList().map((value) => value.name),
+    );
 
     /**
      * 保留已選取的 Concept 實體。
@@ -53,10 +64,11 @@ export class SelectValueConceptComponent implements OnChanges {
         new Map<string, PostApiV1OntologyQuery200ConceptListItem>(),
     );
 
+    private readonly search = createConceptSearch(this.searchKeyword);
     readonly conceptListQuery = injectInfiniteQuery(() =>
         this.conceptQuery.infiniteList({
             showDeleted: false,
-            search: this.searchKeyword(),
+            search: this.search(),
             pageSize: 30,
         }),
     );
@@ -77,9 +89,9 @@ export class SelectValueConceptComponent implements OnChanges {
             payload: { id: concept.id },
             label: concept.name,
         })),
-        ...this.newValueNameList().map((name) => ({
-            payload: { name },
-            label: name,
+        ...this.newValueList().map((value) => ({
+            payload: value,
+            label: value.name,
         })),
     ]);
 
@@ -151,11 +163,19 @@ export class SelectValueConceptComponent implements OnChanges {
 
         const name = this.newValueName().trim();
 
-        if (!name || this.hasDuplicateValueName(name)) {
+        if (
+            !this.metadata().valid ||
+            !name ||
+            this.hasDuplicateValueName(name)
+        ) {
             return;
         }
 
-        this.newValueNameList.update((current) => [...current, name]);
+        this.newValueList.update((current) => [
+            ...current,
+            { name, metadata: this.metadata().value },
+        ]);
+        this.metadataText.set("");
         this.newValueName.set("");
         this.emitSelection();
     }
@@ -165,8 +185,8 @@ export class SelectValueConceptComponent implements OnChanges {
             return;
         }
 
-        this.newValueNameList.update((current) =>
-            current.filter((item) => item !== name),
+        this.newValueList.update((current) =>
+            current.filter((item) => item.name !== name),
         );
 
         this.emitSelection();
@@ -197,7 +217,8 @@ export class SelectValueConceptComponent implements OnChanges {
     private reset(): void {
         this.searchKeyword.set("");
         this.newValueName.set("");
-        this.newValueNameList.set([]);
+        this.newValueList.set([]);
+        this.metadataText.set("");
         this.selectedConceptMap.set(new Map());
         this.emitSelection();
     }

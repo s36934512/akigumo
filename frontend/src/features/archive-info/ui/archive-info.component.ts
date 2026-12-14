@@ -1,3 +1,4 @@
+import { JsonPipe } from "@angular/common";
 import { Component, computed, input } from "@angular/core";
 
 import { ConceptChipComponent } from "#app/entities/concept";
@@ -8,7 +9,7 @@ import { ArchiveConceptRemoveComponent } from "./archive-concept-remove";
 @Component({
     selector: "feature-archive-info",
     standalone: true,
-    imports: [ConceptChipComponent, ArchiveConceptRemoveComponent],
+    imports: [JsonPipe, ConceptChipComponent, ArchiveConceptRemoveComponent],
     templateUrl: "./archive-info.component.html",
     styleUrl: "./archive-info.component.scss",
 })

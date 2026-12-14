@@ -3,13 +3,14 @@ import { FormsModule } from "@angular/forms";
 import { ButtonModule } from "@openng/optimus-ui/button";
 import { DynamicDialogRef } from "@openng/optimus-ui/dynamicdialog";
 import { InputTextModule } from "@openng/optimus-ui/inputtext";
-import { injectQuery } from "@tanstack/angular-query";
+import { injectInfiniteQuery } from "@tanstack/angular-query";
 
-import { ArchiveQuery } from "#app/entities/archive";
-import type {
-    PostApiV1ArchiveCreateBody,
-    PostApiV1ArchiveQueryBodyScope,
-} from "#app/shared/api/model";
+import {
+    ArchiveQuery,
+    type ArchiveScope,
+    mergeArchiveList,
+} from "#app/entities/archive";
+import type { PostApiV1ArchiveCreateBody } from "#app/shared/api/model";
 
 import { CreateArchiveMutation } from "../api/create-archive.mutation";
 
@@ -32,21 +33,20 @@ export class CreateArchiveComponent {
     readonly parentList = signal<
         NonNullable<PostApiV1ArchiveCreateBody["parentList"]>
     >([]);
-    readonly scope = signal<PostApiV1ArchiveQueryBodyScope>({ type: "ROOT" });
-    readonly scopeStack = signal<PostApiV1ArchiveQueryBodyScope[]>([]);
+    readonly scope = signal<ArchiveScope>({ type: "ROOT" });
+    readonly scopeStack = signal<ArchiveScope[]>([]);
 
-    readonly collectionQuery = injectQuery(() =>
-        this.archiveQuery.collection({
+    readonly collectionQuery = injectInfiniteQuery(() =>
+        this.archiveQuery.infiniteCollection({
             scope: this.scope(),
             archiveType: ["WORK", "SERIES", "COLLECTION"],
-            page: 1,
             pageSize: 100,
             sort: [{ field: "position", direction: "asc" }],
         }),
     );
 
-    readonly archiveList = computed(
-        () => this.collectionQuery.data()?.archiveList ?? [],
+    readonly archiveList = computed(() =>
+        mergeArchiveList(this.collectionQuery.data()?.pages),
     );
 
     readonly createArchiveMutation = inject(CreateArchiveMutation);

@@ -8,7 +8,6 @@ import type {
 interface EntityData {
     id: string;
     name?: string;
-    title?: string;
 }
 
 function getNodeId(
@@ -23,7 +22,7 @@ export function toRelationshipElements(
 ): ElementsDefinition {
     const entityMap = new Map<string, EntityData>();
 
-    for (const concept of response.concepts) {
+    for (const concept of response.conceptList) {
         const id = concept.id;
 
         if (typeof id !== "string") continue;
@@ -31,7 +30,7 @@ export function toRelationshipElements(
         entityMap.set(getNodeId("CONCEPT", id), concept);
     }
 
-    for (const archive of response.archives) {
+    for (const archive of response.archiveList) {
         const id = archive.id;
 
         if (typeof id !== "string") continue;
@@ -50,11 +49,10 @@ export function toRelationshipElements(
 
         const entity = entityMap.get(nodeId);
 
-        const name = entity?.name ?? entity?.title ?? reference.id;
+        const name = entity?.name ?? reference.id;
 
         nodeMap.set(nodeId, {
             data: {
-                ...entity,
                 id: nodeId,
                 entityId: reference.id,
                 entityType: reference.entityType,
@@ -65,14 +63,17 @@ export function toRelationshipElements(
         return nodeId;
     }
 
+    for (const concept of response.conceptList)
+        addNode({ entityType: "CONCEPT", id: concept.id });
+    for (const archive of response.archiveList)
+        addNode({ entityType: "ARCHIVE", id: archive.id });
+
     // 1. Statement：Subject → Value
-    for (const statement of response.statements) {
+    for (const statement of response.statementList) {
         const source = addNode(statement.subject);
 
-        for (const value of statement.values) {
+        for (const value of statement.valueList) {
             const target = addNode(value);
-
-            if (source === target) continue;
 
             const id = `statement:${statement.id}:${target}`;
 
@@ -81,7 +82,11 @@ export function toRelationshipElements(
                     id,
                     source,
                     target,
-                    label: statement.type,
+                    label: statement.keyConceptId
+                        ? (entityMap.get(
+                              getNodeId("CONCEPT", statement.keyConceptId),
+                          )?.name ?? statement.type)
+                        : statement.type,
                     edgeType: "STATEMENT",
                     statementId: statement.id,
                     keyConceptId: statement.keyConceptId,
@@ -91,11 +96,9 @@ export function toRelationshipElements(
     }
 
     // 2. Direct Relationship：保留原始方向
-    for (const relationship of response.relationships) {
+    for (const relationship of response.relationshipList) {
         const source = addNode(relationship.source);
         const target = addNode(relationship.target);
-
-        if (source === target) continue;
 
         const id = `relationship:${relationship.id}`;
 
@@ -107,7 +110,7 @@ export function toRelationshipElements(
                 label: relationship.type,
                 edgeType: "DIRECT",
                 relationshipId: relationship.id,
-                properties: relationship.properties,
+                properties: relationship.propertyMap,
             },
         });
     }
@@ -116,4 +119,55 @@ export function toRelationshipElements(
         nodes: Array.from(nodeMap.values()),
         edges: Array.from(edgeMap.values()),
     };
+}
+
+type ResolverResponse =
+    import("#app/shared/api/generated-zod/model").PostApiV1OntologyResolver200Output;
+type NeighborData = Extract<
+    ResolverResponse,
+    { operation: "NEIGHBORS" }
+>["data"];
+
+export function mapResolverToElements(
+    nodeList: NeighborData["nodeList"],
+    statementList: NeighborData["statementList"],
+): ElementsDefinition {
+    const nodeMap = new Map<string, ElementsDefinition["nodes"][number]>();
+    const edgeMap = new Map<string, ElementsDefinition["edges"][number]>();
+    for (const concept of nodeList) {
+        const id = getNodeId("CONCEPT", concept.id);
+        nodeMap.set(id, {
+            data: {
+                id,
+                entityId: concept.id,
+                entityType: "CONCEPT",
+                name: concept.name,
+            },
+        });
+    }
+    for (const statement of statementList) {
+        const statementId = `STATEMENT:${statement.statementId}`;
+        nodeMap.set(statementId, {
+            data: {
+                id: statementId,
+                entityType: "STATEMENT",
+                name: statement.statementType,
+            },
+        });
+        for (const participant of statement.participantList) {
+            const conceptId = getNodeId("CONCEPT", participant.conceptId);
+            if (!nodeMap.has(conceptId)) continue;
+            const id = `${statementId}:${participant.role}:${conceptId}`;
+            edgeMap.set(id, {
+                data: {
+                    id,
+                    source: conceptId,
+                    target: statementId,
+                    label: participant.role,
+                    edgeType: "PARTICIPANT",
+                },
+            });
+        }
+    }
+    return { nodes: [...nodeMap.values()], edges: [...edgeMap.values()] };
 }
