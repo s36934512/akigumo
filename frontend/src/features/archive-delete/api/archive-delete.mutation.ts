@@ -1,7 +1,7 @@
 import { Injectable, inject } from "@angular/core";
 import { injectMutation, QueryClient } from "@tanstack/angular-query";
 
-import { archiveQueryKey } from "#app/entities/archive/model/archive.query";
+import { archiveQueryKey } from "#app/entities/archive";
 import type { DeleteApiV1ArchiveBody } from "#app/shared/api/model";
 
 import { ArchiveDeleteApi } from "./archive-delete.api";

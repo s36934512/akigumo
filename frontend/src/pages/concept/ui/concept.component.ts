@@ -65,9 +65,10 @@ export class ConceptPageComponent {
     protected readonly conceptId = computed(
         () => this.selectionStore.singleSelectedId() ?? "",
     );
-    protected readonly relationshipGraphQuery = injectQuery(() =>
-        this.conceptQuery.relationship(this.conceptId()),
-    );
+    protected readonly relationshipGraphQuery = injectQuery(() => ({
+        ...this.conceptQuery.relationship(this.conceptId()),
+        enabled: !!this.conceptId(),
+    }));
     protected readonly selectedConcept = computed(() => {
         const id = this.conceptId();
         if (!id) return null;

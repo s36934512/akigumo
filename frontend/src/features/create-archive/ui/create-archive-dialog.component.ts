@@ -6,7 +6,7 @@ import { InputTextModule } from "@openng/optimus-ui/inputtext";
 import { injectInfiniteQuery } from "@tanstack/angular-query";
 
 import {
-    ArchiveQuery,
+    ArchiveCollectionQuery,
     type ArchiveScope,
     mergeArchiveList,
 } from "#app/entities/archive";
@@ -23,7 +23,7 @@ import { CreateArchiveMutation } from "../api/create-archive.mutation";
 })
 export class CreateArchiveComponent {
     private readonly dialogRef = inject(DynamicDialogRef);
-    private readonly archiveQuery = inject(ArchiveQuery);
+    private readonly archiveCollectionQuery = inject(ArchiveCollectionQuery);
 
     readonly archiveName = signal("");
     readonly archiveType =
@@ -37,7 +37,7 @@ export class CreateArchiveComponent {
     readonly scopeStack = signal<ArchiveScope[]>([]);
 
     readonly collectionQuery = injectInfiniteQuery(() =>
-        this.archiveQuery.infiniteCollection({
+        this.archiveCollectionQuery.infiniteCollection({
             scope: this.scope(),
             archiveType: ["WORK", "SERIES", "COLLECTION"],
             pageSize: 100,

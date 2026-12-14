@@ -4,7 +4,7 @@ import { IconFieldModule } from "@openng/optimus-ui/iconfield";
 import { InputIconModule } from "@openng/optimus-ui/inputicon";
 import { InputTextModule } from "@openng/optimus-ui/inputtext";
 
-import type { ArchiveType } from "#app/entities/archive/model/archive.schema";
+import type { ArchiveType } from "#app/entities/archive";
 import { ArchiveGridLayoutComponent } from "#app/features/archive-grid-layout";
 
 import type {

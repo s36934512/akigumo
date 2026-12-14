@@ -1,10 +1,10 @@
 export type { ArchiveScope } from "./api/archive.api";
-export {
-    ArchiveQuery,
-    archiveTrashQueryKey,
-    mergeArchiveList,
-} from "./model/archive.query";
-export { ArchiveSync } from "./model/archive.sync";
-export { ArchivePreviewService } from "./model/archive-preview.service";
+export { mergeArchiveList } from "./lib/merge-archive-list";
+export type { ArchiveType } from "./model/archive.schema";
+export { archiveQueryKey, archiveTrashQueryKey } from "./query/archive.key";
+export { ArchiveQuery } from "./query/archive.query";
+export { ArchiveCollectionQuery } from "./query/archive-collection.query";
+export { ArchiveTrashQuery } from "./query/archive-trash.query";
+export { ArchiveSync } from "./sync/archive.sync";
 export { ArchiveCardComponent } from "./ui/archive-card/archive-card.component";
 export { ArchiveListItemComponent } from "./ui/archive-list-item/archive-list-item.component";

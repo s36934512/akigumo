@@ -1,13 +1,13 @@
 import { inject, Service } from "@angular/core";
-import { ArchiveQuery } from "./archive.query";
-import { ArchiveTypeSchema } from "./archive.schema";
+import { ArchiveTypeSchema } from "../model/archive.schema";
+import { ArchiveCollectionQuery } from "./archive-collection.query";
 
 @Service()
 export class ArchivePreviewQuery {
-    private readonly archiveQuery = inject(ArchiveQuery);
+    private readonly archiveCollectionQuery = inject(ArchiveCollectionQuery);
 
     cover(archiveId: string) {
-        return this.archiveQuery.collection({
+        return this.archiveCollectionQuery.collection({
             scope: { type: "PARENT", parentId: archiveId },
             archiveType: [ArchiveTypeSchema.enum.FILE_CONTAINER],
             pageSize: 1,
@@ -16,7 +16,7 @@ export class ArchivePreviewQuery {
     }
 
     collection(archiveId: string) {
-        return this.archiveQuery.infiniteCollection({
+        return this.archiveCollectionQuery.infiniteCollection({
             scope: { type: "PARENT", parentId: archiveId },
             archiveType: [ArchiveTypeSchema.enum.FILE_CONTAINER],
             pageSize: 30,

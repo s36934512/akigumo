@@ -15,7 +15,7 @@ import {
 import { DialogService } from "@openng/optimus-ui/dynamicdialog";
 import { injectQuery } from "@tanstack/angular-query";
 
-import { ArchiveQuery } from "#app/entities/archive/model/archive.query";
+import { ArchiveQuery } from "#app/entities/archive";
 import { AddArchiveConceptComponent } from "#app/features/archive-concept";
 import { AddArchiveConceptPairComponent } from "#app/features/archive-concept-pair";
 import { ArchiveInfoComponent } from "#app/features/archive-info";

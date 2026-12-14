@@ -1,13 +1,15 @@
 <article
     class="relative flex min-w-0 items-center gap-4 rounded-md px-4 py-3"
     archiveItemInteraction
-    (itemClick)="onClick()"
-    (itemDoubleClick)="onDoubleClick()"
-    (itemMiddleClick)="archiveMiddleClick.emit(item().archive.id)"
+    (itemClick)="archiveClick.emit(archive().id)"
+    (itemDoubleClick)="archiveDoubleClick.emit(archive().id)"
+    (itemMiddleClick)="archiveMiddleClick.emit(archive().id)"
     (wheel)="onPreviewWheel($event)"
     sharedOverlayPanelDirective
     [sharedOverlayPanel]="previewContent"
     [sharedOverlayPanelDirectiveDisabled]="overlayDisabled()"
+    (opened)="isPreviewOpen.set(true)"
+    (closed)="isPreviewOpen.set(false)"
 >
     <div class="relative grid size-14 shrink-0 place-items-center overflow-hidden">
         @if (coverUrl(); as url) {
@@ -17,7 +19,7 @@
                 [alt]="archive().name"
                 loading="lazy"
                 decoding="async"
-                (error)="onImageError()"
+                (error)="coverErrorId.set(coverFileId())"
             />
         } @else {
             <svg class="size-8" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -53,29 +55,12 @@
 </article>
 
 <ng-template #previewContent>
-    <div
-        class="flex max-w-[calc(100vw-2rem)] flex-col overflow-hidden bg-white"
-        (click)="onClick()"
-        (dblclick)="onDoubleClick()"
+    <entity-archive-preview
+        [name]="previewName()"
+        [url]="previewUrl()"
+        (click)="archiveClick.emit(archive().id)"
+        (dblclick)="archiveDoubleClick.emit(archive().id)"
         (wheel)="onPreviewWheel($event)"
-    >
-        <div class="border-b border-gray-200 px-3 py-2">
-            <p class="m-0 truncate text-sm font-semibold text-gray-900">
-                {{ preview.previewName() }}
-            </p>
-        </div>
-
-        @if (previewUrl(); as url) {
-            <div class="grid max-h-[calc(100vh-120px)] max-w-[calc(100vw-2rem)] place-items-center">
-                <img
-                    class="block max-h-[calc(100vh-120px)] max-w-full object-contain"
-                    [src]="url"
-                    [alt]="preview.previewName() ?? ''"
-                    (error)="onPreviewImageError()"
-                />
-            </div>
-        } @else {
-            <div class="p-4 text-sm text-gray-500">無法預覽此檔案</div>
-        }
-    </div>
+        (imageError)="previewErrorId.set(previewFileId())"
+    />
 </ng-template>

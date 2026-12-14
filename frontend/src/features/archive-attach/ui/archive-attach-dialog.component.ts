@@ -7,7 +7,7 @@ import {
 import { injectInfiniteQuery } from "@tanstack/angular-query";
 
 import {
-    ArchiveQuery,
+    ArchiveCollectionQuery,
     type ArchiveScope,
     mergeArchiveList,
 } from "#app/entities/archive";
@@ -24,7 +24,7 @@ import { ArchiveAttachMutation } from "../api/archive-attach.mutation";
 export class ArchiveAttachDialogComponent {
     private readonly dialogRef = inject(DynamicDialogRef);
     private readonly dialogConfig = inject(DynamicDialogConfig);
-    private readonly archiveQuery = inject(ArchiveQuery);
+    private readonly archiveCollectionQuery = inject(ArchiveCollectionQuery);
     private readonly archiveAttachMutation = inject(ArchiveAttachMutation);
 
     readonly parentScope = signal<ArchiveScope>(this.dialogConfig.data.scope);
@@ -37,7 +37,7 @@ export class ArchiveAttachDialogComponent {
     readonly selectedArchiveIdSet = signal<Set<string>>(new Set());
 
     readonly collectionQuery = injectInfiniteQuery(() =>
-        this.archiveQuery.infiniteCollection({
+        this.archiveCollectionQuery.infiniteCollection({
             scope: this.scope(),
             archiveType: ["WORK", "SERIES", "COLLECTION"],
             pageSize: 100,

@@ -1,0 +1,20 @@
+<div class="flex max-w-[calc(100vw-2rem)] flex-col overflow-hidden bg-white">
+    <div class="border-b border-gray-200 px-3 py-2">
+        <p class="m-0 truncate text-sm font-semibold text-gray-900">
+            {{ name() }}
+        </p>
+    </div>
+
+    @if (url(); as imageUrl) {
+        <div class="grid max-h-[calc(100vh-120px)] max-w-[calc(100vw-2rem)] place-items-center">
+            <img
+                class="block max-h-[calc(100vh-120px)] max-w-full object-contain"
+                [src]="imageUrl"
+                [alt]="name() ?? ''"
+                (error)="imageError.emit()"
+            />
+        </div>
+    } @else {
+        <div class="p-4 text-sm text-gray-500">無法預覽此檔案</div>
+    }
+</div>

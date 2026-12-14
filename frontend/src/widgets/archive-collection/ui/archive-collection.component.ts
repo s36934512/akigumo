@@ -23,11 +23,11 @@ import { injectInfiniteQuery, injectQuery } from "@tanstack/angular-query";
 import {
     ArchiveCardComponent,
     ArchiveListItemComponent,
-    ArchiveQuery,
+    ArchiveCollectionQuery,
     type ArchiveScope,
+    type ArchiveType,
     mergeArchiveList,
 } from "#app/entities/archive";
-import type { ArchiveType } from "#app/entities/archive/model/archive.schema";
 import { ArchiveAttachApi } from "#app/features/archive-attach";
 import { ArchiveAttachDialogComponent } from "#app/features/archive-attach/ui/archive-attach-dialog.component";
 import {
@@ -79,7 +79,7 @@ const DEFAULT_COLUMN_COUNT = 6;
     ],
 })
 export class ArchiveCollectionComponent {
-    private readonly archiveQuery = inject(ArchiveQuery);
+    private readonly archiveCollectionQuery = inject(ArchiveCollectionQuery);
     private readonly archiveReorderMutation = inject(ArchiveReorderMutation);
     private readonly dialogService = inject(DialogService);
 
@@ -122,14 +122,14 @@ export class ArchiveCollectionComponent {
     }));
 
     protected readonly collectionQuery = injectInfiniteQuery(() =>
-        this.archiveQuery.infiniteCollection(
+        this.archiveCollectionQuery.infiniteCollection(
             this.filter(),
             this.loadMode() === "pagination" ? 1 : 5,
         ),
     );
 
     private readonly reorderQuery = injectInfiniteQuery(() => ({
-        ...this.archiveQuery.infiniteCollection(this.filter()),
+        ...this.archiveCollectionQuery.infiniteCollection(this.filter()),
         enabled: false,
     }));
 
@@ -198,7 +198,7 @@ export class ArchiveCollectionComponent {
     private readonly orderListQuery = injectQuery(() => {
         const scope = this.scope();
         return {
-            ...this.archiveQuery.orderList({
+            ...this.archiveCollectionQuery.orderList({
                 parent:
                     scope.type === "ROOT"
                         ? scope

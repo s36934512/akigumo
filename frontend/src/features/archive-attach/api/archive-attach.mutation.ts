@@ -4,7 +4,7 @@ import {
     QueryClient,
 } from "@tanstack/angular-query";
 
-import { archiveQueryKey } from "#app/entities/archive/model/archive.query";
+import { archiveQueryKey } from "#app/entities/archive";
 import type { PostApiV1ArchiveAttachBody } from "#app/shared/api/model";
 
 import { ArchiveAttachApi } from "./archive-attach.api";

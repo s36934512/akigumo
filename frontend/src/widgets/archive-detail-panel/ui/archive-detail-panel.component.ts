@@ -6,7 +6,7 @@ import { ProgressSpinnerModule } from "@openng/optimus-ui/progressspinner";
 import { injectQuery } from "@tanstack/angular-query";
 import type { z } from "zod";
 
-import { ArchiveQuery } from "#app/entities/archive/model/archive.query";
+import { ArchiveQuery } from "#app/entities/archive";
 import { AddArchiveConceptComponent } from "#app/features/archive-concept";
 import { AddArchiveConceptPairComponent } from "#app/features/archive-concept-pair";
 import { ArchiveDeleteDialogComponent } from "#app/features/archive-delete";

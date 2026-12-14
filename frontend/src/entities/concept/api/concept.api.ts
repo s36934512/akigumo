@@ -22,7 +22,28 @@ export class ConceptApi {
         return PostApiV1OntologyQuery200.parse(response);
     }
 
-    public async resolveConcept(query: PostApiV1OntologyResolverBody) {
+    public async getRoot(page: number) {
+        const response = await this.resolveConcept({
+            operation: "ROOT",
+            isolated: { page },
+            keyOnly: { page },
+        });
+        if (response.operation !== "ROOT") throw new Error("ROOT 回應類型不符");
+        return response.data;
+    }
+
+    public async getNeighbors(conceptId: string, cursor: string) {
+        const response = await this.resolveConcept({
+            operation: "NEIGHBORS",
+            conceptId,
+            cursor: cursor || undefined,
+        });
+        if (response.operation !== "NEIGHBORS")
+            throw new Error("NEIGHBORS 回應類型不符");
+        return response.data;
+    }
+
+    private async resolveConcept(query: PostApiV1OntologyResolverBody) {
         // The handler currently returns the branch data directly.
         const response: unknown =
             await this.defaultService.postApiV1OntologyResolver(query);

@@ -8,7 +8,7 @@ import {
 } from "@angular/core";
 import { injectInfiniteQuery } from "@tanstack/angular-query";
 
-import { ArchiveQuery } from "#app/entities/archive";
+import { ArchiveTrashQuery } from "#app/entities/archive";
 import { SelectionStore } from "#app/shared/model/selection-store";
 import { OverlayCoordinatorService } from "#app/shared/ui/overlay-panel";
 
@@ -36,7 +36,7 @@ type ArchiveOpenEvent = {
 export class ArchiveTrashComponent {
     private readonly selectionStore = inject(SelectionStore);
 
-    protected readonly archiveQuery = inject(ArchiveQuery);
+    protected readonly archiveTrashQuery = inject(ArchiveTrashQuery);
 
     readonly selectionMode = input(false);
 
@@ -52,7 +52,7 @@ export class ArchiveTrashComponent {
     protected readonly expandedDeletionId = signal<string | null>(null);
 
     protected readonly infiniteTrashQuery = injectInfiniteQuery(() =>
-        this.archiveQuery.infiniteTrash({
+        this.archiveTrashQuery.infiniteTrash({
             type: "TRASH",
             pageSize: this.pageSize(),
         }),

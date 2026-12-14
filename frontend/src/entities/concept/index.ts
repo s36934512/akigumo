@@ -1,6 +1,8 @@
 export * from "./model/concept";
-export * from "./model/concept.query";
+export { createConceptSearch } from "./lib/concept-search";
+export * from "./query/concept.key";
+export { ConceptQuery } from "./query/concept.query";
 export * from "./model/concept.schema";
-export * from "./model/concept.sync";
+export * from "./sync/concept.sync";
 export * from "./model/concept-metadata";
 export * from "./ui/concept-chip.component";
