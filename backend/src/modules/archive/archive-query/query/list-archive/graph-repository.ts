@@ -135,7 +135,7 @@ export async function findArchiveStructure(input: ArchiveStructureQuery) {
             })
             .array()
             .optional(),
-        conceptCount: z.unknown(),
+        conceptCount: z.unknown().optional(),
     });
 
     const rawArchiveList = ArchiveStructureRecordSchema.array().parse(
