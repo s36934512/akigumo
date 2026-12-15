@@ -1,8 +1,9 @@
 import { Component, inject } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
-import { ActivatedRoute, Router } from "@angular/router";
+import { ActivatedRoute } from "@angular/router";
 import { map } from "rxjs";
 
+import { NavigationHistoryService } from "#app/shared/services/navigation-history.service";
 import { ArchiveCollectionComponent } from "#app/widgets/archive-collection";
 import { ArchiveDetailComponent } from "#app/widgets/archive-detail";
 
@@ -14,7 +15,7 @@ import { ArchiveDetailComponent } from "#app/widgets/archive-detail";
 })
 export class ArchiveDetailPageComponent {
     private readonly activatedRoute = inject(ActivatedRoute);
-    private readonly router = inject(Router);
+    private readonly navigationHistory = inject(NavigationHistoryService);
 
     protected readonly archiveId = toSignal(
         this.activatedRoute.paramMap.pipe(
@@ -28,6 +29,6 @@ export class ArchiveDetailPageComponent {
     );
 
     protected onBack(): void {
-        void this.router.navigate(["/explorer"]);
+        this.navigationHistory.goBack("/explorer");
     }
 }
