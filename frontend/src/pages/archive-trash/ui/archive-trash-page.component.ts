@@ -3,9 +3,11 @@ import { Router } from "@angular/router";
 import { DrawerModule } from "@openng/optimus-ui/drawer";
 
 import { SelectionStore } from "#app/shared/model/selection-store";
-import { ArchiveDeletionDetailPanelComponent } from "#app/widgets/archive-deletion-detail-panel";
 import { ArchiveDetailPanelComponent } from "#app/widgets/archive-detail";
-import { ArchiveTrashComponent } from "#app/widgets/archive-trash";
+import {
+    ArchiveDeletionDetailPanelComponent,
+    ArchiveTrashComponent,
+} from "#app/widgets/archive-trash";
 
 type DetailPanelMode = "inline" | "overlay";
 
@@ -20,7 +22,6 @@ type OpenedDeletion = {
 
 @Component({
     selector: "page-archive-trash",
-    standalone: true,
     imports: [
         ArchiveTrashComponent,
         ArchiveDetailPanelComponent,

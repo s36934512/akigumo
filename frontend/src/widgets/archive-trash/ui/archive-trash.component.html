@@ -1,14 +1,12 @@
 <section class="relative w-full min-w-0">
-    <widget-archive-trash-toolbar
-        class="mb-4 block"
-        [columnCount]="columnCount()"
-        [canDecreaseColumnCount]="canDecreaseColumnCount()"
-        [canIncreaseColumnCount]="canIncreaseColumnCount()"
-        (decreaseColumnCount)="decreaseColumnCount()"
-        (increaseColumnCount)="increaseColumnCount()"
-    />
+    <shared-grid-column-control class="mb-4 block" [(columnCount)]="columnCount" />
 
-    @if (isEmpty()) {
+    @if (infiniteTrashQuery.isPending()) {
+        <p role="status">載入回收桶中…</p>
+    } @else if (infiniteTrashQuery.isError() && !deletionList().length) {
+        <p role="alert">無法載入回收桶</p>
+        <button type="button" (click)="infiniteTrashQuery.refetch()">重試</button>
+    } @else if (!deletionList().length) {
         <div class="grid min-h-40 place-items-center text-center text-zinc-400">
             <p class="m-0">回收桶是空的</p>
         </div>
@@ -20,8 +18,8 @@
             @for (deletion of deletionList(); track deletion.id) {
                 <widget-archive-deletion-card
                     [deletion]="deletion"
-                    [selected]="isSelected(deletion.id)"
-                    [expanded]="isExpanded(deletion.id)"
+                    [selected]="selectedIdSet().has(deletion.id)"
+                    [expanded]="expandedDeletionId() === deletion.id"
                     (cardClick)="onDeletionClick(deletion.id)"
                     (cardDoubleClick)="onDeletionDoubleClick(deletion.id)"
                     (archiveClick)="onArchiveClick(deletion.id, $event)"
@@ -29,5 +27,15 @@
                 />
             }
         </div>
+        @if (infiniteTrashQuery.hasNextPage()) {
+            <button
+                type="button"
+                class="mt-4 w-full py-2"
+                [disabled]="infiniteTrashQuery.isFetching()"
+                (click)="loadNextPage()"
+            >
+                {{ infiniteTrashQuery.isFetchNextPageError() ? "重試載入下一頁" : "載入更多" }}
+            </button>
+        }
     }
 </section>

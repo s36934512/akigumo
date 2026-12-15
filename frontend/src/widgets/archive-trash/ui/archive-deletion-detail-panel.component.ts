@@ -6,7 +6,6 @@ import { injectRestoreArchiveMutation } from "#app/features/restore-archive";
 
 @Component({
     selector: "widget-archive-deletion-detail-panel",
-    standalone: true,
     imports: [ButtonModule, ProgressSpinnerModule],
     templateUrl: "./archive-deletion-detail-panel.component.html",
     styleUrl: "./archive-deletion-detail-panel.component.scss",

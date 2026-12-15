@@ -13,8 +13,8 @@ import {
     createConceptSearch,
     type RelationshipEntityReference,
 } from "#app/entities/concept";
-import { DeleteConceptDialogComponent } from "#app/features/delete-concept";
 import { CreateConceptDialogComponent } from "#app/features/create-concept";
+import { DeleteConceptDialogComponent } from "#app/features/delete-concept";
 import { EditConceptDialogComponent } from "#app/features/edit-concept";
 import { ViewConceptArchiveComponent } from "#app/features/view-concept-archive";
 
@@ -29,7 +29,6 @@ import {
 
 @Component({
     selector: "page-concept",
-    standalone: true,
     imports: [
         JsonPipe,
         ViewConceptArchiveComponent,

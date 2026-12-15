@@ -1,0 +1,18 @@
+<div
+    class="minimap-container"
+    #minimapContainer
+    (pointerdown)="onMinimapPointerDown($event)"
+    (pointermove)="onMinimapPointerMove($event)"
+    (pointerup)="onMinimapPointerUp($event)"
+    (pointercancel)="onMinimapPointerUp($event)"
+>
+    <img
+        #minimapImage
+        class="minimap-bg"
+        [src]="url()"
+        alt=""
+        (load)="updateMinimap()"
+        draggable="false"
+    />
+    <div class="minimap-box" #minimapBox></div>
+</div>

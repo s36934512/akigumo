@@ -4,7 +4,6 @@ import { SearchPanelComponent } from "#app/features/search";
 
 @Component({
     selector: "widget-search-overlay",
-    standalone: true,
     imports: [SearchPanelComponent],
     templateUrl: "./search-overlay.component.html",
 })

@@ -1,207 +1,179 @@
-<section
-    class="relative h-full w-full min-w-0 flex flex-col"
-    featuresUploadDrop
-    [featuresUploadDropDisabled]="isReordering()"
-    (draggingChange)="isDraggingFiles.set($event)"
->
-    @if (!isReordering()) {
-        <widget-archive-collection-toolbar
-            [searchQuery]="searchQuery()"
-            [archiveType]="archiveType()"
-            [sortField]="sortField()"
-            [sortDirection]="sortDirection()"
-            [viewMode]="viewMode()"
-            [columnCount]="columnCount()"
-            [canDecreaseColumnCount]="canDecreaseColumnCount()"
-            [canIncreaseColumnCount]="canIncreaseColumnCount()"
-            [loadMode]="loadMode()"
-            (searchQueryChange)="setSearchQuery($event)"
-            (archiveTypeChange)="setArchiveType($event)"
-            (sortFieldChange)="setSortField($event)"
-            (sortDirectionChange)="setSortDirection($event)"
-            (viewModeChange)="setViewMode($event)"
-            (decreaseColumnCount)="decreaseColumnCount()"
-            (increaseColumnCount)="increaseColumnCount()"
-            (loadModeChange)="setLoadMode($event)"
-            (enterReorder)="enterReorderMode()"
-            (createArchive)="onCreateArchive()"
-            (attachArchive)="onAttachArchive()"
-        />
-    } @else {
-        <div class="mb-4 flex items-center justify-between">
-            <div>
-                <p class="font-medium">調整 Archive 順序</p>
-                <p class="text-sm text-zinc-400">拖曳項目以調整順序</p>
-            </div>
+<div class="flex h-full min-h-0 w-full flex-col">
+    <feature-reorder-archive
+        #reorder
+        [filter]="filter()"
+        [disabled]="selectionMode() || collectionQuery.isFetching()"
+    />
+    <section
+        class="relative min-h-0 flex-1 w-full min-w-0 flex flex-col"
+        featuresUploadDrop
+        [featuresUploadDropDisabled]="reorder.active()"
+        (draggingChange)="isDraggingFiles.set($event)"
+    >
+        @if (!reorder.active()) {
+            <widget-archive-collection-toolbar
+                [(searchQuery)]="searchQuery"
+                [(archiveTypeList)]="archiveTypeList"
+                [(sortField)]="sortField"
+                [(sortDirection)]="sortDirection"
+                [(viewMode)]="viewMode"
+                [(columnCount)]="columnCount"
+                [(loadMode)]="loadMode"
+                [canReorder]="reorder.canStart()"
+                (enterReorder)="reorder.start()"
+                (createArchive)="onCreateArchive()"
+                (attachArchive)="onAttachArchive()"
+            />
+        }
 
-            <div class="flex gap-2">
-                <button type="button" (click)="cancelReorder()">取消</button>
-
-                <button type="button" [disabled]="!hasOrderChanged()" (click)="saveOrder()">
-                    儲存
-                </button>
-            </div>
-        </div>
-    }
-
-    <div #viewport (scroll)="onCollectionScroll(viewport)" class="min-h-0 flex-1 overflow-auto">
-        @if (isInitialLoading()) {
-            <div class="grid min-h-40 place-items-center text-zinc-400">
-                <p>載入 Archive 中...</p>
-            </div>
-        } @else if (isInitialError()) {
-            <div class="grid min-h-40 place-items-center text-center text-red-400">
-                <p>載入 Archive 失敗</p>
-                <button type="button" (click)="loadRetry()">重試</button>
-            </div>
-        } @else if (isEmpty()) {
-            <div class="grid min-h-40 place-items-center text-center text-zinc-400">
-                <p>目前沒有 Archive</p>
-            </div>
-        } @else {
-            @if (!isReordering() && loadMode() === "infinite" && hasPreviousPage()) {
-                <button type="button" class="w-full py-2" [disabled]="isLoading()" (click)="previousPage()">
-                    {{ collectionQuery.isFetchPreviousPageError() ? "重試載入上一頁" : "載入上一頁" }}
-                </button>
-            }
-            @switch (viewMode()) {
-                @case ("grid") {
-                    <div
-                        class="archive-collection__grid"
-                        [style.--archive-grid-column-count]="columnCount()"
-                        cdkDropList
-                        cdkDropListOrientation="mixed"
-                        [cdkDropListDisabled]="!isReordering()"
-                        (cdkDropListDropped)="
-                            onReorderDrop($event.previousIndex, $event.currentIndex)
-                        "
-                    >
-                        @for (
-                            item of isReordering() ? reorderArchiveList() : archiveList();
-                            track item.archive.id
-                        ) {
-                            <div
-                                class="archive-collection__drag-item"
-                                cdkDrag
-                                [cdkDragDisabled]="!isReordering()"
-                                (cdkDragStarted)="onArchiveDragStarted()"
-                                (cdkDragEnded)="onArchiveDragEnded()"
-                            >
-                                <entity-archive-card
-                                    [item]="{
-                                        archive: item.archive,
-                                        currentFileId: item.currentFileId ?? null,
-                                    }"
-                                    [selected]="isSelected(item.archive.id)"
-                                    (archiveClick)="onArchiveClick($event)"
-                                    (archiveDoubleClick)="onArchiveDoubleClick($event)"
-                                    (archiveMiddleClick)="onArchiveMiddleClick($event)"
-                                    [overlayDisabled]="isDraggingArchive()"
-                                />
-
-                                <ng-template cdkDragPlaceholder>
-                                    <div class="archive-collection__drag-placeholder"></div>
-                                </ng-template>
-                            </div>
-                        }
-                    </div>
-                }
-
-                @case ("list") {
-                    <div
-                        class="archive-collection__list"
-                        cdkDropList
-                        [cdkDropListDisabled]="!isReordering()"
-                        (cdkDropListDropped)="
-                            onReorderDrop($event.previousIndex, $event.currentIndex)
-                        "
-                    >
-                        @for (
-                            item of isReordering() ? reorderArchiveList() : archiveList();
-                            track item.archive.id
-                        ) {
-                            <div
-                                class="archive-collection__drag-item"
-                                cdkDrag
-                                [cdkDragDisabled]="!isReordering()"
-                                (cdkDragStarted)="onArchiveDragStarted()"
-                                (cdkDragEnded)="onArchiveDragEnded()"
-                            >
-                                <entity-archive-list-item
-                                    [item]="{
-                                        archive: item.archive,
-                                        currentFileId: item.currentFileId ?? null,
-                                    }"
-                                    [selected]="isSelected(item.archive.id)"
-                                    (archiveClick)="onArchiveClick($event)"
-                                    (archiveDoubleClick)="onArchiveDoubleClick($event)"
-                                    (archiveMiddleClick)="onArchiveMiddleClick($event)"
-                                    [overlayDisabled]="isDraggingArchive()"
-                                />
-
-                                <ng-template cdkDragPlaceholder>
-                                    <div class="archive-collection__drag-placeholder"></div>
-                                </ng-template>
-                            </div>
-                        }
-                    </div>
-                }
-            }
-
-            @if (!isReordering() && loadMode() === "pagination") {
-                <div class="mt-4 flex items-center justify-center gap-4">
-                    <button
-                        type="button"
-                        (click)="previousPage()"
-                        [disabled]="!hasPreviousPage() || isLoading()"
-                    >
-                        上一頁
-                    </button>
-
-                    <span> 第 {{ page() }} / {{ totalPage() }} 頁 </span>
-
-                    <button
-                        type="button"
-                        (click)="loadNextPage()"
-                        [disabled]="!hasNextPage() || isLoading()"
-                    >
-                        下一頁
-                    </button>
+        <div #viewport (scroll)="onCollectionScroll(viewport)" class="min-h-0 flex-1 overflow-auto">
+            @if (collectionQuery.isPending()) {
+                <div class="grid min-h-40 place-items-center text-zinc-400">
+                    <p>載入 Archive 中...</p>
                 </div>
-            } @else if (!isReordering()) {
-                <div class="mt-4 flex flex-col items-center gap-2">
-                    @if (isFetchNextPageError()) {
-                        <p class="text-sm text-red-400">載入下一頁失敗</p>
-                        <button type="button" (click)="loadNextPage()">重試</button>
-                    } @else if (hasNextPage()) {
+            } @else if (collectionQuery.isError() && isEmpty()) {
+                <div class="grid min-h-40 place-items-center text-center text-red-400">
+                    <p>載入 Archive 失敗</p>
+                    <button type="button" (click)="collectionQuery.refetch()">重試</button>
+                </div>
+            } @else if (isEmpty()) {
+                <div class="grid min-h-40 place-items-center text-center text-zinc-400">
+                    <p>目前沒有 Archive</p>
+                </div>
+            } @else {
+                @if (
+                    !reorder.active() &&
+                    loadMode() === "infinite" &&
+                    collectionQuery.hasPreviousPage()
+                ) {
+                    <button
+                        type="button"
+                        class="w-full py-2"
+                        [disabled]="isLoading()"
+                        (click)="previousPage()"
+                    >
+                        {{
+                            collectionQuery.isFetchPreviousPageError()
+                                ? "重試載入上一頁"
+                                : "載入上一頁"
+                        }}
+                    </button>
+                }
+                @let grid = viewMode() === "grid";
+                @let dragDisabled = !reorder.active() || reorder.saving();
+                <div
+                    [class.archive-collection__grid]="grid"
+                    [class.archive-collection__list]="!grid"
+                    [style.--archive-grid-column-count]="columnCount()"
+                    cdkDropList
+                    [cdkDropListOrientation]="grid ? 'mixed' : 'vertical'"
+                    [cdkDropListDisabled]="dragDisabled"
+                    (cdkDropListDropped)="reorder.move($event.previousIndex, $event.currentIndex)"
+                >
+                    @for (
+                        item of reorder.active() ? reorder.archiveList() : archiveList();
+                        track item.archive.id
+                    ) {
+                        <div
+                            class="archive-collection__drag-item"
+                            cdkDrag
+                            [cdkDragDisabled]="dragDisabled"
+                            (cdkDragStarted)="isDraggingArchive.set(true)"
+                            (cdkDragEnded)="isDraggingArchive.set(false)"
+                        >
+                            @let archiveItem =
+                                {
+                                    archive: item.archive,
+                                    currentFileId: item.currentFileId ?? null,
+                                };
+                            @let selected = selectedIdSet().has(item.archive.id);
+                            @if (grid) {
+                                <entity-archive-card
+                                    [item]="archiveItem"
+                                    [selected]="selected"
+                                    [overlayDisabled]="isDraggingArchive()"
+                                    (archiveClick)="archiveClick.emit($event)"
+                                    (archiveDoubleClick)="onArchiveDoubleClick($event)"
+                                    (archiveMiddleClick)="onArchiveMiddleClick($event)"
+                                />
+                            } @else {
+                                <entity-archive-list-item
+                                    [item]="archiveItem"
+                                    [selected]="selected"
+                                    [overlayDisabled]="isDraggingArchive()"
+                                    (archiveClick)="archiveClick.emit($event)"
+                                    (archiveDoubleClick)="onArchiveDoubleClick($event)"
+                                    (archiveMiddleClick)="onArchiveMiddleClick($event)"
+                                />
+                            }
+                            <ng-template cdkDragPlaceholder>
+                                <div class="archive-collection__drag-placeholder"></div>
+                            </ng-template>
+                        </div>
+                    }
+                </div>
+
+                @if (!reorder.active() && loadMode() === "pagination") {
+                    <div class="mt-4 flex items-center justify-center gap-4">
+                        <button
+                            type="button"
+                            (click)="previousPage()"
+                            [disabled]="!collectionQuery.hasPreviousPage() || isLoading()"
+                        >
+                            上一頁
+                        </button>
+
+                        <span> 第 {{ page() }} / {{ totalPage() }} 頁 </span>
+
                         <button
                             type="button"
                             (click)="loadNextPage()"
-                            [disabled]="isFetchingNextPage()"
+                            [disabled]="!collectionQuery.hasNextPage() || isLoading()"
                         >
-                            {{ isFetchingNextPage() ? "載入中..." : "載入更多" }}
+                            下一頁
                         </button>
-                    } @else if (!isEmpty()) {
-                        <p class="text-sm text-zinc-400">已經到底了</p>
-                    }
-                </div>
+                    </div>
+                } @else if (!reorder.active()) {
+                    <div class="mt-4 flex flex-col items-center gap-2">
+                        @if (collectionQuery.isFetchNextPageError()) {
+                            <p class="text-sm text-red-400">載入下一頁失敗</p>
+                            <button type="button" (click)="loadNextPage()">重試</button>
+                        } @else if (collectionQuery.hasNextPage()) {
+                            <button
+                                type="button"
+                                (click)="loadNextPage()"
+                                [disabled]="collectionQuery.isFetchingNextPage()"
+                            >
+                                {{
+                                    collectionQuery.isFetchingNextPage() ? "載入中..." : "載入更多"
+                                }}
+                            </button>
+                        } @else if (!isEmpty()) {
+                            <p class="text-sm text-zinc-400">已經到底了</p>
+                        }
+                    </div>
+                }
             }
-        }
-    </div>
-
-    @if (isDraggingFiles() && !isReordering()) {
-        <div class="archive-collection__drop-overlay absolute inset-0 z-10 grid place-items-center">
-            <div
-                class="archive-collection__drop-content flex flex-col items-center gap-3 p-8 text-center"
-            >
-                <div class="archive-collection__drop-icon grid place-items-center">
-                    <i class="icon-upload"></i>
-                </div>
-
-                <p class="archive-collection__drop-title">放開滑鼠以上傳檔案</p>
-
-                <p class="archive-collection__drop-description">每個檔案都會建立為新的 Archive</p>
-            </div>
         </div>
-    }
-</section>
+
+        @if (isDraggingFiles() && !reorder.active()) {
+            <div
+                class="archive-collection__drop-overlay absolute inset-0 z-10 grid place-items-center"
+            >
+                <div
+                    class="archive-collection__drop-content flex flex-col items-center gap-3 p-8 text-center"
+                >
+                    <div class="archive-collection__drop-icon grid place-items-center">
+                        <i class="icon-upload"></i>
+                    </div>
+
+                    <p class="archive-collection__drop-title">放開滑鼠以上傳檔案</p>
+
+                    <p class="archive-collection__drop-description">
+                        每個檔案都會建立為新的 Archive
+                    </p>
+                </div>
+            </div>
+        }
+    </section>
+</div>

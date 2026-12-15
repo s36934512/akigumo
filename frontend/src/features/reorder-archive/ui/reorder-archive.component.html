@@ -1,0 +1,19 @@
+@if (active()) {
+    <div class="mb-4 flex items-center justify-between">
+        <div>
+            <p class="font-medium">調整 Archive 順序</p>
+            <p class="text-sm text-zinc-400">拖曳項目以調整順序</p>
+        </div>
+        <div class="flex gap-2">
+            <button type="button" [disabled]="saving()" (click)="cancel()">取消</button>
+            <button type="button" [disabled]="!changed() || saving()" (click)="save()">
+                {{ saving() ? "儲存中…" : "儲存" }}
+            </button>
+        </div>
+    </div>
+} @else if (preparing()) {
+    <p role="status">正在載入完整清單…</p>
+}
+@if (error(); as message) {
+    <p role="alert" class="text-sm text-red-600">{{ message }}</p>
+}

@@ -5,7 +5,6 @@ import type { ConceptDisplayItem } from "../model/concept.schema";
 
 @Component({
     selector: "entity-concept-chip",
-    standalone: true,
     imports: [ChipModule],
     templateUrl: "./concept-chip.component.html",
 })

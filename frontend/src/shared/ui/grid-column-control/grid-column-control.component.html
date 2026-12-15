@@ -4,9 +4,9 @@
             icon="pi pi-minus"
             severity="secondary"
             [outlined]="true"
-            [disabled]="!canDecrease()"
+            [disabled]="columnCount() <= minCount"
             ariaLabel="減少網格欄數"
-            (onClick)="decrease.emit()"
+            (onClick)="changeColumnCount(-1)"
         />
 
         <span class="min-w-12 text-center text-sm tabular-nums"> {{ columnCount() }} 欄 </span>
@@ -15,9 +15,9 @@
             icon="pi pi-plus"
             severity="secondary"
             [outlined]="true"
-            [disabled]="!canIncrease()"
+            [disabled]="columnCount() >= maxCount"
             ariaLabel="增加網格欄數"
-            (onClick)="increase.emit()"
+            (onClick)="changeColumnCount(1)"
         />
     </div>
 </div>

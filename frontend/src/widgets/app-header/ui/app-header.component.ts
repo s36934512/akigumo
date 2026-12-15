@@ -3,7 +3,6 @@ import { Button } from "@openng/optimus-ui/button";
 
 @Component({
     selector: "widget-app-header",
-    standalone: true,
     imports: [Button],
     templateUrl: "./app-header.component.html",
 })

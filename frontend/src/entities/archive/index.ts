@@ -1,4 +1,5 @@
-export type { ArchiveScope } from "./api/archive.api";
+export type { ArchiveCollectionFilter, ArchiveScope } from "./api/archive.api";
+export { getArchiveImageUrl } from "./lib/archive-image";
 export { mergeArchiveList } from "./lib/merge-archive-list";
 export type { ArchiveType } from "./model/archive.schema";
 export { archiveQueryKey, archiveTrashQueryKey } from "./query/archive.key";

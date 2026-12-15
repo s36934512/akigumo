@@ -5,7 +5,7 @@
             class="archive-detail__icon-button inline-flex size-9 shrink-0 items-center justify-center rounded-lg"
             aria-label="返回"
             title="返回"
-            (click)="onBack()"
+            (click)="back.emit()"
         >
             <i class="pi pi-arrow-left" aria-hidden="true"></i>
         </button>
@@ -43,7 +43,7 @@
                     class="archive-detail__tab px-3 py-3 text-sm font-medium"
                     [class.archive-detail__tab--active]="activeSection() === 'info'"
                     [attr.aria-current]="activeSection() === 'info' ? 'page' : null"
-                    (click)="setSection('info')"
+                    (click)="activeSection.set('info')"
                 >
                     基本資訊
                 </button>
@@ -53,7 +53,7 @@
                     class="archive-detail__tab px-3 py-3 text-sm font-medium"
                     [class.archive-detail__tab--active]="activeSection() === 'content'"
                     [attr.aria-current]="activeSection() === 'content' ? 'page' : null"
-                    (click)="setSection('content')"
+                    (click)="activeSection.set('content')"
                 >
                     檔案內容
                 </button>
@@ -63,7 +63,7 @@
                     class="archive-detail__tab px-3 py-3 text-sm font-medium"
                     [class.archive-detail__tab--active]="activeSection() === 'children'"
                     [attr.aria-current]="activeSection() === 'children' ? 'page' : null"
-                    (click)="setSection('children')"
+                    (click)="activeSection.set('children')"
                 >
                     子檔案
                 </button>
@@ -71,101 +71,16 @@
 
             <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                 @let detail = archiveDetail();
-                @if (activeSection() === "info" && detail !== null) {
+                @if (activeSection() === "info" && detail) {
                     <widget-archive-info
                         class="block min-h-0 min-w-0 flex-1 overflow-hidden"
                         [archiveDetail]="detail"
                     />
                 } @else if (activeSection() === "content") {
-                    @if (downloadUrl(); as url) {
-                        <div class="mb-3 flex shrink-0 justify-end">
-                            <a
-                                class="archive-detail__action inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm"
-                                [href]="url"
-                                download
-                            >
-                                <span class="material-symbols-outlined" aria-hidden="true">
-                                    download
-                                </span>
-                                下載原始檔案
-                            </a>
-                        </div>
-                    }
-
-                    <section
-                        class="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto p-4"
-                        aria-label="檔案內容"
-                    >
-                        @if (fileUrl(); as url) {
-                            @if (imageError()) {
-                                <div class="flex h-full items-center justify-center">
-                                    此檔案無法作為圖片預覽
-                                </div>
-                            } @else {
-                                <div
-                                    class="relative min-h-[400px] flex-1 overflow-hidden bg-slate-950"
-                                >
-                                    <div
-                                        class="f-panzoom h-full w-full"
-                                        sharedpanzoom
-                                        [enabled]="imageLoaded()"
-                                        [options]="{ minScale: 0.2 }"
-                                        (panzoomChange)="onPanzoomChange($event)"
-                                    >
-                                        <img
-                                            class="f-panzoom__content"
-                                            [src]="url"
-                                            alt="Archive preview"
-                                            (load)="onImageLoad()"
-                                            (error)="onImageError()"
-                                        />
-                                    </div>
-
-                                    @if (!imageLoaded()) {
-                                        <div
-                                            class="absolute inset-0 z-10 flex items-center justify-center text-white"
-                                        >
-                                            載入中……
-                                        </div>
-                                    } @else {
-                                        <div
-                                            class="minimap-container"
-                                            #minimapContainer
-                                            (pointerdown)="onMinimapPointerDown($event)"
-                                            (pointermove)="onMinimapPointerMove($event)"
-                                            (pointerup)="onMinimapPointerUp($event)"
-                                            (pointercancel)="onMinimapPointerUp($event)"
-                                        >
-                                            <img
-                                                #minimapImage
-                                                class="minimap-bg"
-                                                [src]="url"
-                                                alt=""
-                                                draggable="false"
-                                            />
-                                            <div class="minimap-box" #minimapBox></div>
-                                        </div>
-                                    }
-                                </div>
-                            }
-                        } @else {
-                            <div
-                                class="archive-detail__empty flex min-h-64 flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-dashed p-6 text-center"
-                            >
-                                <span class="material-symbols-outlined text-4xl" aria-hidden="true">
-                                    draft
-                                </span>
-
-                                <p class="m-0 text-sm">
-                                    {{
-                                        archiveDetail()?.currentFileId
-                                            ? "目前無法預覽此檔案"
-                                            : "此 Archive 尚無檔案"
-                                    }}
-                                </p>
-                            </div>
-                        }
-                    </section>
+                    <feature-view-archive-file
+                        [fileId]="detail?.currentFileId ?? null"
+                        [name]="currentArchive.name"
+                    />
                 } @else {
                     <ng-content />
                 }
@@ -180,7 +95,7 @@
             <button
                 type="button"
                 class="archive-detail__action inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm"
-                (click)="onAddConcept()"
+                (click)="conceptDialogs.openConcept()"
             >
                 <span class="material-symbols-outlined" aria-hidden="true"> add </span>
                 新增 Concept
@@ -189,7 +104,7 @@
             <button
                 type="button"
                 class="archive-detail__action inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm"
-                (click)="onAddConceptPair()"
+                (click)="conceptDialogs.openPair()"
             >
                 <span class="material-symbols-outlined" aria-hidden="true"> add </span>
                 新增 Concept Pair

@@ -7,6 +7,7 @@ import {
     inject,
     input,
     output,
+    untracked,
     viewChild,
 } from "@angular/core";
 import cytoscape, {
@@ -16,11 +17,12 @@ import cytoscape, {
 import cola from "cytoscape-cola";
 import type { RelationshipEntityReference } from "#app/entities/concept";
 
+import { conceptGraphStyle } from "../lib/concept-graph.style";
+
 cytoscape.use(cola);
 
 @Component({
     selector: "widget-concept-explorer",
-    standalone: true,
     templateUrl: "./concept-explorer.component.html",
     styleUrl: "./concept-explorer.component.scss",
 })
@@ -45,51 +47,7 @@ export class ConceptExplorerComponent {
             this.cy = cytoscape({
                 container: this.cyCanvas().nativeElement,
                 elements: this.toElements(this.elements()),
-                style: [
-                    {
-                        selector: "node",
-                        style: {
-                            label: "data(name)",
-                            "background-color": "#29B6F6",
-                            color: "#333",
-                            "font-size": 12,
-                            width: 48,
-                            height: 48,
-                            "text-valign": "bottom",
-                        },
-                    },
-                    {
-                        selector: "edge",
-                        style: {
-                            label: "data(label)",
-                            "curve-style": "bezier",
-                            "font-size": 10,
-                            width: 2,
-                            "line-color": "#BDBDBD",
-                            "target-arrow-shape": "triangle",
-                            "target-arrow-color": "#BDBDBD",
-                        },
-                    },
-                    {
-                        selector: 'node[entityType = "STATEMENT"]',
-                        style: {
-                            shape: "diamond",
-                            "background-color": "#FFA726",
-                        },
-                    },
-                    {
-                        selector: 'edge[edgeType = "PARTICIPANT"]',
-                        style: { "target-arrow-shape": "none" },
-                    },
-                    {
-                        selector: "node:selected",
-                        style: {
-                            "background-color": "#4CAF50",
-                            "border-width": 3,
-                            "border-color": "#81C784",
-                        },
-                    },
-                ],
+                style: conceptGraphStyle,
                 layout: {
                     name: "cola",
                 },
@@ -114,7 +72,7 @@ export class ConceptExplorerComponent {
             this.cy.elements().remove();
             this.cy.add(elements);
             this.cy.layout(this.getLayoutConfig()).run();
-            this.syncSelection();
+            untracked(() => this.syncSelection());
         });
 
         effect(() => {

@@ -5,12 +5,14 @@
             <p-inputicon class="pi pi-search" />
 
             <input
+                #searchInput
+                aria-label="搜尋 Archive"
                 pInputText
                 type="search"
                 class="w-full"
                 placeholder="搜尋 Archive..."
                 [value]="searchQuery()"
-                (input)="searchQueryChange.emit($any($event.target).value)"
+                (input)="searchQuery.set(searchInput.value)"
             />
         </p-iconfield>
 
@@ -30,9 +32,9 @@
             >
                 <span>Archive Type</span>
 
-                @if (archiveType().length > 0) {
+                @if (archiveTypeList().length > 0) {
                     <span class="rounded-full bg-surface-200 px-2 py-0.5 text-xs">
-                        ({{ archiveType().length }})
+                        ({{ archiveTypeList().length }})
                     </span>
                 }
 
@@ -48,7 +50,7 @@
                     >
                         <input
                             type="checkbox"
-                            [checked]="archiveType().includes(option.value)"
+                            [checked]="archiveTypeList().includes(option.value)"
                             (change)="toggleArchiveType(option.value)"
                         />
                         {{ option.label }}
@@ -67,7 +69,7 @@
                 [outlined]="viewMode() !== 'grid'"
                 [text]="viewMode() !== 'grid'"
                 ariaLabel="Grid 檢視"
-                (onClick)="viewModeChange.emit('grid')"
+                (onClick)="viewMode.set('grid')"
             />
 
             <p-button
@@ -76,26 +78,21 @@
                 [outlined]="viewMode() !== 'list'"
                 [text]="viewMode() !== 'list'"
                 ariaLabel="List 檢視"
-                (onClick)="viewModeChange.emit('list')"
+                (onClick)="viewMode.set('list')"
             />
         </div>
 
         <!-- Grid Column Count -->
         @if (viewMode() === "grid") {
-            <shared-grid-column-control
-                [columnCount]="columnCount()"
-                [canDecrease]="canDecreaseColumnCount()"
-                [canIncrease]="canIncreaseColumnCount()"
-                (decrease)="decreaseColumnCount.emit()"
-                (increase)="increaseColumnCount.emit()"
-            />
+            <shared-grid-column-control [(columnCount)]="columnCount" />
         }
 
         <div class="ms-auto flex flex-wrap items-center gap-2">
             <!-- Sort Field -->
             <select
+                aria-label="排序欄位"
                 [value]="sortField()"
-                (change)="sortFieldChange.emit($any($event.target).value)"
+                (change)="sortField.set($any($event.target).value)"
             >
                 <option value="position">Position</option>
                 <option value="name">Name</option>
@@ -122,7 +119,7 @@
             <!-- Load Mode -->
             <select
                 [value]="loadMode()"
-                (change)="loadModeChange.emit($any($event.target).value)"
+                (change)="loadMode.set($any($event.target).value)"
                 aria-label="載入模式"
             >
                 <option value="pagination">Pagination</option>
@@ -135,12 +132,7 @@
                 label="手動排序"
                 severity="secondary"
                 [outlined]="true"
-                [disabled]="
-                    sortField() !== 'position' ||
-                    sortDirection() !== 'asc' ||
-                    searchQuery().trim() !== '' ||
-                    archiveType().length > 0
-                "
+                [disabled]="!canReorder()"
                 (onClick)="enterReorder.emit()"
             />
         </div>

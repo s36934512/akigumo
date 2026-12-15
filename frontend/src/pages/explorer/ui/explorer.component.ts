@@ -9,7 +9,6 @@ type DetailPanelMode = "inline" | "overlay";
 
 @Component({
     selector: "page-explorer",
-    standalone: true,
     imports: [
         ArchiveCollectionComponent,
         ArchiveDetailPanelComponent,

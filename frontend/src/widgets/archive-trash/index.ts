@@ -1,1 +1,2 @@
-export * from "./ui/archive-trash.component";
+export { ArchiveTrashComponent } from "./ui/archive-trash.component";
+export { ArchiveDeletionDetailPanelComponent } from "./ui/archive-deletion-detail-panel.component";

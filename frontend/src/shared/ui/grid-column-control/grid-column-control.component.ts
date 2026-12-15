@@ -1,4 +1,4 @@
-import { Component, input, output } from "@angular/core";
+import { Component, model } from "@angular/core";
 import { ButtonModule } from "@openng/optimus-ui/button";
 
 @Component({
@@ -7,10 +7,13 @@ import { ButtonModule } from "@openng/optimus-ui/button";
     templateUrl: "./grid-column-control.component.html",
 })
 export class GridColumnControlComponent {
-    readonly columnCount = input.required<number>();
-    readonly canDecrease = input.required<boolean>();
-    readonly canIncrease = input.required<boolean>();
+    readonly columnCount = model.required<number>();
+    protected readonly minCount = 1;
+    protected readonly maxCount = 12;
 
-    readonly decrease = output<void>();
-    readonly increase = output<void>();
+    protected changeColumnCount(delta: number): void {
+        this.columnCount.update((count) =>
+            Math.max(this.minCount, Math.min(this.maxCount, count + delta)),
+        );
+    }
 }

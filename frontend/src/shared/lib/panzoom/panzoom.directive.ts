@@ -1,6 +1,5 @@
 import {
     afterNextRender,
-    DestroyRef,
     Directive,
     ElementRef,
     effect,
@@ -17,44 +16,36 @@ import {
 
 @Directive({
     selector: "[sharedpanzoom]",
-    standalone: true,
 })
 export class PanzoomDirective {
     private readonly el = inject(ElementRef<HTMLElement>);
-    private readonly destroyRef = inject(DestroyRef);
     private readonly injector = inject(Injector);
-
-    private panzoomInstance?: PanzoomInstance;
 
     readonly enabled = input(false);
     readonly options = input<Partial<PanzoomOptions>>({});
     readonly panzoomChange = output<PanzoomInstance>();
 
     constructor() {
-        effect(() => {
-            if (!this.enabled() || this.panzoomInstance) {
-                return;
-            }
+        effect((onCleanup) => {
+            if (!this.enabled()) return;
 
-            afterNextRender(
+            let instance: PanzoomInstance | undefined;
+            const pendingRender = afterNextRender(
                 () => {
-                    if (!this.enabled() || this.panzoomInstance) {
-                        return;
-                    }
-
-                    this.panzoomInstance = Panzoom(
+                    if (!this.enabled()) return;
+                    instance = Panzoom(
                         this.el.nativeElement,
                         this.options(),
                     ).init();
-
-                    this.panzoomChange.emit(this.panzoomInstance);
+                    this.panzoomChange.emit(instance);
                 },
                 { injector: this.injector },
             );
-        });
 
-        this.destroyRef.onDestroy(() => {
-            this.panzoomInstance?.destroy();
+            onCleanup(() => {
+                pendingRender.destroy();
+                instance?.destroy();
+            });
         });
     }
 }
