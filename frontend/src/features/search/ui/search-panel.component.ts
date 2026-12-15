@@ -4,16 +4,15 @@ import { Router } from "@angular/router";
 import { injectQuery } from "@tanstack/angular-query";
 import { debounceTime, distinctUntilChanged } from "rxjs";
 
-import { SearchApi } from "../api/search.api";
+import { SearchQuery } from "../query/search.query";
 
 @Component({
     selector: "feature-search-panel",
-    standalone: true,
     templateUrl: "./search-panel.component.html",
 })
 export class SearchPanelComponent {
     private readonly router = inject(Router);
-    private readonly searchApi = inject(SearchApi);
+    private readonly searchOptions = inject(SearchQuery);
 
     readonly close = output<void>();
 
@@ -31,9 +30,8 @@ export class SearchPanelComponent {
         const input = this.debouncedQueryText().trim();
 
         return {
-            queryKey: ["search", input],
+            ...this.searchOptions.results(input),
             enabled: input.length > 0,
-            queryFn: () => this.searchApi.search(input),
         };
     });
 

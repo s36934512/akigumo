@@ -1,20 +1,20 @@
-import {
-    Directive,
-    HostBinding,
-    HostListener,
-    inject,
-    input,
-    output,
-} from "@angular/core";
+import { Directive, inject, input, output } from "@angular/core";
 
-import { UploadService } from "../model/upload-file.service";
+import { UploadFileService } from "../model/upload-file.service";
 
 @Directive({
     selector: "[featuresUploadDrop]",
-    standalone: true,
+    providers: [UploadFileService],
+    host: {
+        "[class.upload-drop--dragging]": "isDragging",
+        "(dragenter)": "onDragEnter($event)",
+        "(dragover)": "onDragOver($event)",
+        "(dragleave)": "onDragLeave($event)",
+        "(drop)": "onDrop($event)",
+    },
 })
 export class UploadDropDirective {
-    private readonly uploadService = inject(UploadService);
+    private readonly uploadFileService = inject(UploadFileService);
 
     readonly disabled = input(false, {
         alias: "featuresUploadDropDisabled",
@@ -24,10 +24,8 @@ export class UploadDropDirective {
 
     private dragDepth = 0;
 
-    @HostBinding("class.upload-drop--dragging")
     protected isDragging = false;
 
-    @HostListener("dragenter", ["$event"])
     onDragEnter(event: DragEvent): void {
         if (!this.hasFiles(event)) {
             return;
@@ -42,12 +40,10 @@ export class UploadDropDirective {
         this.dragDepth++;
 
         if (!this.isDragging) {
-            this.isDragging = true;
-            this.draggingChange.emit(true);
+            this.setDragging(true);
         }
     }
 
-    @HostListener("dragover", ["$event"])
     onDragOver(event: DragEvent): void {
         if (!this.hasFiles(event)) {
             return;
@@ -60,7 +56,6 @@ export class UploadDropDirective {
         }
     }
 
-    @HostListener("dragleave", ["$event"])
     onDragLeave(event: DragEvent): void {
         if (!this.isDragging) {
             return;
@@ -73,7 +68,6 @@ export class UploadDropDirective {
         }
     }
 
-    @HostListener("drop", ["$event"])
     onDrop(event: DragEvent): void {
         if (!this.hasFiles(event)) {
             return;
@@ -86,7 +80,7 @@ export class UploadDropDirective {
         this.resetDragging();
 
         if (!this.disabled() && items) {
-            void this.uploadService.addFilesFromDataTransfer(items);
+            void this.uploadFileService.addFilesFromDataTransfer(items);
         }
     }
 

@@ -5,7 +5,7 @@ import { InputIconModule } from "@openng/optimus-ui/inputicon";
 import { InputTextModule } from "@openng/optimus-ui/inputtext";
 
 import type { ArchiveType } from "#app/entities/archive";
-import { ArchiveGridLayoutComponent } from "#app/features/archive-grid-layout";
+import { GridColumnControlComponent } from "#app/shared/ui/grid-column-control";
 
 import type {
     ArchiveLoadMode,
@@ -22,7 +22,7 @@ import type {
         IconFieldModule,
         InputIconModule,
         InputTextModule,
-        ArchiveGridLayoutComponent,
+        GridColumnControlComponent,
     ],
     templateUrl: "./archive-collection-toolbar.component.html",
 })

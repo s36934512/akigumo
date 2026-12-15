@@ -22,10 +22,10 @@
 
         <button
             type="button"
-            [disabled]="archiveRestoreMutation.restore.isPending()"
+            [disabled]="restoreArchiveMutation.isPending()"
             (click)="onRestore()"
         >
-            @if (archiveRestoreMutation.restore.isPending()) {
+            @if (restoreArchiveMutation.isPending()) {
                 還原中...
             } @else {
                 還原 Deletion

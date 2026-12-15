@@ -3,7 +3,7 @@ import { Router } from "@angular/router";
 import { DrawerModule } from "@openng/optimus-ui/drawer";
 
 import { ArchiveCollectionComponent } from "#app/widgets/archive-collection";
-import { ArchiveDetailPanelComponent } from "#app/widgets/archive-detail-panel";
+import { ArchiveDetailPanelComponent } from "#app/widgets/archive-detail";
 
 type DetailPanelMode = "inline" | "overlay";
 

@@ -43,7 +43,7 @@
         <span class="text-xs text-gray-500"> 支援任意 JSON 格式，留空表示不修改 Metadata。 </span>
     </label>
 
-    @if (editConceptMutation.edit.isError()) {
+    @if (editConceptMutation.isError()) {
         <p role="alert">送出失敗，請稍後重試。</p>
     }
     <footer

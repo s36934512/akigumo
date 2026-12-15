@@ -86,15 +86,19 @@
                 }
             }
             @if (collectionQuery.hasNextPage()) {
-                <button type="button" class="w-full p-2" [disabled]="collectionQuery.isFetching()"
-                    (click)="collectionQuery.fetchNextPage({ cancelRefetch: false })">
+                <button
+                    type="button"
+                    class="w-full p-2"
+                    [disabled]="collectionQuery.isFetching()"
+                    (click)="collectionQuery.fetchNextPage({ cancelRefetch: false })"
+                >
                     {{ collectionQuery.isFetchNextPageError() ? "重試" : "載入更多" }}
                 </button>
             }
         </div>
     </section>
 
-    @if (createArchiveMutation.create.isError()) {
+    @if (createArchiveMutation.isError()) {
         <p class="text-sm text-red-500">建立 Archive 失敗，請稍後再試。</p>
     }
 

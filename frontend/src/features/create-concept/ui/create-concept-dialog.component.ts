@@ -7,17 +7,14 @@ import { parseConceptMetadata } from "#app/entities/concept";
 
 import type { PostApiV1OntologyRegistryBodyItem } from "#app/shared/api/model";
 
-import { CreateConceptApi } from "../api/create-concept.api";
-import { CreateConceptMutation } from "../api/create-concept.mutation";
+import { injectCreateConceptMutation } from "../mutation/create-concept.mutation";
 
 @Component({
-    selector: "feature-create-concept",
-    standalone: true,
+    selector: "feature-create-concept-dialog",
     imports: [FormsModule, ButtonModule, InputTextModule],
-    providers: [CreateConceptApi, CreateConceptMutation],
     templateUrl: "./create-concept-dialog.component.html",
 })
-export class CreateConceptComponent {
+export class CreateConceptDialogComponent {
     private readonly dialogRef = inject(DynamicDialogRef);
 
     readonly conceptName = signal("");
@@ -27,14 +24,12 @@ export class CreateConceptComponent {
     readonly conceptMetadata = signal("");
     readonly submitted = output<string>();
 
-    readonly createConceptMutation = inject(CreateConceptMutation);
+    protected readonly createConceptMutation = injectCreateConceptMutation();
 
     readonly metadata = computed(() =>
         parseConceptMetadata(this.conceptMetadata()),
     );
-    readonly isPending = computed(() =>
-        this.createConceptMutation.create.isPending(),
-    );
+    readonly isPending = this.createConceptMutation.isPending;
 
     readonly canSubmit = computed(() => {
         return (
@@ -60,7 +55,7 @@ export class CreateConceptComponent {
             },
         ];
 
-        this.createConceptMutation.create.mutate(input, {
+        this.createConceptMutation.mutate(input, {
             onSuccess: ({ workflowId }) => {
                 this.submitted.emit(workflowId);
                 this.dialogRef.close({ workflowId });

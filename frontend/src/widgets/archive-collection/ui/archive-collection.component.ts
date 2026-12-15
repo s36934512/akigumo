@@ -28,16 +28,10 @@ import {
     type ArchiveType,
     mergeArchiveList,
 } from "#app/entities/archive";
-import { ArchiveAttachApi } from "#app/features/archive-attach";
-import { ArchiveAttachDialogComponent } from "#app/features/archive-attach/ui/archive-attach-dialog.component";
-import {
-    ArchiveReorderMutation,
-    archiveReorderProviders,
-} from "#app/features/archive-reorder";
-import { CreateArchiveComponent } from "#app/features/create-archive";
-import { createArchiveProviders } from "#app/features/create-archive/create-archive.provider";
-import { uploadProviders } from "#app/features/upload-file";
-import { UploadDropDirective } from "#app/features/upload-file/ui/upload-drop.directive";
+import { AttachArchiveDialogComponent } from "#app/features/attach-archive";
+import { CreateArchiveDialogComponent } from "#app/features/create-archive";
+import { injectReorderArchiveMutation } from "#app/features/reorder-archive";
+import { UploadDropDirective } from "#app/features/upload-file";
 import { OverlayCoordinatorService } from "#app/shared/ui/overlay-panel";
 
 import type {
@@ -69,18 +63,11 @@ const DEFAULT_COLUMN_COUNT = 6;
     ],
     templateUrl: "./archive-collection.component.html",
     styleUrl: "./archive-collection.component.scss",
-    providers: [
-        uploadProviders,
-        archiveReorderProviders,
-        OverlayCoordinatorService,
-        DialogService,
-        createArchiveProviders,
-        ArchiveAttachApi,
-    ],
+    providers: [OverlayCoordinatorService, DialogService],
 })
 export class ArchiveCollectionComponent {
     private readonly archiveCollectionQuery = inject(ArchiveCollectionQuery);
-    private readonly archiveReorderMutation = inject(ArchiveReorderMutation);
+    protected readonly reorderArchiveMutation = injectReorderArchiveMutation();
     private readonly dialogService = inject(DialogService);
 
     readonly scope = input.required<ArchiveScope>();
@@ -482,7 +469,7 @@ export class ArchiveCollectionComponent {
                       archiveId: scope.parentId,
                   };
 
-        this.archiveReorderMutation.reorder.mutate(
+        this.reorderArchiveMutation.mutate(
             {
                 parent,
                 orderedArchiveIdList,
@@ -492,7 +479,7 @@ export class ArchiveCollectionComponent {
     }
 
     protected onCreateArchive(): void {
-        this.dialogService.open(CreateArchiveComponent, {
+        this.dialogService.open(CreateArchiveDialogComponent, {
             header: "新增 Archive",
             width: "40rem",
             modal: true,
@@ -500,7 +487,7 @@ export class ArchiveCollectionComponent {
     }
 
     protected onAttachArchive(): void {
-        this.dialogService.open(ArchiveAttachDialogComponent, {
+        this.dialogService.open(AttachArchiveDialogComponent, {
             header: "加入既有 Archive",
             width: "40rem",
             modal: true,

@@ -6,7 +6,6 @@ import { ArchiveQuery } from "#app/entities/archive";
 
 @Component({
     selector: "feature-view-concept-archive",
-    standalone: true,
     imports: [RouterLink],
     templateUrl: "./view-concept-archive.component.html",
 })
@@ -19,9 +18,5 @@ export class ViewConceptArchiveComponent {
         this.archiveQuery.referenceByConcept(this.conceptId()),
     );
 
-    readonly availableList = computed(() => {
-        const reference = this.referenceQuery.data() ?? [];
-
-        return reference;
-    });
+    readonly availableList = computed(() => this.referenceQuery.data() ?? []);
 }

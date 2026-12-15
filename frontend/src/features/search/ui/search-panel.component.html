@@ -3,10 +3,12 @@
         <i class="pi pi-search text-zinc-400"></i>
 
         <input
+            #searchInput
+            aria-label="搜尋 Archive 或 Concept"
             class="h-14 min-w-0 flex-1 border-0 bg-transparent text-sm outline-none"
             placeholder="搜尋 Archive、Concept..."
             [value]="queryText()"
-            (input)="onQueryChange($any($event.target).value)"
+            (input)="onQueryChange(searchInput.value)"
             autofocus
         />
 

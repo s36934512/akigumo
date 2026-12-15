@@ -1,11 +1,11 @@
 import { Component, input, output } from "@angular/core";
 
-import { ArchiveGridLayoutComponent } from "#app/features/archive-grid-layout";
+import { GridColumnControlComponent } from "#app/shared/ui/grid-column-control";
 
 @Component({
     selector: "widget-archive-trash-toolbar",
     standalone: true,
-    imports: [ArchiveGridLayoutComponent],
+    imports: [GridColumnControlComponent],
     templateUrl: "./archive-trash-toolbar.component.html",
 })
 export class ArchiveTrashToolbarComponent {

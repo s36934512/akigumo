@@ -82,7 +82,7 @@
 
         <!-- Grid Column Count -->
         @if (viewMode() === "grid") {
-            <feature-archive-grid-layout
+            <shared-grid-column-control
                 [columnCount]="columnCount()"
                 [canDecrease]="canDecreaseColumnCount()"
                 [canIncrease]="canIncreaseColumnCount()"

@@ -10,23 +10,20 @@ import { FormsModule } from "@angular/forms";
 import { ButtonModule } from "@openng/optimus-ui/button";
 import { DynamicDialogRef } from "@openng/optimus-ui/dynamicdialog";
 import { InputTextModule } from "@openng/optimus-ui/inputtext";
-import type { Concept } from "#app/entities/concept";
-import { parseConceptMetadata } from "#app/entities/concept";
+
+import { type Concept, parseConceptMetadata } from "#app/entities/concept";
 import type { PostApiV1OntologyEditorBody } from "#app/shared/api/model";
 
-import { EditConceptApi } from "../api/edit-concept.api";
-import { EditConceptMutation } from "../api/edit-concept.mutation";
+import { injectEditConceptMutation } from "../mutation/edit-concept.mutation";
 
 @Component({
-    selector: "feature-edit-concept",
-    standalone: true,
+    selector: "feature-edit-concept-dialog",
     imports: [FormsModule, ButtonModule, InputTextModule],
-    providers: [EditConceptApi, EditConceptMutation],
     templateUrl: "./edit-concept-dialog.component.html",
 })
-export class EditConceptComponent {
+export class EditConceptDialogComponent {
     private readonly dialogRef = inject(DynamicDialogRef);
-    readonly editConceptMutation = inject(EditConceptMutation);
+    protected readonly editConceptMutation = injectEditConceptMutation();
 
     readonly concept = input.required<Concept>();
 
@@ -47,9 +44,7 @@ export class EditConceptComponent {
     readonly metadata = computed(() =>
         parseConceptMetadata(this.conceptMetadata()),
     );
-    readonly isPending = computed(() =>
-        this.editConceptMutation.edit.isPending(),
-    );
+    readonly isPending = this.editConceptMutation.isPending;
 
     readonly canSubmit = computed(() => {
         return (
@@ -74,7 +69,7 @@ export class EditConceptComponent {
             metadata: this.metadata().value,
         };
 
-        this.editConceptMutation.edit.mutate(input, {
+        this.editConceptMutation.mutate(input, {
             onSuccess: ({ workflowId }) => {
                 this.submitted.emit(workflowId);
                 this.dialogRef.close({ workflowId });

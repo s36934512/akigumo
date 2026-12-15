@@ -44,7 +44,7 @@
         <span class="text-xs text-gray-500"> 支援任意 JSON 格式，留空表示不設定 Metadata。 </span>
     </label>
 
-    @if (createConceptMutation.create.isError()) {
+    @if (createConceptMutation.isError()) {
         <p role="alert">送出失敗，請稍後重試。</p>
     }
     <footer

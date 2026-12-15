@@ -1,1 +1,1 @@
-export * from "./ui/view-concept-archive.component";
+export { ViewConceptArchiveComponent } from "./ui/view-concept-archive.component";

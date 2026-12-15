@@ -13,13 +13,13 @@ import {
     createConceptSearch,
     type RelationshipEntityReference,
 } from "#app/entities/concept";
-import { ConceptDeleteDialogComponent } from "#app/features/concept-delete";
-import { CreateConceptComponent } from "#app/features/create-concept";
-import { EditConceptComponent } from "#app/features/edit-concept";
+import { DeleteConceptDialogComponent } from "#app/features/delete-concept";
+import { CreateConceptDialogComponent } from "#app/features/create-concept";
+import { EditConceptDialogComponent } from "#app/features/edit-concept";
 import { ViewConceptArchiveComponent } from "#app/features/view-concept-archive";
 
 import { SelectionStore } from "#app/shared/model/selection-store";
-import { ArchiveDetailPanelComponent } from "#app/widgets/archive-detail-panel";
+import { ArchiveDetailPanelComponent } from "#app/widgets/archive-detail";
 import { ConceptExplorerComponent } from "#app/widgets/concept-explorer";
 
 import {
@@ -186,7 +186,7 @@ export class ConceptPageComponent {
     protected onEditConcept(): void {
         const concept = this.selectedConcept();
         if (!concept) return;
-        this.dialogService.open(EditConceptComponent, {
+        this.dialogService.open(EditConceptDialogComponent, {
             header: "編輯 Concept",
             width: "40rem",
             modal: true,
@@ -196,7 +196,7 @@ export class ConceptPageComponent {
         });
     }
     protected onCreateConcept(): void {
-        this.dialogService.open(CreateConceptComponent, {
+        this.dialogService.open(CreateConceptDialogComponent, {
             header: "新增 Concept",
             width: "40rem",
             modal: true,
@@ -205,7 +205,7 @@ export class ConceptPageComponent {
     protected onDeleteConcept(): void {
         const concept = this.selectedConcept();
         if (!concept) return;
-        this.dialogService.open(ConceptDeleteDialogComponent, {
+        this.dialogService.open(DeleteConceptDialogComponent, {
             header: "刪除 Concept",
             width: "40rem",
             modal: true,

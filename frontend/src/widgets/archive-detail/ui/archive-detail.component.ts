@@ -16,10 +16,12 @@ import { DialogService } from "@openng/optimus-ui/dynamicdialog";
 import { injectQuery } from "@tanstack/angular-query";
 
 import { ArchiveQuery } from "#app/entities/archive";
-import { AddArchiveConceptComponent } from "#app/features/archive-concept";
-import { AddArchiveConceptPairComponent } from "#app/features/archive-concept-pair";
-import { ArchiveInfoComponent } from "#app/features/archive-info";
+import { AddArchiveConceptDialogComponent } from "#app/features/add-archive-concept";
+import { AddArchiveConceptPairDialogComponent } from "#app/features/add-archive-concept-pair";
 import { PanzoomDirective } from "#app/shared/lib/panzoom";
+
+
+import { ArchiveInfoComponent } from "./archive-info.component";
 
 type ArchiveDetailSection = "info" | "content" | "children";
 
@@ -101,7 +103,7 @@ export class ArchiveDetailComponent {
     }
 
     protected onAddConcept(): void {
-        this.dialogService.open(AddArchiveConceptComponent, {
+        this.dialogService.open(AddArchiveConceptDialogComponent, {
             header: "新增 Concept",
             width: "40rem",
             modal: true,
@@ -112,7 +114,7 @@ export class ArchiveDetailComponent {
     }
 
     protected onAddConceptPair(): void {
-        this.dialogService.open(AddArchiveConceptPairComponent, {
+        this.dialogService.open(AddArchiveConceptPairDialogComponent, {
             header: "新增 Concept Pair",
             width: "40rem",
             modal: true,

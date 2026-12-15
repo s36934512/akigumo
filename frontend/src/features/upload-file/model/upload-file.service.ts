@@ -1,162 +1,93 @@
 import { DestroyRef, Injectable, inject } from "@angular/core";
-import { Tus, Uppy } from "uppy";
+import Uppy from "@uppy/core";
+import Tus from "@uppy/tus";
 import { v7 as uuidv7 } from "uuid";
 
-import { UploadFileApi } from "../api/upload-file.api";
+import { DefaultService } from "#app/shared/api";
 import {
-    type ScannedFile,
     ScannedFileSchema,
     type UppyFileMeta,
     type UppyFileResponse,
-} from "./schema";
+} from "./upload-file.schema";
 
 @Injectable()
-export class UploadService {
+export class UploadFileService {
     private readonly destroyRef = inject(DestroyRef);
-    private readonly uploadApi = inject(UploadFileApi);
-
-    private uppy: Uppy<UppyFileMeta, UppyFileResponse> | null = null;
-    private fileScanMap = new Map<string, File>();
+    private readonly api = inject(DefaultService);
+    private readonly uppy = new Uppy<UppyFileMeta, UppyFileResponse>({
+        restrictions: { maxFileSize: 10 * 1024 * 1024 * 1024 },
+        autoProceed: true,
+    }).use(Tus, {
+        endpoint: "/api/v1/tus/files",
+        uploadDataDuringCreation: true,
+        chunkSize: 5 * 1024 * 1024,
+        retryDelays: [0, 1000, 3000, 5000],
+        removeFingerprintOnSuccess: true,
+    });
 
     constructor() {
-        this.initUppy();
-
-        this.destroyRef.onDestroy(() => {
-            this.disconnect();
-        });
+        this.destroyRef.onDestroy(() => this.uppy.destroy());
     }
 
-    private initUppy() {
-        if (!this.uppy) {
-            this.uppy = new Uppy<UppyFileMeta, UppyFileResponse>({
-                restrictions: {
-                    maxFileSize: 10 * 1024 * 1024 * 1024,
-                }, // 10GB
-                autoProceed: true,
-            }).use(Tus, {
-                endpoint: "/api/v1/tus/files",
-                uploadDataDuringCreation: true,
-                chunkSize: 5 * 1024 * 1024, // 5MB
-                retryDelays: [0, 1000, 3000, 5000],
-                removeFingerprintOnSuccess: true, // 上傳成功後自動清除快取
-            });
-        }
-
-        if (!this.uppy) {
-            throw new Error("Uppy 實例初始化失敗");
-        }
-    }
-
-    // --- 核心流程：掃描 -> Intent -> Upload ---
-    async addFilesFromDataTransfer(items: DataTransferItemList) {
-        if (!this.uppy) return;
-
-        const scannedFiles: ScannedFile["array"] = [];
-
-        const entries = Array.from(items)
+    async addFilesFromDataTransfer(itemList: DataTransferItemList) {
+        const entryList = Array.from(itemList)
             .map((item) => item.webkitGetAsEntry())
             .filter((entry): entry is FileSystemEntry => entry !== null);
-
-        await this.traverseFileTree(entries, (file, entry) => {
-            const fileId = uuidv7();
-
-            this.fileScanMap.set(fileId, file);
-
-            scannedFiles.push(
-                ScannedFileSchema.single.parse({
-                    id: fileId,
-                    name: file.name,
-                    size: file.size,
-                    metadata: {
-                        path: entry.fullPath.replace(/^\//, ""),
-                    },
-                }),
-            );
+        const fileList: { file: File; path: string }[] = [];
+        await this.traverseFileTree(entryList, (file, entry) => {
+            fileList.push({ file, path: entry.fullPath.replace(/^\//, "") });
         });
-
-        try {
-            await this.uploadApi.intent({
-                parent: {
-                    type: "ROOT",
-                },
-                fileList: scannedFiles,
-            });
-
-            for (const scannedFile of scannedFiles) {
-                this.startUppyUpload(scannedFile);
-            }
-        } catch (err) {
-            console.error("[upload service] 送出 Intent 失敗:", err);
-        }
+        await this.uploadFileList(fileList);
     }
 
-    private startUppyUpload(scannedFile: ScannedFile["single"]) {
-        const file = this.fileScanMap.get(scannedFile.id);
-
-        if (!file || !this.uppy) return;
-
-        this.uppy.addFile({
-            source: "drag-n-drop",
-            name: file.name,
-            type: file.type,
-            data: file,
-            meta: {
-                fileId: scannedFile.id,
-            },
-        });
-    }
-
-    /**
-     * Accepts a FileList from a <input webkitdirectory> element and queues all
-     * files for upload, preserving the relative folder path via webkitRelativePath.
-     */
     async addFilesFromFolderInput(fileList: FileList) {
-        if (!this.uppy || fileList.length === 0) return;
+        await this.uploadFileList(
+            Array.from(fileList, (file) => ({
+                file,
+                path: file.webkitRelativePath || file.name,
+            })),
+        );
+    }
 
-        const scannedFiles: ScannedFile["array"] = [];
+    private async uploadFileList(fileList: { file: File; path: string }[]) {
+        if (!fileList.length || this.destroyRef.destroyed) return;
 
-        for (let i = 0; i < fileList.length; i++) {
-            const file = fileList[i];
-
-            const fileId = uuidv7();
-
-            this.fileScanMap.set(fileId, file);
-
-            scannedFiles.push(
-                ScannedFileSchema.single.parse({
-                    id: fileId,
-                    name: file.name,
-                    size: file.size,
-                    metadata: {
-                        // webkitRelativePath includes the top-level folder name, e.g. "myFolder/sub/file.jpg"
-                        path: file.webkitRelativePath || file.name,
-                    },
-                }),
-            );
-        }
+        const uploadList = fileList.map(({ file, path }) => ({
+            file,
+            intent: ScannedFileSchema.parse({
+                id: uuidv7(),
+                name: file.name,
+                size: file.size,
+                metadata: { path },
+            }),
+        }));
 
         try {
-            await this.uploadApi.intent({
-                parent: {
-                    type: "ROOT",
-                },
-                fileList: scannedFiles,
+            await this.api.postApiV1ArchiveIntent({
+                parent: { type: "ROOT" },
+                fileList: uploadList.map(({ intent }) => intent),
             });
+            if (this.destroyRef.destroyed) return;
 
-            for (const scannedFile of scannedFiles) {
-                this.startUppyUpload(scannedFile);
+            for (const { file, intent } of uploadList) {
+                this.uppy.addFile({
+                    source: "drag-n-drop",
+                    name: file.name,
+                    type: file.type,
+                    data: file,
+                    meta: { fileId: intent.id },
+                });
             }
-        } catch (err) {
-            console.error("[upload service] 送出 Intent 失敗:", err);
+        } catch (error) {
+            console.error("[upload service] 無法建立上傳工作", error);
         }
     }
 
-    // --- 輔助方法：遞迴掃描 ---
     private async traverseFileTree(
-        entries: FileSystemEntry[],
+        entryList: FileSystemEntry[],
         onFile: (file: File, entry: FileSystemFileEntry) => void,
     ) {
-        for (const entry of entries) {
+        for (const entry of entryList) {
             if (entry.isFile) {
                 const file = await this.getFileFromEntry(
                     entry as FileSystemFileEntry,
@@ -164,11 +95,11 @@ export class UploadService {
 
                 onFile(file, entry as FileSystemFileEntry);
             } else if (entry.isDirectory) {
-                const dirEntries = await this.readAllDirectoryEntries(
+                const directoryEntryList = await this.readAllDirectoryEntries(
                     entry as FileSystemDirectoryEntry,
                 );
 
-                await this.traverseFileTree(dirEntries, onFile);
+                await this.traverseFileTree(directoryEntryList, onFile);
             }
         }
     }
@@ -184,27 +115,21 @@ export class UploadService {
     ): Promise<FileSystemEntry[]> {
         const reader = dirEntry.createReader();
 
-        let results: FileSystemEntry[] = [];
+        const resultList: FileSystemEntry[] = [];
 
-        const read = async (): Promise<FileSystemEntry[]> => {
+        const read = (): Promise<FileSystemEntry[]> => {
             return new Promise((resolve, reject) =>
                 reader.readEntries(resolve, reject),
             );
         };
 
-        let entries = await read();
+        let entryList = await read();
 
-        while (entries.length > 0) {
-            results = results.concat(entries);
-            entries = await read();
+        while (entryList.length > 0) {
+            resultList.push(...entryList);
+            entryList = await read();
         }
 
-        return results;
-    }
-
-    disconnect() {
-        if (this.uppy) this.uppy.cancelAll();
-
-        this.fileScanMap.clear();
+        return resultList;
     }
 }

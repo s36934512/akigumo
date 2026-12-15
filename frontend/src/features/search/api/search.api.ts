@@ -8,7 +8,7 @@ export class SearchApi {
 
     search(input: string) {
         return this.api.getApiV1Search({
-            q: input.trim(),
+            q: input,
             type: "all",
             limit: 20,
             offset: 0,

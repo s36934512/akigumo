@@ -12,16 +12,14 @@ import {
 } from "#app/entities/archive";
 import type { PostApiV1ArchiveCreateBody } from "#app/shared/api/model";
 
-import { CreateArchiveMutation } from "../api/create-archive.mutation";
+import { injectCreateArchiveMutation } from "../mutation/create-archive.mutation";
 
 @Component({
-    selector: "feature-create-archive",
-    standalone: true,
+    selector: "feature-create-archive-dialog",
     imports: [FormsModule, ButtonModule, InputTextModule],
-    providers: [CreateArchiveMutation],
     templateUrl: "./create-archive-dialog.component.html",
 })
-export class CreateArchiveComponent {
+export class CreateArchiveDialogComponent {
     private readonly dialogRef = inject(DynamicDialogRef);
     private readonly archiveCollectionQuery = inject(ArchiveCollectionQuery);
 
@@ -49,11 +47,9 @@ export class CreateArchiveComponent {
         mergeArchiveList(this.collectionQuery.data()?.pages),
     );
 
-    readonly createArchiveMutation = inject(CreateArchiveMutation);
+    protected readonly createArchiveMutation = injectCreateArchiveMutation();
 
-    readonly isPending = computed(() =>
-        this.createArchiveMutation.create.isPending(),
-    );
+    readonly isPending = this.createArchiveMutation.isPending;
 
     readonly canSubmit = computed(
         () => this.archiveName().trim().length > 0 && !this.isPending(),
@@ -110,7 +106,7 @@ export class CreateArchiveComponent {
             return;
         }
 
-        this.createArchiveMutation.create.mutate(
+        this.createArchiveMutation.mutate(
             {
                 name: this.archiveName().trim(),
                 type: this.archiveType(),
