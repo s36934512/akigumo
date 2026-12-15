@@ -1,1 +1,1 @@
-export * from "./ui/concept.component";
+export { ConceptPageComponent } from "./ui/concept-page.component";

@@ -1,0 +1,30 @@
+<ng-template #panel>
+    <div class="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
+        <div class="shrink-0">
+            @if (mode() === "inline") {
+                <button type="button" (click)="mode.set('overlay')">覆蓋模式</button>
+            } @else {
+                <button type="button" (click)="mode.set('inline')">固定面板</button>
+            }
+        </div>
+        <div class="min-h-0 min-w-0 flex-1 overflow-hidden">
+            <ng-content />
+        </div>
+    </div>
+</ng-template>
+
+@if (mode() === "inline") {
+    <aside class="min-h-0 w-96 shrink-0 overflow-hidden border-l border-slate-200">
+        <ng-container [ngTemplateOutlet]="panel" />
+    </aside>
+} @else {
+    <p-drawer
+        [visible]="true"
+        position="right"
+        [modal]="false"
+        [style]="{ width: '24rem', maxWidth: '100vw' }"
+        (onHide)="closed.emit()"
+    >
+        <ng-container [ngTemplateOutlet]="panel" />
+    </p-drawer>
+}

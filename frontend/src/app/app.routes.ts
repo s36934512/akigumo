@@ -1,11 +1,5 @@
 import type { Routes } from "@angular/router";
 
-import { ArchiveDetailPageComponent } from "#app/pages/archive-detail";
-import { ArchiveTrashPageComponent } from "#app/pages/archive-trash";
-import { ConceptPageComponent } from "#app/pages/concept";
-import { ExplorerPageComponent } from "#app/pages/explorer";
-import { StatisticsPageComponent } from "#app/pages/statistics";
-
 import { AppShellComponent } from "./layouts/app-shell/app-shell.component";
 
 export const routes: Routes = [
@@ -15,23 +9,38 @@ export const routes: Routes = [
         children: [
             {
                 path: "explorer",
-                component: ExplorerPageComponent,
+                loadComponent: () =>
+                    import("#app/pages/explorer").then(
+                        (page) => page.ExplorerPageComponent,
+                    ),
             },
             {
                 path: "ontology",
-                component: ConceptPageComponent,
+                loadComponent: () =>
+                    import("#app/pages/concept").then(
+                        (page) => page.ConceptPageComponent,
+                    ),
             },
             {
                 path: "archive/:archiveId",
-                component: ArchiveDetailPageComponent,
+                loadComponent: () =>
+                    import("#app/pages/archive-detail").then(
+                        (page) => page.ArchiveDetailPageComponent,
+                    ),
             },
             {
                 path: "trash",
-                component: ArchiveTrashPageComponent,
+                loadComponent: () =>
+                    import("#app/pages/archive-trash").then(
+                        (page) => page.ArchiveTrashPageComponent,
+                    ),
             },
             {
                 path: "statistics",
-                component: StatisticsPageComponent,
+                loadComponent: () =>
+                    import("#app/pages/statistics").then(
+                        (page) => page.StatisticsPageComponent,
+                    ),
             },
             {
                 path: "",

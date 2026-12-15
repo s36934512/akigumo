@@ -1,0 +1,28 @@
+<div class="absolute left-3 top-3 z-10 bg-white p-2">
+    @if (conceptId()) {
+        <button type="button" (click)="rootOpen.emit()">返回根節點</button>
+    } @else {
+        孤立與僅作為鍵的 Concept
+    }
+    @if (graphQuery().status() === "pending") {
+        載入中…
+    } @else if (graphQuery().status() === "error") {
+        無法載入關係圖
+    } @else if (!graphElements().nodes.length) {
+        沒有節點
+    }
+    @if (graphQuery().hasNextPage()) {
+        <button
+            type="button"
+            [disabled]="graphQuery().isFetching()"
+            (click)="graphQuery().fetchNextPage()"
+        >
+            載入更多
+        </button>
+    }
+</div>
+<widget-concept-explorer
+    [selectedNode]="selectedNode()"
+    [elements]="graphElements()"
+    (nodeSelect)="nodeSelect.emit($event)"
+/>

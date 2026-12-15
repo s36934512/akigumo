@@ -1,0 +1,86 @@
+@if (selectedConcept(); as concept) {
+    <header class="flex shrink-0 items-center justify-between gap-3 border-b p-4">
+        <h2 class="m-0 min-w-0 truncate text-lg font-semibold">
+            {{ concept.name }}
+        </h2>
+
+        <div class="flex shrink-0 items-center gap-2">
+            <button type="button" (click)="onEditConcept()">編輯</button>
+
+            <button type="button" class="text-red-600" (click)="onDeleteConcept()">刪除</button>
+
+            <button type="button" aria-label="關閉詳細面板" (click)="closed.emit()">關閉</button>
+        </div>
+    </header>
+
+    <div class="min-h-0 flex-1 overflow-y-auto p-4">
+        <section class="mb-6">
+            <h3 class="mb-2 text-sm font-semibold">描述</h3>
+            <p class="m-0 whitespace-pre-wrap break-words text-sm">
+                {{ concept.description || "沒有描述" }}
+            </p>
+        </section>
+
+        <section class="mb-6">
+            <h3 class="mb-2 text-sm font-semibold">概念關係</h3>
+
+            @if (relationshipGraphQuery.isPending()) {
+                <p class="text-sm text-zinc-500">載入關係中...</p>
+            } @else if (relationshipGraphQuery.isError()) {
+                <p class="text-sm text-red-600">無法載入概念關係。</p>
+            } @else if (
+                relationshipGraphElements().nodes.length === 0 &&
+                relationshipGraphElements().edges.length === 0
+            ) {
+                <p class="text-sm text-zinc-500">目前沒有相關概念。</p>
+            } @else {
+                <div class="h-80 min-h-0 overflow-hidden rounded-md border">
+                    <widget-concept-explorer
+                        [elements]="relationshipGraphElements()"
+                        [selectedNode]="{ entityType: 'CONCEPT', id: concept.id }"
+                        (nodeSelect)="nodeSelect.emit($event)"
+                    />
+                </div>
+            }
+        </section>
+
+        <section class="mb-6">
+            <h3 class="mb-2 text-sm font-semibold">驗證狀態</h3>
+            <p class="m-0 text-sm">
+                {{ concept.verifiedAt ? "已驗證" : "尚未驗證" }}
+            </p>
+
+            @if (concept.verifiedAt) {
+                <p class="mt-1 text-sm text-zinc-500">驗證時間：{{ concept.verifiedAt }}</p>
+            }
+
+            @if (concept.verifiedBy) {
+                <p class="mt-1 text-sm text-zinc-500">驗證者：{{ concept.verifiedBy }}</p>
+            }
+        </section>
+
+        <section class="mb-6">
+            <h3 class="mb-2 text-sm font-semibold">時間資訊</h3>
+            <p class="m-0 text-sm text-zinc-500">建立時間：{{ concept.createdAt }}</p>
+            <p class="mt-1 text-sm text-zinc-500">更新時間：{{ concept.updatedAt }}</p>
+        </section>
+
+        <section class="mb-6">
+            <h3 class="mb-2 text-sm font-semibold">Metadata</h3>
+            <pre
+                class="overflow-x-auto whitespace-pre-wrap break-words rounded-md bg-zinc-50 p-3 text-xs"
+                >{{ concept.metadata | json }}</pre>
+        </section>
+
+        <feature-view-concept-archive [conceptId]="concept.id" />
+    </div>
+} @else {
+    <div class="m-auto p-6 text-center text-sm text-zinc-500">
+        @if (relationshipGraphQuery.isPending()) {
+            載入中…
+        } @else {
+            無法取得 Concept 詳細資訊。
+            <button type="button" (click)="closed.emit()">關閉</button>
+        }
+    </div>
+}

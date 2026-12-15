@@ -1,6 +1,7 @@
 import type { ElementsDefinition } from "cytoscape";
 
 import type {
+    ConceptNeighborData,
     ConceptRelationshipResponse,
     RelationshipEntityReference,
 } from "#app/entities/concept";
@@ -121,16 +122,9 @@ export function toRelationshipElements(
     };
 }
 
-type ResolverResponse =
-    import("#app/shared/api/generated-zod/model").PostApiV1OntologyResolver200Output;
-type NeighborData = Extract<
-    ResolverResponse,
-    { operation: "NEIGHBORS" }
->["data"];
-
 export function mapResolverToElements(
-    nodeList: NeighborData["nodeList"],
-    statementList: NeighborData["statementList"],
+    nodeList: ConceptNeighborData["nodeList"],
+    statementList: ConceptNeighborData["statementList"],
 ): ElementsDefinition {
     const nodeMap = new Map<string, ElementsDefinition["nodes"][number]>();
     const edgeMap = new Map<string, ElementsDefinition["edges"][number]>();

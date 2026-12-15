@@ -1,0 +1,19 @@
+<main class="flex h-full min-h-0 w-full min-w-0 overflow-hidden">
+    <widget-archive-collection
+        class="block h-full min-h-0 min-w-0 flex-1 overflow-auto"
+        [scope]="{ type: 'ROOT' }"
+        (archiveClick)="openedArchiveId.set($event)"
+        (archiveDoubleClick)="onArchiveDoubleClick($event)"
+    />
+
+    @if (openedArchiveId(); as archiveId) {
+        <shared-detail-panel [(mode)]="detailPanelMode" (closed)="openedArchiveId.set(null)">
+            <widget-archive-detail-panel
+                class="block h-full"
+                [archiveId]="archiveId"
+                [parent]="{ type: 'ROOT' }"
+                (closed)="openedArchiveId.set(null)"
+            />
+        </shared-detail-panel>
+    }
+</main>

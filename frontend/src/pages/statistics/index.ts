@@ -1,1 +1,1 @@
-export * from "./ui/statistics.component";
+export { StatisticsPageComponent } from "./ui/statistics-page.component";
