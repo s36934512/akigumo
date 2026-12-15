@@ -1,2 +1,2 @@
-export { injectCreateArchiveMutation } from "./mutation/create-archive.mutation";
-export { CreateArchiveDialogComponent } from "./ui/create-archive-dialog.component";
+export * from "./mutation/create-archive.mutation";
+export * from "./ui/create-archive-dialog.component";

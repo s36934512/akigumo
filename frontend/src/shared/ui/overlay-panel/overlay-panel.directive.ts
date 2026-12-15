@@ -17,8 +17,8 @@ import {
 } from "@angular/core";
 import { createActor } from "xstate";
 
-import { OverlayCoordinatorService } from "./coordinator.service";
-import { createOverlayMachine } from "./overlay.machine";
+import { OverlayCoordinatorService } from "./overlay-coordinator.service";
+import { createOverlayMachine } from "./overlay-panel.machine";
 import { OverlayPanelComponent } from "./overlay-panel.component";
 
 const POSITIONS: ConnectedPosition[] = [

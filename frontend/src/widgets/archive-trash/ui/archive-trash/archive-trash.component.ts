@@ -12,7 +12,7 @@ import { ArchiveTrashQuery } from "#app/entities/archive";
 import { SelectionStore } from "#app/shared/model/selection-store";
 import { GridColumnControlComponent } from "#app/shared/ui/grid-column-control";
 
-import { ArchiveDeletionCardComponent } from "./archive-deletion-card.component";
+import { ArchiveDeletionCardComponent } from "../archive-deletion-card/archive-deletion-card.component";
 
 type ArchiveOpenEvent = {
     deletionId: string;

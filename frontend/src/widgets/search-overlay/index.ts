@@ -1,1 +1,1 @@
-export { SearchOverlayComponent } from "./ui/search-overlay.component";
+export * from "./ui/search-overlay.component";

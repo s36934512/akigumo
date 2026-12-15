@@ -1,1 +1,1 @@
-export { injectRestoreArchiveMutation } from "./mutation/restore-archive.mutation";
+export * from "./mutation/restore-archive.mutation";

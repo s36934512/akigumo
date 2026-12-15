@@ -1,1 +1,1 @@
-export { GridColumnControlComponent } from "./grid-column-control.component";
+export * from "./grid-column-control.component";

@@ -39,7 +39,7 @@ import type {
     ArchiveSortDirection,
     ArchiveSortField,
     ArchiveViewMode,
-} from "../model/archive-collection-toolbar";
+} from "../model/archive-collection.types";
 import { ArchiveCollectionToolbarComponent } from "./archive-collection-toolbar/archive-collection-toolbar.component";
 
 @Component({

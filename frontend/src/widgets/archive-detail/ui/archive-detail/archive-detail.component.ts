@@ -12,8 +12,8 @@ import { injectQuery } from "@tanstack/angular-query";
 import { ArchiveQuery } from "#app/entities/archive";
 import { ViewArchiveFileComponent } from "#app/features/view-archive-file";
 
-import { injectArchiveConceptDialogs } from "../lib/archive-concept-dialogs";
-import { ArchiveInfoComponent } from "./archive-info.component";
+import { injectArchiveConceptDialogs } from "../../lib/archive-concept-dialogs";
+import { ArchiveInfoComponent } from "../archive-info/archive-info.component";
 
 type ArchiveDetailSection = "info" | "content" | "children";
 

@@ -1,29 +1,25 @@
 <article
     class="w-full min-w-0 px-3 pb-4 pt-3 text-zinc-100"
-    archiveItemInteraction
-    (itemClick)="archiveClick.emit(archive().id)"
-    (itemDoubleClick)="archiveDoubleClick.emit(archive().id)"
-    (itemMiddleClick)="archiveMiddleClick.emit(archive().id)"
     (wheel)="onPreviewWheel($event)"
     sharedOverlayPanelDirective
     [sharedOverlayPanel]="previewContent"
     [sharedOverlayPanelDirectiveDisabled]="overlayDisabled()"
-    (opened)="isPreviewOpen.set(true)"
-    (closed)="isPreviewOpen.set(false)"
+    (opened)="preview.open()"
+    (closed)="preview.close()"
 >
     <div
         class="archive-card__frame relative aspect-[3/4] w-full overflow-hidden rounded-[0.3rem] border-4"
         [class.archive-card__frame--selected]="selected()"
     >
         <div class="archive-card__surface h-full w-full overflow-hidden">
-            @if (coverUrl(); as url) {
+            @if (preview.coverUrl(); as url) {
                 <img
                     class="archive-card__cover absolute inset-0 z-[1] h-full w-full object-contain"
                     [src]="url"
                     [alt]="archive().name"
                     loading="lazy"
                     decoding="async"
-                    (error)="coverErrorId.set(coverFileId())"
+                    (error)="preview.markCoverError()"
                 />
             } @else {
                 <div
@@ -63,11 +59,11 @@
 
 <ng-template #previewContent>
     <entity-archive-preview
-        [name]="previewName()"
-        [url]="previewUrl()"
+        [name]="preview.name()"
+        [url]="preview.url()"
         (click)="archiveClick.emit(archive().id)"
         (dblclick)="archiveDoubleClick.emit(archive().id)"
         (wheel)="onPreviewWheel($event)"
-        (imageError)="previewErrorId.set(previewFileId())"
+        (imageError)="preview.markPreviewError()"
     />
 </ng-template>

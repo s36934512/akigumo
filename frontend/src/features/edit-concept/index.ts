@@ -1,2 +1,2 @@
-export { injectEditConceptMutation } from "./mutation/edit-concept.mutation";
-export { EditConceptDialogComponent } from "./ui/edit-concept-dialog.component";
+export * from "./mutation/edit-concept.mutation";
+export * from "./ui/edit-concept-dialog.component";

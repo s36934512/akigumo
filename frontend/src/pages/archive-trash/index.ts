@@ -1,1 +1,1 @@
-export { ArchiveTrashPageComponent } from "./ui/archive-trash-page.component";
+export * from "./ui/archive-trash-page.component";

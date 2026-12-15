@@ -1,1 +1,1 @@
-export { AppHeaderComponent } from "./ui/app-header.component";
+export * from "./ui/app-header.component";

@@ -21,7 +21,7 @@ import { EditConceptDialogComponent } from "#app/features/edit-concept";
 import { ViewConceptArchiveComponent } from "#app/features/view-concept-archive";
 import { ConceptExplorerComponent } from "#app/widgets/concept-explorer";
 
-import { toRelationshipElements } from "../model/relationship.adapter";
+import { toRelationshipElements } from "../../model/relationship.adapter";
 
 @Component({
     selector: "page-concept-detail",

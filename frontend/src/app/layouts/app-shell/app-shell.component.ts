@@ -9,7 +9,7 @@ import { SearchOverlayComponent } from "#app/widgets/search-overlay";
 import {
     NavigationSidebarComponent,
     type NavigationSidebarMode,
-} from "./ui/navigation-sidebar.component";
+} from "./navigation-sidebar/navigation-sidebar.component";
 
 @Component({
     selector: "app-shell",

@@ -20,8 +20,8 @@ import {
 import { CreateConceptDialogComponent } from "#app/features/create-concept";
 import { ArchiveDetailPanelComponent } from "#app/widgets/archive-detail";
 
-import { ConceptDetailComponent } from "./concept-detail.component";
-import { ConceptGraphComponent } from "./concept-graph.component";
+import { ConceptDetailComponent } from "./concept-detail/concept-detail.component";
+import { ConceptGraphComponent } from "./concept-graph/concept-graph.component";
 
 @Component({
     selector: "page-concept",

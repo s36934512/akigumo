@@ -1,1 +1,1 @@
-export { UploadDropDirective } from "./ui/upload-drop.directive";
+export * from "./ui/upload-drop.directive";

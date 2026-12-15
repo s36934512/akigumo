@@ -1,1 +1,1 @@
-export { SearchPanelComponent } from "./ui/search-panel.component";
+export * from "./ui/search-panel.component";

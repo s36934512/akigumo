@@ -1,1 +1,1 @@
-export { SelectionStore } from "./selection.store";
+export * from "./selection.store";

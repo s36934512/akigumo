@@ -1,1 +1,1 @@
-export { ExplorerPageComponent } from "./ui/explorer-page.component";
+export * from "./ui/explorer-page.component";

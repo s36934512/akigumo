@@ -12,7 +12,7 @@ import type {
     ArchiveSortDirection,
     ArchiveSortField,
     ArchiveViewMode,
-} from "../../model/archive-collection-toolbar";
+} from "../../model/archive-collection.types";
 
 @Component({
     selector: "widget-archive-collection-toolbar",

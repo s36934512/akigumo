@@ -1,9 +1,12 @@
 import { DatePipe } from "@angular/common";
 import { Component, computed, input, output } from "@angular/core";
 
-import type { ArchiveTrashResponse } from "../model/archive-trash";
+import type { PostApiV1ArchiveTrashQuery200Output } from "#app/shared/api/generated-zod/model";
 
-type ArchiveDeletion = ArchiveTrashResponse["deletionList"][number];
+type ArchiveDeletion = Extract<
+    PostApiV1ArchiveTrashQuery200Output,
+    { type: "TRASH" }
+>["deletionList"][number];
 
 @Component({
     selector: "widget-archive-deletion-card",

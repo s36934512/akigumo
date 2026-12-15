@@ -10,7 +10,7 @@ import {
     type PanzoomInstance,
 } from "@fancyapps/ui/dist/panzoom";
 
-import { getMinimapGeometry } from "../lib/minimap";
+import { getMinimapGeometry } from "./minimap-geometry";
 
 @Component({
     selector: "feature-archive-minimap",

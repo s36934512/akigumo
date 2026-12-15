@@ -1,2 +1,2 @@
-export { injectRemoveArchiveConceptMutation } from "./mutation/remove-archive-concept.mutation";
-export { RemoveArchiveConceptComponent } from "./ui/remove-archive-concept.component";
+export * from "./mutation/remove-archive-concept.mutation";
+export * from "./ui/remove-archive-concept.component";

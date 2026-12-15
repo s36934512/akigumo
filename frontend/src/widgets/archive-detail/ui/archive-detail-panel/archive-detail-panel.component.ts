@@ -9,8 +9,8 @@ import { ArchiveQuery } from "#app/entities/archive";
 import { DeleteArchiveDialogComponent } from "#app/features/delete-archive";
 import type { DeleteApiV1ArchiveBody } from "#app/shared/api/model";
 
-import { injectArchiveConceptDialogs } from "../lib/archive-concept-dialogs";
-import { ArchiveInfoComponent } from "./archive-info.component";
+import { injectArchiveConceptDialogs } from "../../lib/archive-concept-dialogs";
+import { ArchiveInfoComponent } from "../archive-info/archive-info.component";
 
 @Component({
     selector: "widget-archive-detail-panel",

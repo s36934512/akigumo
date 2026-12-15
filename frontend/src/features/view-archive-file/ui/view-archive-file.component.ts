@@ -3,7 +3,7 @@ import type { PanzoomInstance } from "@fancyapps/ui/dist/panzoom";
 
 import { getArchiveImageUrl } from "#app/entities/archive";
 import { PanzoomDirective } from "#app/shared/lib/panzoom";
-import { ArchiveMinimapComponent } from "./archive-minimap.component";
+import { ArchiveMinimapComponent } from "./archive-minimap/archive-minimap.component";
 
 @Component({
     selector: "feature-view-archive-file",

@@ -1,1 +1,1 @@
-export { ArchiveCollectionComponent } from "./ui/archive-collection.component";
+export * from "./ui/archive-collection.component";

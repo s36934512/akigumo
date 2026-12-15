@@ -1,4 +1,1 @@
-export {
-    DetailPanelComponent,
-    type DetailPanelMode,
-} from "./detail-panel.component";
+export * from "./detail-panel.component";

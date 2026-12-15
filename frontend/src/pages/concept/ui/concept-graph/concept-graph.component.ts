@@ -7,7 +7,7 @@ import {
 } from "#app/entities/concept";
 import { ConceptExplorerComponent } from "#app/widgets/concept-explorer";
 
-import { mapResolverToElements } from "../model/relationship.adapter";
+import { mapResolverToElements } from "../../model/relationship.adapter";
 
 @Component({
     selector: "page-concept-graph",
