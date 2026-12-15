@@ -5,6 +5,7 @@ export type { ArchiveType } from "./model/archive.schema";
 export { archiveQueryKey, archiveTrashQueryKey } from "./query/archive.key";
 export * from "./query/archive.query";
 export * from "./query/archive-collection.query";
+export { archivePrefetchConfig } from "./query/archive-prefetch.query";
 export * from "./query/archive-trash.query";
 export * from "./sync/archive.sync";
 export * from "./ui/archive-card/archive-card.component";

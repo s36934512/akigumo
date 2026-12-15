@@ -26,6 +26,7 @@ import {
     ArchiveListItemComponent,
     type ArchiveScope,
     type ArchiveType,
+    archivePrefetchConfig,
     mergeArchiveList,
 } from "#app/entities/archive";
 import { AttachArchiveDialogComponent } from "#app/features/attach-archive";
@@ -64,6 +65,7 @@ export class ArchiveCollectionComponent {
 
     readonly scope = input.required<ArchiveScope>();
 
+    readonly prefetchPageCount = input(archivePrefetchConfig.pageCount);
     readonly selectionMode = input(false);
     readonly selectedIdSet = input<ReadonlySet<string>>(new Set());
 
@@ -82,6 +84,8 @@ export class ArchiveCollectionComponent {
     protected readonly isDraggingArchive = signal(false);
 
     private readonly injector = inject(Injector);
+    private pendingDirection: "previous" | "next" | undefined;
+    private activeDirection: "previous" | "next" | undefined;
     private readonly viewport = viewChild<ElementRef<HTMLElement>>("viewport");
     private readonly reorder = viewChild(ReorderArchiveComponent);
 
@@ -98,6 +102,7 @@ export class ArchiveCollectionComponent {
         this.archiveCollectionQuery.infiniteCollection(
             this.filter(),
             this.loadMode() === "pagination" ? 1 : 5,
+            this.loadMode() === "infinite" ? this.prefetchPageCount() : 0,
         ),
     );
 
@@ -127,6 +132,8 @@ export class ArchiveCollectionComponent {
         effect(() => {
             this.filter();
             this.loadMode();
+            this.pendingDirection = undefined;
+            this.activeDirection = undefined;
             const viewport = this.viewport()?.nativeElement;
             if (viewport) viewport.scrollTop = 0;
         });
@@ -149,6 +156,7 @@ export class ArchiveCollectionComponent {
     }
 
     protected onCollectionScroll(viewport: HTMLElement): void {
+        this.pendingDirection = undefined;
         if (
             this.loadMode() !== "infinite" ||
             this.collectionQuery.isError() ||
@@ -179,6 +187,12 @@ export class ArchiveCollectionComponent {
     }
 
     private async loadCollectionPage(previous: boolean): Promise<void> {
+        const direction = previous ? "previous" : "next";
+        if (this.activeDirection) {
+            this.pendingDirection =
+                direction !== this.activeDirection ? direction : undefined;
+            return;
+        }
         if (
             this.isLoading() ||
             (previous
@@ -190,6 +204,8 @@ export class ArchiveCollectionComponent {
         const mode = this.loadMode();
         const viewport = this.viewport()?.nativeElement;
         if (!viewport) return;
+        this.activeDirection = direction;
+        const initialScrollTop = viewport.scrollTop;
         const top = viewport.getBoundingClientRect().top;
         const anchor =
             mode === "infinite"
@@ -209,31 +225,34 @@ export class ArchiveCollectionComponent {
                   cancelRefetch: false,
               });
 
-        if (
-            result.isError ||
-            !result.data ||
-            filter !== this.filter() ||
-            mode !== this.loadMode()
-        )
+        if (filter !== this.filter() || mode !== this.loadMode()) return;
+        if (result.isError || !result.data || mode === "pagination") {
+            this.activeDirection = undefined;
+            this.pendingDirection = undefined;
+            if (result.isSuccess && mode === "pagination") {
+                this.page.set(Math.max(1, currentPage + (previous ? -1 : 1)));
+                viewport.scrollTop = 0;
+            }
             return;
-        if (mode === "pagination") {
-            this.page.set(Math.max(1, currentPage + (previous ? -1 : 1)));
-            viewport.scrollTop = 0;
-        } else if (anchor && offset !== undefined) {
-            afterNextRender(
-                () => {
-                    if (
-                        anchor.isConnected &&
-                        filter === this.filter() &&
-                        mode === this.loadMode()
-                    ) {
-                        viewport.scrollTop +=
-                            anchor.getBoundingClientRect().top - offset;
-                    }
-                },
-                { injector: this.injector },
-            );
         }
+
+        // Preserve scrolling performed while the network request was pending.
+        const scrollDelta = viewport.scrollTop - initialScrollTop;
+        afterNextRender(
+            () => {
+                if (filter !== this.filter() || mode !== this.loadMode())
+                    return;
+                if (anchor?.isConnected && offset !== undefined) {
+                    viewport.scrollTop +=
+                        anchor.getBoundingClientRect().top -
+                        offset +
+                        scrollDelta;
+                }
+                this.activeDirection = undefined;
+                if (this.pendingDirection) this.onCollectionScroll(viewport);
+            },
+            { injector: this.injector },
+        );
     }
 
     protected onCreateArchive(): void {

@@ -26,7 +26,7 @@
             />
         }
 
-        <div #viewport (scroll)="onCollectionScroll(viewport)" class="min-h-0 flex-1 overflow-auto">
+        <div #viewport (scroll)="onCollectionScroll(viewport)" class="archive-collection__viewport min-h-0 flex-1 overflow-auto">
             @if (collectionQuery.isPending()) {
                 <div class="grid min-h-40 place-items-center text-zinc-400">
                     <p>載入 Archive 中...</p>

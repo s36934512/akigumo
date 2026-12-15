@@ -5,6 +5,10 @@
     min-width: 0;
 }
 
+.archive-collection__viewport {
+    overflow-anchor: none;
+}
+
 .archive-collection__grid {
     display: grid;
     grid-template-columns: repeat(var(--archive-grid-column-count, 6), minmax(0, 1fr));
