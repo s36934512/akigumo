@@ -1,3 +1,5 @@
+import neo4j from "neo4j-driver";
+
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import type { PaginationQuery } from "#app/shared/schema/index.js";
@@ -54,8 +56,8 @@ function parseStatementCursor(cursor?: string) {
 
 function getPaginationParams(pagination: PaginationQuery) {
     return {
-        skip: (pagination.page - 1) * pagination.pageSize,
-        pageSize: pagination.pageSize,
+        skip: neo4j.int((pagination.page - 1) * pagination.pageSize),
+        pageSize: neo4j.int(pagination.pageSize),
     };
 }
 
@@ -133,7 +135,7 @@ export async function getNeighborsStructure(input: NeighborsInput) {
         {
             conceptId,
             showDeleted,
-            limitPlusOne: limit + 1,
+            limitPlusOne: neo4j.int(limit + 1),
             ...cursorParams,
         },
         {
