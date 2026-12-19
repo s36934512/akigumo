@@ -15,6 +15,7 @@ import cytoscape, {
     type ElementsDefinition,
 } from "cytoscape";
 import cola from "cytoscape-cola";
+
 import type { RelationshipEntityReference } from "#app/entities/concept";
 
 import { conceptGraphStyle } from "./concept-graph.style";

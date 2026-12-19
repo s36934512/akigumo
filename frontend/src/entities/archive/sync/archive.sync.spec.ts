@@ -1,0 +1,61 @@
+import { TestBed } from "@angular/core/testing";
+import { QueryClient } from "@tanstack/angular-query";
+import { vi } from "vitest";
+
+import {
+    SseBrokerService,
+    type SseHandler,
+} from "#app/shared/services/sse-broker.service";
+
+import {
+    archiveDetailQueryKey,
+    archiveInfiniteTrashQueryKey,
+} from "../query/archive.key";
+import { ArchiveSync } from "./archive.sync";
+
+it.each(["ARCHIVE_CHANGED", "ARCHIVE_DELETED"])(
+    "ignores malformed %s payloads and invalidates detail and trash together on a valid event",
+    (type) => {
+        const client = new QueryClient();
+        const handlerMap = new Map<string, SseHandler>();
+        const broker = {
+            listen: vi.fn(),
+            registerHandler: (
+                _: string,
+                eventType: string,
+                handler: SseHandler,
+            ) => {
+                handlerMap.set(eventType, handler);
+                return () => handlerMap.delete(eventType);
+            },
+        };
+        TestBed.configureTestingModule({
+            providers: [
+                { provide: QueryClient, useValue: client },
+                { provide: SseBrokerService, useValue: broker },
+            ],
+        });
+        TestBed.inject(ArchiveSync);
+        const id = "00000000-0000-4000-8000-000000000001";
+        const detail = archiveDetailQueryKey(id);
+        const trash = archiveInfiniteTrashQueryKey({
+            type: "TRASH",
+            pageSize: 30,
+        });
+        const unrelated = ["statistics"];
+        for (const key of [detail, trash, unrelated])
+            client.setQueryData(key, {});
+        const metadata = { notifyId: "1", timestamp: 1 };
+        handlerMap.get(type)?.({ id: "invalid" }, metadata);
+        expect(client.getQueryState(detail)?.isInvalidated).toBe(false);
+        expect(client.getQueryState(trash)?.isInvalidated).toBe(false);
+
+        handlerMap.get(type)?.({ id }, metadata);
+        expect(client.getQueryState(detail)?.isInvalidated).toBe(true);
+        expect(client.getQueryState(trash)?.isInvalidated).toBe(true);
+        expect(client.getQueryState(unrelated)?.isInvalidated).toBe(false);
+        TestBed.resetTestingModule();
+        expect(handlerMap.size).toBe(0);
+        client.clear();
+    },
+);

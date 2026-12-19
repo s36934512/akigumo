@@ -34,8 +34,12 @@ Thumbs.db
 !.vscode/settings.json
 !.vscode/extensions.json
 
-# Coverage
+# Test reports and runner caches
 coverage/
+.vitest/
+.vite/
+test-results/
+html-report/
 
 # Temporary files
 *.tmp

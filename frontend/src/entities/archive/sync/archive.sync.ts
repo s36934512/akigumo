@@ -3,11 +3,11 @@ import { QueryClient } from "@tanstack/angular-query";
 
 import { SseBrokerService } from "#app/shared/services/sse-broker.service";
 
+import { archiveQueryKey } from "../query/archive.key";
 import {
     ArchiveChangedPayloadSchema,
     ArchiveDeletedPayloadSchema,
 } from "./archive.event";
-import { archiveQueryKey } from "../query/archive.key";
 import { registerArchiveCursorRecovery } from "./archive-cursor-recovery";
 
 @Service()

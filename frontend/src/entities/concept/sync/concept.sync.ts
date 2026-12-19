@@ -3,11 +3,11 @@ import { QueryClient } from "@tanstack/angular-query";
 
 import { SseBrokerService } from "#app/shared/services/sse-broker.service";
 
+import { conceptQueryKey } from "../query/concept.key";
 import {
     ConceptDeletedPayloadSchema,
     GraphChangedPayloadSchema,
 } from "./concept.event";
-import { conceptQueryKey } from "../query/concept.key";
 
 @Service()
 export class ConceptSync {
