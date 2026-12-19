@@ -27,6 +27,9 @@ export const archiveCoverQueryKey = (
 export const archiveDetailQueryKey = (archiveId: string) =>
     [...archiveQueryKey, "detail", archiveId] as const;
 
+export const archiveParentsQueryKey = (archiveId: string) =>
+    [...archiveQueryKey, "parents", archiveId] as const;
+
 export const archiveTrashQueryKey = (query: PostApiV1ArchiveTrashQueryBody) =>
     [...archiveQueryKey, "trash", query] as const;
 

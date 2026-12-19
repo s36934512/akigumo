@@ -45,6 +45,8 @@ import type {
   PostApiV1ArchiveIntentBody,
   PostApiV1ArchiveOrderList200,
   PostApiV1ArchiveOrderListBody,
+  PostApiV1ArchiveParents200,
+  PostApiV1ArchiveParentsBody,
   PostApiV1ArchiveQuery200,
   PostApiV1ArchiveQueryBody,
   PostApiV1ArchiveReference200Item,
@@ -360,6 +362,20 @@ export class DefaultService {
       );
     }
   /**
+ * @summary 取得直接包含指定 Archive 的上層 Archive 與 ROOT
+ */
+ postApiV1ArchiveParents<TData = PostApiV1ArchiveParents200>(
+    postApiV1ArchiveParentsBody: PostApiV1ArchiveParentsBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/parents`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ArchiveParentsBody
+    },
+      this.http,
+      );
+    }
+  /**
  * Execute an Archive query.
  * @summary Query archives
  */
@@ -614,6 +630,7 @@ export type PostApiV1ArchiveConceptRemoveBatchClientResult = NonNullable<PostApi
 export type PostApiV1ArchiveCreateClientResult = NonNullable<PostApiV1ArchiveCreate202>
 export type DeleteApiV1ArchiveClientResult = NonNullable<DeleteApiV1Archive202>
 export type PostApiV1ArchiveOrderListClientResult = NonNullable<PostApiV1ArchiveOrderList200>
+export type PostApiV1ArchiveParentsClientResult = NonNullable<PostApiV1ArchiveParents200>
 export type PostApiV1ArchiveQueryClientResult = NonNullable<PostApiV1ArchiveQuery200>
 export type PostApiV1ArchiveReorderClientResult = NonNullable<PostApiV1ArchiveReorder202>
 export type PostApiV1ArchiveRestoreClientResult = NonNullable<PostApiV1ArchiveRestore202>

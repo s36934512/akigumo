@@ -333,6 +333,24 @@ export const PostApiV1ArchiveOrderListResponse = zod.object({
 })
 
 /**
+ * @summary 取得直接包含指定 Archive 的上層 Archive 與 ROOT
+ */
+export const PostApiV1ArchiveParentsBody = zod.object({
+  "archiveId": zod.uuid()
+})
+
+export const PostApiV1ArchiveParentsResponse = zod.object({
+  "parentList": zod.array(zod.union([zod.object({
+  "type": zod.enum(['ROOT'])
+}),zod.object({
+  "type": zod.enum(['ARCHIVE']),
+  "archiveId": zod.uuid(),
+  "name": zod.string(),
+  "archiveType": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER'])
+})]))
+})
+
+/**
  * Execute an Archive query.
  * @summary Query archives
  */

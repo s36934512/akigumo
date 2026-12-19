@@ -1,11 +1,12 @@
 import { Component, inject, input, output } from "@angular/core";
+import { RouterLink } from "@angular/router";
 import { MessageService } from "@openng/optimus-ui/api";
 import { ButtonModule } from "@openng/optimus-ui/button";
 import { DialogService } from "@openng/optimus-ui/dynamicdialog";
 import { ProgressSpinnerModule } from "@openng/optimus-ui/progressspinner";
 import { injectQuery } from "@tanstack/angular-query";
 
-import { ArchiveQuery } from "#app/entities/archive";
+import { ArchiveQuery, getArchiveIconPath } from "#app/entities/archive";
 import { DeleteArchiveDialogComponent } from "#app/features/delete-archive";
 import type { DeleteApiV1ArchiveBody } from "#app/shared/api/model";
 
@@ -14,7 +15,12 @@ import { ArchiveInfoComponent } from "../archive-info/archive-info.component";
 
 @Component({
     selector: "widget-archive-detail-panel",
-    imports: [ArchiveInfoComponent, ButtonModule, ProgressSpinnerModule],
+    imports: [
+        ArchiveInfoComponent,
+        ButtonModule,
+        ProgressSpinnerModule,
+        RouterLink,
+    ],
     providers: [DialogService, MessageService],
     templateUrl: "./archive-detail-panel.component.html",
     styleUrl: "./archive-detail-panel.component.scss",
@@ -33,8 +39,12 @@ export class ArchiveDetailPanelComponent {
     protected readonly detailQuery = injectQuery(() =>
         this.archiveQuery.detail(this.archiveId()),
     );
+    protected readonly parentsQuery = injectQuery(() =>
+        this.archiveQuery.parents(this.archiveId()),
+    );
 
     protected readonly archiveDetail = this.detailQuery.data;
+    protected readonly getArchiveIconPath = getArchiveIconPath;
 
     protected onDelete(): void {
         this.dialogService.open(DeleteArchiveDialogComponent, {

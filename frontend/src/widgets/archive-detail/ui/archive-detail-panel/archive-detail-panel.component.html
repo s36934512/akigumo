@@ -35,13 +35,83 @@
         </header>
 
         <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-            <widget-archive-info class="block min-h-0 min-w-0 flex-1" [archiveDetail]="detail" />
+            <widget-archive-info class="block min-h-0 min-w-0 flex-1" [archiveDetail]="detail">
+                <nav
+                    aria-label="Parents"
+                    class="flex max-h-[40%] shrink-0 flex-col gap-3 text-content"
+                >
+                    <h3 class="m-0 text-xs font-semibold tracking-wider uppercase">Parents</h3>
+                    @let parentList = parentsQuery.data();
+                    @if (parentsQuery.isPending()) {
+                        <p role="status" class="m-0 text-sm text-content-secondary">
+                            載入上層 Archive 中…
+                        </p>
+                    } @else if (parentsQuery.isError()) {
+                        <div class="flex items-center justify-between gap-2">
+                            <p role="alert" class="m-0 text-sm">無法載入上層 Archive</p>
+                            <p-button
+                                label="重試"
+                                icon="pi pi-refresh"
+                                severity="secondary"
+                                [outlined]="true"
+                                (onClick)="parentsQuery.refetch()"
+                            />
+                        </div>
+                    } @else if (parentList?.length) {
+                        <ul class="m-0 flex list-none flex-col gap-2 overflow-y-auto p-0">
+                            @for (
+                                item of parentList;
+                                track item.type === "ROOT" ? "ROOT" : item.archiveId
+                            ) {
+                                <li>
+                                    @if (item.type === "ROOT") {
+                                        <a
+                                            class="parent-link"
+                                            routerLink="/explorer"
+                                            (click)="closed.emit()"
+                                        >
+                                            <i class="pi pi-home" aria-hidden="true"></i>
+                                            ROOT
+                                        </a>
+                                    } @else {
+                                        <a
+                                            class="parent-link"
+                                            [routerLink]="['/archive', item.archiveId]"
+                                        >
+                                            <svg
+                                                class="size-5 shrink-0"
+                                                viewBox="0 0 24 24"
+                                                fill="currentColor"
+                                                aria-hidden="true"
+                                            >
+                                                <path
+                                                    [attr.d]="getArchiveIconPath(item.archiveType)"
+                                                />
+                                            </svg>
+                                            <span class="min-w-0 flex-1 [overflow-wrap:anywhere]">{{
+                                                item.name
+                                            }}</span>
+                                            <span class="text-xs">{{ item.archiveType }}</span>
+                                        </a>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    } @else {
+                        <p class="m-0 text-sm text-content-secondary">沒有上層 Archive</p>
+                    }
+                </nav>
+            </widget-archive-info>
 
             <div
                 class="flex shrink-0 items-center justify-between gap-2 border-t border-border bg-surface-card px-4 py-4"
             >
                 <div class="flex min-w-0 flex-wrap gap-2">
-                    <p-button label="新增 Concept" icon="pi pi-plus" (onClick)="conceptDialogs.openConcept()" />
+                    <p-button
+                        label="新增 Concept"
+                        icon="pi pi-plus"
+                        (onClick)="conceptDialogs.openConcept()"
+                    />
 
                     <p-button
                         label="新增 Concept Pair"

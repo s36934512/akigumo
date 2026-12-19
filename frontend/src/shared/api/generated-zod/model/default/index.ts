@@ -38,6 +38,8 @@ export * from './postApiV1ArchiveIntent200.zod';
 export * from './postApiV1ArchiveIntentBody.zod';
 export * from './postApiV1ArchiveOrderList200.zod';
 export * from './postApiV1ArchiveOrderListBody.zod';
+export * from './postApiV1ArchiveParents200.zod';
+export * from './postApiV1ArchiveParentsBody.zod';
 export * from './postApiV1ArchiveQuery200.zod';
 export * from './postApiV1ArchiveQueryBody.zod';
 export * from './postApiV1ArchiveReference200Item.zod';

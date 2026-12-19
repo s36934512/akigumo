@@ -5,6 +5,7 @@ import { ArchiveApi } from "../api/archive.api";
 import {
     archiveCoverQueryKey,
     archiveDetailQueryKey,
+    archiveParentsQueryKey,
     archiveReferenceQueryKey,
 } from "./archive.key";
 
@@ -32,6 +33,13 @@ export class ArchiveQuery {
         return queryOptions({
             queryKey: archiveDetailQueryKey(archiveId),
             queryFn: () => this.archiveApi.getById(archiveId),
+        });
+    }
+
+    public parents(archiveId: string) {
+        return queryOptions({
+            queryKey: archiveParentsQueryKey(archiveId),
+            queryFn: () => this.archiveApi.getParentList(archiveId),
         });
     }
 }

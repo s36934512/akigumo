@@ -15,4 +15,5 @@ export { archivePrefetchConfig } from "./query/archive-prefetch.query";
 export * from "./query/archive-trash.query";
 export * from "./sync/archive.sync";
 export * from "./ui/archive-card/archive-card.component";
+export * from "./ui/archive-item/archive-icon";
 export * from "./ui/archive-list-item/archive-list-item.component";

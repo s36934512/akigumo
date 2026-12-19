@@ -6,6 +6,7 @@ import {
     PostApiV1ArchiveCover200,
     PostApiV1ArchiveId200Item,
     PostApiV1ArchiveOrderList200,
+    PostApiV1ArchiveParents200,
     PostApiV1ArchiveQuery200,
     PostApiV1ArchiveReference200Item,
     PostApiV1ArchiveTrashQuery200,
@@ -47,6 +48,14 @@ export class ArchiveApi {
         });
 
         return PostApiV1ArchiveId200Item.parse(response[0]);
+    }
+
+    public async getParentList(archiveId: string) {
+        const response = await this.defaultService.postApiV1ArchiveParents({
+            archiveId,
+        });
+
+        return PostApiV1ArchiveParents200.parse(response).parentList;
     }
 
     public async getByIdBatch(archiveIdList: string[]) {

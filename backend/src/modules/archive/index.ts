@@ -9,6 +9,7 @@ import { capability as archiveCreateCapability } from "./archive-create/index.js
 import { capability as archiveDeleteCapability } from "./archive-delete/index.js";
 import { capability as archiveIntegrationCapability } from "./archive-integration/index.js";
 import { capability as archiveOrderCapability } from "./archive-order/index.js";
+import { capability as archiveParentsCapability } from "./archive-parents/index.js";
 import { capability as archiveQueryCapability } from "./archive-query/index.js";
 import { capability as archiveReorderCapability } from "./archive-reorder/index.js";
 import { capability as archiveRestoreCapability } from "./archive-restore/index.js";
@@ -27,6 +28,7 @@ export const capabilityList = [
     archiveDeleteCapability,
     archiveIntegrationCapability,
     archiveOrderCapability,
+    archiveParentsCapability,
     archiveQueryCapability,
     archiveReorderCapability,
     archiveRestoreCapability,
