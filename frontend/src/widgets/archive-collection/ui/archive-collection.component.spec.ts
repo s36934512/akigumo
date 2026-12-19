@@ -1,3 +1,4 @@
+import { CdkDrag, CdkDropList } from "@angular/cdk/drag-drop";
 import { TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { provideTanStackQuery, QueryClient } from "@tanstack/angular-query";
@@ -89,8 +90,82 @@ async function renderCollection() {
         expect(host.querySelectorAll("entity-archive-card")).toHaveLength(1);
         expect(reorder.canStart()).toBe(true);
     });
-    return { fixture, host, reorder, drop, order, query, save };
+    function clickButton(label: string) {
+        const button = Array.from(host.querySelectorAll("button")).find(
+            (item) =>
+                item.textContent?.trim().startsWith(label) ||
+                item.getAttribute("aria-label") === label,
+        );
+        if (!button || button.disabled)
+            throw new Error(`Missing enabled button: ${label}`);
+        button.click();
+        fixture.detectChanges();
+    }
+    return { fixture, host, reorder, drop, order, query, save, clickButton };
 }
+
+it("applies a reordered draft once, resets pagination and only permits manual position ASC", async () => {
+    const { fixture, host, reorder, query, order, save, clickButton } =
+        await renderCollection();
+    clickButton("下一頁");
+    await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(host.textContent).toContain("第 2 / 2 頁");
+    });
+    clickButton("排序 ·");
+    clickButton("新增條件");
+    clickButton("名稱升冪，切換為降冪");
+    expect(reorder.canStart()).toBe(true);
+    expect(query).toHaveBeenCalledTimes(2);
+    clickButton("套用");
+    await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(host.textContent).toContain("第 1 / 2 頁");
+    });
+    const sort = [
+        { field: "position", direction: "asc" },
+        { field: "name", direction: "desc" },
+    ];
+    expect(query).toHaveBeenCalledTimes(3);
+    expect(query.mock.calls[2][0].query).toMatchObject({ cursor: null, sort });
+    expect(reorder.canStart()).toBe(false);
+    await reorder.start();
+    expect(order).not.toHaveBeenCalled();
+    const archiveDrag = fixture.debugElement.query(
+        By.css(".archive-collection__drag-item"),
+    );
+    expect(archiveDrag.injector.get(CdkDrag).disabled).toBe(true);
+
+    clickButton("排序 ·");
+    const list = fixture.debugElement.query(By.css("feature-sort-archive ol"));
+    expect(list.injector.get(CdkDropList)).toBeDefined();
+    list.triggerEventHandler("cdkDropListDropped", {
+        previousIndex: 1,
+        currentIndex: 0,
+    });
+    fixture.detectChanges();
+    expect(query).toHaveBeenCalledTimes(3);
+    clickButton("套用");
+    expect(query.mock.calls[3][0].query).toMatchObject({
+        cursor: null,
+        sort: [...sort].reverse(),
+    });
+    expect(query.mock.calls[2][0].query.sort).toEqual(sort);
+
+    clickButton("排序 ·");
+    clickButton("重設排序");
+    expect(query).toHaveBeenCalledTimes(4);
+    clickButton("套用");
+    await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(reorder.canStart()).toBe(true);
+    });
+    expect(save).not.toHaveBeenCalled();
+    expect(query.mock.calls[4][0].query).toMatchObject({
+        cursor: null,
+        sort: [{ field: "position", direction: "asc" }],
+    });
+});
 
 it("validates every page and saves the reordered ids under the same parent", async () => {
     const { fixture, host, reorder, drop, query, order, save } =
@@ -108,6 +183,10 @@ it("validates every page and saves the reordered ids under the same parent", asy
     ]);
     expect(drop.disabled()).toBe(true);
     expect(host.querySelectorAll("entity-archive-card")).toHaveLength(2);
+    const archiveDrag = fixture.debugElement.query(
+        By.css(".archive-collection__drag-item"),
+    );
+    expect(archiveDrag.injector.get(CdkDrag).disabled).toBe(false);
     const saveButton = host.querySelectorAll<HTMLButtonElement>(
         "feature-reorder-archive button",
     )[1];
@@ -127,6 +206,65 @@ it("validates every page and saves the reordered ids under the same parent", asy
         });
         expect(drop.disabled()).toBe(false);
     });
+});
+
+it("prevents duplicate fields and discards edits on cancel, including keyboard reordering", async () => {
+    const { fixture, host, query, clickButton, reorder } =
+        await renderCollection();
+    clickButton("排序 ·");
+    const fieldList = () =>
+        Array.from(
+            host.querySelectorAll<HTMLSelectElement>(
+                "feature-sort-archive select",
+            ),
+        );
+    const [field] = fieldList();
+    expect(Array.from(field.options, (option) => option.value)).toEqual([
+        "position",
+        "name",
+        "createdAt",
+        "updatedAt",
+    ]);
+    field.value = "updatedAt";
+    field.dispatchEvent(new Event("change"));
+    fixture.detectChanges();
+    clickButton("新增條件");
+    clickButton("新增條件");
+    clickButton("新增條件");
+    expect(fieldList().map((select) => select.value)).toEqual([
+        "updatedAt",
+        "position",
+        "name",
+        "createdAt",
+    ]);
+    for (const select of fieldList()) {
+        expect(
+            Array.from(select.options).filter((option) => !option.disabled),
+        ).toHaveLength(1);
+    }
+    const add = Array.from(host.querySelectorAll("button")).find(
+        (button) => button.textContent?.trim() === "新增條件",
+    );
+    expect(add?.disabled).toBe(true);
+    clickButton("移除名稱");
+    clickButton("上移手動位置");
+    expect(fieldList().map((select) => select.value)).toEqual([
+        "position",
+        "updatedAt",
+        "createdAt",
+    ]);
+    clickButton("取消");
+    clickButton("排序 ·");
+    expect(fieldList().map((select) => select.value)).toEqual(["position"]);
+    expect(query).toHaveBeenCalledTimes(1);
+    clickButton("手動位置升冪，切換為降冪");
+    clickButton("套用");
+    await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(host.querySelector("entity-archive-card")).toBeTruthy();
+    });
+    expect(reorder.canStart()).toBe(false);
+    expect(query).toHaveBeenCalledTimes(2);
 });
 
 it("refuses inconsistent order snapshots and discards drafts when changing scope", async () => {
@@ -223,6 +361,10 @@ it.each(["grid", "list"] as const)(
             return page;
         });
         toolbar.viewMode.set(viewMode);
+        toolbar.sortList.set([
+            { field: "updatedAt", direction: "desc" },
+            { field: "name", direction: "asc" },
+        ]);
         toolbar.loadMode.set("infinite");
         fixture.detectChanges();
         await vi.waitFor(() => {
@@ -238,6 +380,13 @@ it.each(["grid", "list"] as const)(
                 .archiveList()
                 .map((item) => item.archive.id);
         expect(getIdList()).toEqual(idList.slice(0, 1));
+        const archiveItem = fixture.debugElement.query(
+            By.css("entity-archive-card, entity-archive-list-item"),
+        );
+        expect(archiveItem.componentInstance.scope()).toEqual({
+            type: "PARENT",
+            parentId,
+        });
         Object.defineProperties(viewport, {
             clientHeight: { value: 200 },
             scrollHeight: { value: 1000 },
@@ -288,11 +437,14 @@ it.each(["grid", "list"] as const)(
             fixture.detectChanges();
             expect(getIdList()).toEqual(idList.slice(1));
         });
+        for (const [body] of query.mock.calls) {
+            expect(body.query.sort).toEqual(toolbar.sortList());
+        }
     },
 );
 
 it("normalizes toolbar filters and ignores a late page from the previous search", async () => {
-    const { fixture, host, query } = await renderCollection();
+    const { fixture, host, query, clickButton } = await renderCollection();
     let finishOld!: (page: ReturnType<typeof createPage>) => void;
     query.mockImplementationOnce(
         () =>
@@ -314,9 +466,9 @@ it("normalizes toolbar filters and ignores a late page from the previous search"
     series.click();
     input.value = "   book  ";
     input.dispatchEvent(new Event("input"));
-    host.querySelector<HTMLButtonElement>(
-        'button[aria-label="目前升冪排序，切換為降冪"]',
-    )?.click();
+    clickButton("排序 ·");
+    clickButton("手動位置升冪，切換為降冪");
+    clickButton("套用");
     await vi.waitFor(() => {
         fixture.detectChanges();
         expect(query.mock.calls.at(-1)?.[0].query).toMatchObject({

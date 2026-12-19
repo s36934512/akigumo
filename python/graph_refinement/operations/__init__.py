@@ -1,3 +1,4 @@
+from graph_refinement.operations.archive_cover import ArchiveCoverOperation
 from graph_refinement.operations.archive_create import ArchiveCreateOperation
 from graph_refinement.operations.archive_delete import ArchiveDeleteOperation
 from graph_refinement.operations.archive_restore import ArchiveRestoreOperation
@@ -14,6 +15,7 @@ from graph_refinement.operations.file_create_derived import FileCreateDerivedOpe
 from graph_refinement.operations.file_registry import FileRegistryOperation
 
 __all__ = [
+    "ArchiveCoverOperation",
     "ArchiveCreateOperation",
     "ArchiveDeleteOperation",
     "ArchiveRestoreOperation",

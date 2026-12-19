@@ -4,13 +4,12 @@ import { IconFieldModule } from "@openng/optimus-ui/iconfield";
 import { InputIconModule } from "@openng/optimus-ui/inputicon";
 import { InputTextModule } from "@openng/optimus-ui/inputtext";
 
-import type { ArchiveType } from "#app/entities/archive";
+import type { ArchiveSortList, ArchiveType } from "#app/entities/archive";
+import { SortArchiveComponent } from "#app/features/sort-archive";
 import { GridColumnControlComponent } from "#app/shared/ui/grid-column-control";
 
 import type {
     ArchiveLoadMode,
-    ArchiveSortDirection,
-    ArchiveSortField,
     ArchiveViewMode,
 } from "../../model/archive-collection.types";
 
@@ -22,14 +21,14 @@ import type {
         InputIconModule,
         InputTextModule,
         GridColumnControlComponent,
+        SortArchiveComponent,
     ],
     templateUrl: "./archive-collection-toolbar.component.html",
 })
 export class ArchiveCollectionToolbarComponent {
     readonly searchQuery = model.required<string>();
     readonly archiveTypeList = model.required<ArchiveType[]>();
-    readonly sortField = model.required<ArchiveSortField>();
-    readonly sortDirection = model.required<ArchiveSortDirection>();
+    readonly sortList = model.required<ArchiveSortList>();
     readonly viewMode = model.required<ArchiveViewMode>();
     readonly columnCount = model.required<number>();
     readonly loadMode = model.required<ArchiveLoadMode>();
@@ -49,10 +48,6 @@ export class ArchiveCollectionToolbarComponent {
         { value: "COLLECTION", label: "Collection" },
         { value: "FILE_CONTAINER", label: "File Container" },
     ];
-
-    protected toggleSortDirection(): void {
-        this.sortDirection.set(this.sortDirection() === "asc" ? "desc" : "asc");
-    }
 
     protected toggleArchiveType(type: ArchiveType): void {
         const currentTypeList = this.archiveTypeList();

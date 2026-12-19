@@ -38,16 +38,18 @@ function createPage(id: string, nextCursor: string | null = null) {
 for (const component of [ArchiveCardComponent, ArchiveListItemComponent]) {
     describe(component.name, () => {
         function renderItem(currentFileId: string | null) {
+            const getCover = vi
+                .fn()
+                .mockResolvedValue({ coverList: [{ fileId: "cover" }] });
             const query = vi
                 .fn()
-                .mockResolvedValueOnce(createPage("cover"))
                 .mockResolvedValueOnce(createPage("first", "next"))
                 .mockResolvedValueOnce(createPage("second"));
             TestBed.configureTestingModule({
                 providers: [
                     provideTanStackQuery(() => new QueryClient()),
                     OverlayCoordinatorService,
-                    { provide: ArchiveApi, useValue: { query } },
+                    { provide: ArchiveApi, useValue: { query, getCover } },
                 ],
             });
             const fixture = TestBed.createComponent(component);
@@ -61,7 +63,7 @@ for (const component of [ArchiveCardComponent, ArchiveListItemComponent]) {
                 .injector.get(OverlayPanelDirective);
             const article: HTMLElement =
                 fixture.nativeElement.querySelector("article");
-            return { fixture, query, overlay, article };
+            return { fixture, query, getCover, overlay, article };
         }
 
         it("forwards the archive id for clicks, double-clicks and middle clicks only", () => {
@@ -74,10 +76,16 @@ for (const component of [ArchiveCardComponent, ArchiveListItemComponent]) {
             fixture.componentInstance.archiveMiddleClick.subscribe(middleClick);
 
             article.click();
-            article.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
-            article.dispatchEvent(new MouseEvent("auxclick", { bubbles: true, button: 2 }));
+            article.dispatchEvent(
+                new MouseEvent("dblclick", { bubbles: true }),
+            );
+            article.dispatchEvent(
+                new MouseEvent("auxclick", { bubbles: true, button: 2 }),
+            );
             expect(middleClick).not.toHaveBeenCalled();
-            article.dispatchEvent(new MouseEvent("auxclick", { bubbles: true, button: 1 }));
+            article.dispatchEvent(
+                new MouseEvent("auxclick", { bubbles: true, button: 1 }),
+            );
 
             expect(click).toHaveBeenCalledExactlyOnceWith("archive");
             expect(doubleClick).toHaveBeenCalledExactlyOnceWith("archive");
@@ -85,30 +93,28 @@ for (const component of [ArchiveCardComponent, ArchiveListItemComponent]) {
         });
 
         it("uses the current file directly", () => {
-            const { fixture, overlay, query, article } = renderItem("file");
+            const { fixture, overlay, query, getCover, article } =
+                renderItem("file");
             overlay.opened.emit();
             fixture.detectChanges();
             expect(article.querySelector("img")?.getAttribute("src")).toBe(
                 "/api/v1/raw/file",
             );
             expect(query).not.toHaveBeenCalled();
+            expect(getCover).not.toHaveBeenCalled();
         });
 
         it("prefetches only after opening and wraps upward without another request", async () => {
-            const { fixture, overlay, query, article } = renderItem(null);
+            const { fixture, overlay, query, getCover, article } =
+                renderItem(null);
             await vi.waitFor(() => {
                 fixture.detectChanges();
                 expect(article.querySelector("img")?.getAttribute("src")).toBe(
                     "/api/v1/raw/cover",
                 );
             });
-            expect(query).toHaveBeenCalledTimes(1);
-            expect(query).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    scope: { type: "PARENT", parentId: "archive" },
-                    pageSize: 1,
-                }),
-            );
+            expect(getCover).toHaveBeenCalledExactlyOnceWith("archive", false);
+            expect(query).not.toHaveBeenCalled();
 
             overlay.opened.emit();
             const view = overlay.contentTemplate().createEmbeddedView({});
@@ -124,22 +130,30 @@ for (const component of [ArchiveCardComponent, ArchiveListItemComponent]) {
                 await vi.waitFor(() =>
                     expect(getPreviewUrl()).toBe("/api/v1/raw/first"),
                 );
-                await vi.waitFor(() => expect(query).toHaveBeenCalledTimes(3));
+                await vi.waitFor(() => expect(query).toHaveBeenCalledTimes(2));
                 article.dispatchEvent(new WheelEvent("wheel", { deltaY: -1 }));
                 await vi.waitFor(() =>
                     expect(getPreviewUrl()).toBe("/api/v1/raw/second"),
                 );
                 article.dispatchEvent(new WheelEvent("wheel", { deltaY: 1 }));
                 expect(getPreviewUrl()).toBe("/api/v1/raw/first");
-                expect(query).toHaveBeenCalledTimes(3);
+                expect(query).toHaveBeenCalledTimes(2);
                 article.dispatchEvent(new WheelEvent("wheel", { deltaY: 1 }));
                 await vi.waitFor(() =>
                     expect(getPreviewUrl()).toBe("/api/v1/raw/second"),
                 );
                 expect(query).toHaveBeenLastCalledWith(
-                    expect.objectContaining({ pageSize: 30 }),
+                    expect.objectContaining({
+                        pageSize: 30,
+                        scope: { type: "PARENT", parentId: "archive" },
+                    }),
                     "next",
                 );
+                expect(
+                    query.mock.calls.every(
+                        ([filter]) => filter.sort === undefined,
+                    ),
+                ).toBe(true);
                 article.dispatchEvent(new WheelEvent("wheel", { deltaY: -1 }));
                 expect(getPreviewUrl()).toBe("/api/v1/raw/first");
             } finally {

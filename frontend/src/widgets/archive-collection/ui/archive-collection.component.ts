@@ -25,6 +25,7 @@ import {
     ArchiveCollectionQuery,
     ArchiveListItemComponent,
     type ArchiveScope,
+    ArchiveSortSchema,
     type ArchiveType,
     archivePrefetchConfig,
     mergeArchiveList,
@@ -37,8 +38,6 @@ import { OverlayCoordinatorService } from "#app/shared/ui/overlay-panel";
 
 import type {
     ArchiveLoadMode,
-    ArchiveSortDirection,
-    ArchiveSortField,
     ArchiveViewMode,
 } from "../model/archive-collection.types";
 import { ArchiveCollectionToolbarComponent } from "./archive-collection-toolbar/archive-collection-toolbar.component";
@@ -78,8 +77,7 @@ export class ArchiveCollectionComponent {
     protected readonly archiveTypeList = signal<ArchiveType[]>([]);
     protected readonly searchQuery = signal("");
     protected readonly loadMode = signal<ArchiveLoadMode>("pagination");
-    protected readonly sortField = signal<ArchiveSortField>("position");
-    protected readonly sortDirection = signal<ArchiveSortDirection>("asc");
+    protected readonly sortList = signal(ArchiveSortSchema.parse(undefined));
     protected readonly isDraggingFiles = signal(false);
     protected readonly isDraggingArchive = signal(false);
 
@@ -89,13 +87,17 @@ export class ArchiveCollectionComponent {
     private readonly viewport = viewChild<ElementRef<HTMLElement>>("viewport");
     private readonly reorder = viewChild(ReorderArchiveComponent);
 
-    protected readonly filter = computed(() => ({
+    private readonly baseFilter = computed(() => ({
         scope: this.scope(),
         archiveType: [...this.archiveTypeList()].sort(),
         pageSize: 30,
-        sort: [{ field: this.sortField(), direction: this.sortDirection() }],
         search: this.searchQuery().trim(),
         include: { currentFile: true },
+    }));
+
+    protected readonly filter = computed(() => ({
+        ...this.baseFilter(),
+        sort: this.sortList(),
     }));
 
     protected readonly collectionQuery = injectInfiniteQuery(() =>
@@ -106,9 +108,29 @@ export class ArchiveCollectionComponent {
         ),
     );
 
-    readonly archiveList = computed(() =>
+    private readonly resultList = computed(() =>
         mergeArchiveList(this.collectionQuery.data()?.pages),
     );
+
+    // Keep keyed cards (and their open overlays) mounted during a sort change.
+    // Only retain rows for rendering. Pagination always reads the new query.
+    readonly archiveList = linkedSignal({
+        source: () => ({
+            filter: this.baseFilter(),
+            mode: this.loadMode(),
+            pending: this.collectionQuery.isPending(),
+            list: this.resultList(),
+        }),
+        computation: (
+            { filter, mode, pending, list },
+            previous,
+        ): ReturnType<typeof this.resultList> =>
+            pending &&
+            previous?.source.filter === filter &&
+            previous.source.mode === mode
+                ? previous.value
+                : list,
+    }).asReadonly();
     readonly isEmpty = computed(() => this.archiveList().length === 0);
     readonly totalPage = computed(() => {
         const pagination = this.collectionQuery.data()?.pages[0]?.pagination;

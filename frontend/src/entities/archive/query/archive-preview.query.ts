@@ -1,5 +1,6 @@
 import { inject, Service } from "@angular/core";
 
+import type { ArchiveScope } from "../api/archive.api";
 import { ArchiveTypeSchema } from "../model/archive.schema";
 import { ArchiveCollectionQuery } from "./archive-collection.query";
 import { archivePrefetchConfig } from "./archive-prefetch.query";
@@ -16,22 +17,14 @@ export const archivePreviewConfig = {
 export class ArchivePreviewQuery {
     private readonly archiveCollectionQuery = inject(ArchiveCollectionQuery);
 
-    cover(archiveId: string) {
-        return this.archiveCollectionQuery.collection({
-            scope: { type: "PARENT", parentId: archiveId },
-            archiveType: [ArchiveTypeSchema.enum.FILE_CONTAINER],
-            pageSize: 1,
-            include: { currentFile: true },
-        });
-    }
-
-    collection(archiveId: string) {
+    collection(scope: ArchiveScope) {
         return this.archiveCollectionQuery.infiniteCollection(
             {
-                scope: { type: "PARENT", parentId: archiveId },
+                // Omit view sort so the server uses structural position and ID.
+                scope,
                 archiveType: [ArchiveTypeSchema.enum.FILE_CONTAINER],
-                pageSize: 30,
                 include: { currentFile: true },
+                pageSize: 30,
             },
             archivePreviewConfig.maxPages,
             archivePreviewConfig.prefetch,

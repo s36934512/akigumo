@@ -88,33 +88,7 @@
         }
 
         <div class="ms-auto flex flex-wrap items-center gap-2">
-            <!-- Sort Field -->
-            <select
-                aria-label="排序欄位"
-                [value]="sortField()"
-                (change)="sortField.set($any($event.target).value)"
-            >
-                <option value="position">Position</option>
-                <option value="name">Name</option>
-                <option value="createdAt">Created At</option>
-                <option value="updatedAt">Updated At</option>
-            </select>
-
-            <!-- Sort Direction -->
-            <p-button
-                [icon]="
-                    sortDirection() === 'desc' ? 'pi pi-sort-amount-down' : 'pi pi-sort-amount-up'
-                "
-                [label]="sortDirection() === 'desc' ? '降冪' : '升冪'"
-                severity="secondary"
-                [outlined]="true"
-                [ariaLabel]="
-                    sortDirection() === 'desc'
-                        ? '目前降冪排序，切換為升冪'
-                        : '目前升冪排序，切換為降冪'
-                "
-                (onClick)="toggleSortDirection()"
-            />
+            <feature-sort-archive [(sortList)]="sortList" />
 
             <!-- Load Mode -->
             <select

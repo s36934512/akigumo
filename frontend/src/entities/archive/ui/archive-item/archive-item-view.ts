@@ -1,11 +1,13 @@
 import { computed, Directive, input, output } from "@angular/core";
 
+import type { ArchiveScope } from "../../api/archive.api";
 import type { ArchiveListItem } from "../../model/archive.schema";
 import { getArchiveIconPath } from "./archive-icon";
 import { injectArchivePreviewModel } from "./archive-preview.model";
 
 @Directive({
     host: {
+        class: "relative",
         "(click)": "archiveClick.emit(archive().id)",
         "(dblclick)": "archiveDoubleClick.emit(archive().id)",
         "(auxclick)": "onAuxClick($event)",
@@ -13,6 +15,7 @@ import { injectArchivePreviewModel } from "./archive-preview.model";
 })
 export abstract class ArchiveItemView {
     readonly item = input.required<ArchiveListItem>();
+    readonly scope = input<ArchiveScope>();
     readonly selected = input(false);
     readonly overlayDisabled = input(false);
 
@@ -21,8 +24,13 @@ export abstract class ArchiveItemView {
     readonly archiveMiddleClick = output<string>();
 
     protected readonly archive = computed(() => this.item().archive);
-    protected readonly iconPath = computed(() => getArchiveIconPath(this.archive().type));
-    protected readonly preview = injectArchivePreviewModel(this.item);
+    protected readonly iconPath = computed(() =>
+        getArchiveIconPath(this.archive().type),
+    );
+    protected readonly preview = injectArchivePreviewModel(
+        this.item,
+        this.scope,
+    );
 
     protected onAuxClick(event: MouseEvent): void {
         if (event.button === 1) {

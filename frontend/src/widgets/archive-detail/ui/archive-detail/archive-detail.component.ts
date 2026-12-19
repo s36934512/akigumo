@@ -10,6 +10,7 @@ import { DialogService } from "@openng/optimus-ui/dynamicdialog";
 import { injectQuery } from "@tanstack/angular-query";
 
 import { ArchiveQuery } from "#app/entities/archive";
+import { EditArchiveCoverComponent } from "#app/features/edit-archive-cover";
 import { ViewArchiveFileComponent } from "#app/features/view-archive-file";
 
 import { injectArchiveConceptDialogs } from "../../lib/archive-concept-dialogs";
@@ -19,7 +20,7 @@ type ArchiveDetailSection = "info" | "content" | "children";
 
 @Component({
     selector: "widget-archive-detail",
-    imports: [ArchiveInfoComponent, ViewArchiveFileComponent],
+    imports: [ArchiveInfoComponent, ViewArchiveFileComponent, EditArchiveCoverComponent],
     providers: [DialogService],
     templateUrl: "./archive-detail.component.html",
     styleUrl: "./archive-detail.component.scss",

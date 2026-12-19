@@ -167,6 +167,8 @@ export function getArchiveStructureCypher({
         `,
     ].filter((part): part is string => part !== null);
 
+    // Pick the same placement before NEXT and PREVIOUS. Only duplicate
+    // relationships need a second sort, independent of the list order.
     return `
         ${getScopeCypher(scope)}
         ${totalPart}
@@ -174,7 +176,16 @@ export function getArchiveStructureCypher({
         CALL (scopeNode) {
             ${filteredMatch}
 
-            WITH i, r
+            WITH i, collect(r) AS placementList
+            WITH i, CASE WHEN size(placementList) = 1 THEN placementList[0]
+                ELSE head(COLLECT {
+                    UNWIND placementList AS placement
+                    RETURN placement
+                    ORDER BY placement.deletedAt IS NOT NULL, placement.position,
+                             placement.deletedAt, placement.deletionId
+                    LIMIT 1
+                })
+            END AS r
             WHERE NOT $hasCursor OR (${sortPlan.cursorPredicate})
             ORDER BY ${sortPlan.orderByClause}
             LIMIT $fetchLimit

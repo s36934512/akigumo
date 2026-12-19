@@ -17,7 +17,7 @@ const ArchiveCursorDirectionSchema = z.enum(["NEXT", "PREVIOUS"]);
 
 const ArchiveCursorPositionSchema = z.object({
     archiveId: z.uuid(),
-    valueList: z.string().array(),
+    valueList: z.string().nullable().array(),
 });
 
 const ArchiveCursorPayloadSchema = z.object({

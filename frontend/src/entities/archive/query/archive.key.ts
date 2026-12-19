@@ -19,6 +19,11 @@ export const archiveQueryKey = ["archive"] as const;
 export const archiveReferenceQueryKey = (conceptId: string) =>
     [...archiveQueryKey, "reference", conceptId] as const;
 
+export const archiveCoverQueryKey = (
+    archiveId: string,
+    includeCandidates: boolean,
+) => [...archiveQueryKey, "cover", archiveId, includeCandidates] as const;
+
 export const archiveDetailQueryKey = (archiveId: string) =>
     [...archiveQueryKey, "detail", archiveId] as const;
 

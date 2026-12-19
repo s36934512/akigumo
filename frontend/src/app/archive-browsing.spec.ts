@@ -1,10 +1,12 @@
 import { OverlayContainer } from "@angular/cdk/overlay";
 import { Component, inject, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
+import { By } from "@angular/platform-browser";
 import { provideTanStackQuery, QueryClient } from "@tanstack/angular-query";
 import { vi } from "vitest";
 
 import { archiveQueryKey } from "#app/entities/archive";
+import { SortArchiveComponent } from "#app/features/sort-archive";
 import { DefaultService } from "#app/shared/api";
 import type { PostApiV1ArchiveQueryBody } from "#app/shared/api/model";
 import { SelectionStore } from "#app/shared/model/selection-store";
@@ -82,10 +84,24 @@ class BrowserHost {
 
 function renderBrowser(
     respond: (body: PostApiV1ArchiveQueryBody) => ReturnType<typeof createPage>,
+    coverItem = () => createItem(firstId),
 ) {
     const request = vi.fn(async (body: PostApiV1ArchiveQueryBody) =>
         respond(body),
     );
+    const getCover = vi.fn(async () => {
+        const { archive, currentFileId } = coverItem();
+        return {
+            custom: false,
+            coverList: [
+                {
+                    containerId: archive.id,
+                    fileId: currentFileId,
+                    name: archive.name,
+                },
+            ],
+        };
+    });
     const client = new QueryClient({
         defaultOptions: { queries: { retry: false } },
     });
@@ -94,7 +110,10 @@ function renderBrowser(
             provideTanStackQuery(() => client),
             {
                 provide: DefaultService,
-                useValue: { postApiV1ArchiveQuery: request },
+                useValue: {
+                    postApiV1ArchiveQuery: request,
+                    postApiV1ArchiveCover: getCover,
+                },
             },
         ],
     });
@@ -110,7 +129,7 @@ function renderBrowser(
             fixture.detectChanges();
             assertion();
         });
-    return { fixture, host, overlay, request, refresh, check };
+    return { fixture, host, overlay, request, getCover, refresh, check };
 }
 
 it("syncs a live preview with the cover, preserves the selected archive across reorder and falls back after removal", async () => {
@@ -119,20 +138,21 @@ it("syncs a live preview with the cover, preserves the selected archive across r
         createItem(secondId),
         createItem(thirdId),
     ];
-    const { fixture, host, overlay, request, refresh, check } = renderBrowser(
-        ({ query }) => {
-            if (query.scope.type === "ROOT")
-                return createPage([createItem(parentId, null)]);
-            if (query.pageSize === 1) return createPage(fileList.slice(0, 1));
-            // 兩頁邊界刻意重疊。預載完成後仍要等使用者滾動才切換，目前項目應以 ID 定位。
-            if (query.cursor === "next")
-                return createPage(fileList.slice(1), null, "previous");
-            return createPage(
-                fileList.slice(0, 2),
-                fileList.length > 2 ? "next" : null,
-            );
-        },
-    );
+    const { fixture, host, overlay, request, getCover, refresh, check } =
+        renderBrowser(
+            ({ query }) => {
+                if (query.scope.type === "ROOT")
+                    return createPage([createItem(parentId, null)]);
+                // 兩頁邊界刻意重疊。預載完成後仍要等使用者滾動才切換，目前項目應以 ID 定位。
+                if (query.cursor === "next")
+                    return createPage(fileList.slice(1), null, "previous");
+                return createPage(
+                    fileList.slice(0, 2),
+                    fileList.length > 2 ? "next" : null,
+                );
+            },
+            () => fileList[0],
+        );
     const cover = () => host.querySelector("article img")?.getAttribute("src");
     const preview = () =>
         overlay
@@ -141,7 +161,8 @@ it("syncs a live preview with the cover, preserves the selected archive across r
     await check(() => expect(cover()).toBe(`/api/v1/raw/${firstId}`));
     const article = host.querySelector("article");
     if (!article) throw new Error("Missing archive card");
-    expect(request).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(getCover).toHaveBeenCalledTimes(1);
 
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
@@ -153,7 +174,7 @@ it("syncs a live preview with the cover, preserves the selected archive across r
     }
     await check(() => {
         expect(preview()).toBe(`/api/v1/raw/${firstId}`);
-        expect(request).toHaveBeenCalledTimes(4);
+        expect(request).toHaveBeenCalledTimes(3);
     });
     const wheel = async (deltaY: number, id: string) => {
         const event = new WheelEvent("wheel", { deltaY, cancelable: true });
@@ -166,7 +187,6 @@ it("syncs a live preview with the cover, preserves the selected archive across r
     await wheel(-1, secondId);
     await wheel(1, thirdId);
     expect(request.mock.calls.map(([body]) => body.query.cursor)).toEqual([
-        null,
         null,
         null,
         "next",
@@ -242,4 +262,85 @@ it("tracks multi-selection by id through list refresh and blocks double and midd
     open();
     expect(navigate).toHaveBeenCalledExactlyOnceWith(thirdId);
     expect(middle).toHaveBeenCalledExactlyOnceWith(thirdId);
+});
+
+it("reorders only the view while preserving the cover, open preview and structural cursors", async () => {
+    const parent = createItem(parentId, null);
+    const file = createItem(thirdId);
+    file.placement.position = "2";
+    const { fixture, host, overlay, request, getCover, check } = renderBrowser(
+        ({ query }) => {
+            if (query.scope.type === "ROOT") {
+                return createPage(
+                    query.sort?.[0].field === "name"
+                        ? [file, parent]
+                        : [parent, file],
+                );
+            }
+            if (query.cursor === "structural")
+                return createPage([createItem(secondId)], null, "back");
+            return createPage([createItem(firstId)], "structural");
+        },
+    );
+    fixture.detectChanges();
+    const sortControl = fixture.debugElement
+        .query(By.directive(SortArchiveComponent))
+        .injector.get(SortArchiveComponent);
+    const preview = () =>
+        overlay
+            .querySelector("entity-archive-preview img")
+            ?.getAttribute("src");
+    await check(() =>
+        expect(host.querySelector("article img")?.getAttribute("src")).toBe(
+            `/api/v1/raw/${firstId}`,
+        ),
+    );
+    const article = host.querySelector("article");
+    if (!article) throw new Error("Missing archive card");
+    article.dispatchEvent(new MouseEvent("mouseenter"));
+    await check(() => expect(preview()).toBe(`/api/v1/raw/${firstId}`));
+    article.dispatchEvent(new WheelEvent("wheel", { deltaY: 1 }));
+    await check(() => expect(preview()).toBe(`/api/v1/raw/${secondId}`));
+
+    for (const direction of ["asc", "desc"] as const) {
+        const sortList = [
+            { field: "name", direction },
+            { field: "updatedAt", direction: "asc" },
+        ] as const;
+        for (const sort of [[...sortList], [...sortList].reverse()]) {
+            sortControl.sortList.set(sort);
+            await check(() => {
+                expect(request.mock.calls.at(-1)?.[0].query.sort).toEqual(sort);
+                expect(
+                    host.querySelectorAll("article")[
+                        sort[0].field === "name" ? 1 : 0
+                    ],
+                ).toBe(article);
+                expect(article.querySelector("img")?.getAttribute("src")).toBe(
+                    `/api/v1/raw/${firstId}`,
+                );
+                expect(preview()).toBe(`/api/v1/raw/${secondId}`);
+            });
+        }
+    }
+    article.dispatchEvent(new WheelEvent("wheel", { deltaY: -1 }));
+    await check(() => expect(preview()).toBe(`/api/v1/raw/${firstId}`));
+    expect(getCover).toHaveBeenCalledTimes(1);
+    expect(
+        request.mock.calls
+            .filter(([{ query }]) => query.scope.type === "PARENT")
+            .map(([{ query }]) => [query.sort, query.cursor]),
+    ).toEqual([
+        [undefined, null],
+        [undefined, "structural"],
+    ]);
+    expect(
+        request.mock.calls
+            .filter(([{ query }]) => query.scope.type === "ROOT")
+            .every(([{ query }]) => query.cursor === null),
+    ).toBe(true);
+    expect([parent.placement.position, file.placement.position]).toEqual([
+        "1",
+        "2",
+    ]);
 });

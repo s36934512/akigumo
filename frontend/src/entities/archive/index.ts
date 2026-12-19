@@ -1,7 +1,13 @@
 export type { ArchiveCollectionFilter, ArchiveScope } from "./api/archive.api";
 export * from "./lib/archive-image";
 export * from "./lib/merge-archive-list";
-export type { ArchiveType } from "./model/archive.schema";
+export {
+    ARCHIVE_SORT_FIELDS,
+    type ArchiveSortField,
+    type ArchiveSortList,
+    ArchiveSortSchema,
+    type ArchiveType,
+} from "./model/archive.schema";
 export { archiveQueryKey, archiveTrashQueryKey } from "./query/archive.key";
 export * from "./query/archive.query";
 export * from "./query/archive-collection.query";

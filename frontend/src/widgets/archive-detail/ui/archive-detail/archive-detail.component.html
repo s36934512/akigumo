@@ -23,6 +23,11 @@
                 <h1 class="m-0 text-lg font-semibold">Archive 詳細資訊</h1>
             }
         </div>
+        @if (archive(); as current) {
+            @if (current.type !== "FILE_CONTAINER") {
+                <feature-edit-archive-cover [archiveId]="current.id" />
+            }
+        }
     </header>
 
     <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">

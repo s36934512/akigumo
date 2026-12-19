@@ -1,4 +1,5 @@
 export const GRAPH_OPERATION = {
+    ARCHIVE_COVER: "1.0.0",
     ARCHIVE_CREATE: "1.0.0",
     ARCHIVE_DELETE: "1.0.0",
     ARCHIVE_RESTORE: "1.0.0",

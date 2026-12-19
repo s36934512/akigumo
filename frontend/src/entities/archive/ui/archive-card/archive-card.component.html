@@ -56,6 +56,14 @@
         </div>
     </div>
 </article>
+@if (preview.coverCount() > 1 && !overlayDisabled()) {
+    <button type="button"
+        class="absolute bottom-5 right-4 z-10 rounded-full bg-black/80 px-3 py-1 text-sm text-white"
+        [attr.aria-label]="'下一張封面，目前第 ' + (preview.coverIndex()+1) + ' 張，共 ' + preview.coverCount() + ' 張'"
+        (click)="$event.stopPropagation(); preview.nextCover()"
+        (dblclick)="$event.stopPropagation()"
+    >{{ preview.coverIndex()+1 }} / {{ preview.coverCount() }} <i class="pi pi-angle-right" aria-hidden="true"></i></button>
+}
 
 <ng-template #previewContent>
     <entity-archive-preview

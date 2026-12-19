@@ -13,6 +13,40 @@ import * as zod from 'zod';
 export const GetApiV1StreamResponse = zod.unknown()
 
 /**
+ * @summary 取得封面組及可選圖片
+ */
+export const PostApiV1ArchiveCoverBody = zod.object({
+  "archiveId": zod.uuid(),
+  "includeCandidates": zod.boolean().optional()
+})
+
+export const PostApiV1ArchiveCoverResponse = zod.object({
+  "coverList": zod.array(zod.object({
+  "containerId": zod.uuid(),
+  "fileId": zod.uuid(),
+  "name": zod.string()
+})),
+  "custom": zod.boolean(),
+  "candidateList": zod.array(zod.object({
+  "containerId": zod.uuid(),
+  "fileId": zod.uuid(),
+  "name": zod.string()
+})).optional()
+})
+
+/**
+ * @summary 依序指定封面，空陣列恢復自動封面
+ */
+export const PostApiV1ArchiveCoverUpdateBody = zod.object({
+  "archiveId": zod.uuid(),
+  "orderedContainerIdList": zod.array(zod.uuid())
+})
+
+export const PostApiV1ArchiveCoverUpdateResponse = zod.object({
+  "workflowId": zod.uuid()
+})
+
+/**
  * 建立 Parent 與指定 Archive 之間的包含關係，不建立新的 Archive，也不變更 Archive 本身。
  * @summary 將既有 Archive 附加至 Parent
  */

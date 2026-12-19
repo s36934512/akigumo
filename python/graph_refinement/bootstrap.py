@@ -3,6 +3,7 @@ from infrastructure.database.neo4j import Neo4jClient
 from graph_refinement.core.pipeline import Pipeline
 from graph_refinement.core.registry import OperationRegistry
 from graph_refinement.operations import (
+    ArchiveCoverOperation,
     ArchiveCreateOperation,
     ArchiveDeleteOperation,
     ArchiveRestoreOperation,
@@ -43,6 +44,7 @@ def create_pipeline(
 ) -> Pipeline:
     operation_registry = OperationRegistry(
         operation_list=[
+            ArchiveCoverOperation(),
             ArchiveCreateOperation(),
             ArchiveDeleteOperation(),
             ArchiveRestoreOperation(),

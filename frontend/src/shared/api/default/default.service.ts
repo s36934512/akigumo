@@ -31,6 +31,10 @@ import type {
   PostApiV1ArchiveConceptRemoveBatch202,
   PostApiV1ArchiveConceptRemoveBatchBodyItem,
   PostApiV1ArchiveConceptRemoveBody,
+  PostApiV1ArchiveCover200,
+  PostApiV1ArchiveCoverBody,
+  PostApiV1ArchiveCoverUpdate202,
+  PostApiV1ArchiveCoverUpdateBody,
   PostApiV1ArchiveCreate202,
   PostApiV1ArchiveCreateBody,
   PostApiV1ArchiveId200Item,
@@ -158,6 +162,34 @@ export class DefaultService {
     ) {
       return angularHttp<TData>(
       {url: `/api/v1/stream`, method: 'GET'
+    },
+      this.http,
+      );
+    }
+  /**
+ * @summary 取得封面組及可選圖片
+ */
+ postApiV1ArchiveCover<TData = PostApiV1ArchiveCover200>(
+    postApiV1ArchiveCoverBody: PostApiV1ArchiveCoverBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/cover`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ArchiveCoverBody
+    },
+      this.http,
+      );
+    }
+  /**
+ * @summary 依序指定封面，空陣列恢復自動封面
+ */
+ postApiV1ArchiveCoverUpdate<TData = PostApiV1ArchiveCoverUpdate202>(
+    postApiV1ArchiveCoverUpdateBody: PostApiV1ArchiveCoverUpdateBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/cover/update`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ArchiveCoverUpdateBody
     },
       this.http,
       );
@@ -569,6 +601,8 @@ export class DefaultService {
   };
 
 export type GetApiV1StreamClientResult = NonNullable<string>
+export type PostApiV1ArchiveCoverClientResult = NonNullable<PostApiV1ArchiveCover200>
+export type PostApiV1ArchiveCoverUpdateClientResult = NonNullable<PostApiV1ArchiveCoverUpdate202>
 export type PostApiV1ArchiveAttachClientResult = NonNullable<PostApiV1ArchiveAttach202>
 export type PostApiV1ArchiveReferenceClientResult = NonNullable<PostApiV1ArchiveReference200Item[]>
 export type PostApiV1ArchiveIdClientResult = NonNullable<PostApiV1ArchiveId200Item[]>

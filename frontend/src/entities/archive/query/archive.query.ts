@@ -2,7 +2,11 @@ import { inject, Service } from "@angular/core";
 import { queryOptions } from "@tanstack/angular-query";
 
 import { ArchiveApi } from "../api/archive.api";
-import { archiveDetailQueryKey, archiveReferenceQueryKey } from "./archive.key";
+import {
+    archiveCoverQueryKey,
+    archiveDetailQueryKey,
+    archiveReferenceQueryKey,
+} from "./archive.key";
 
 @Service()
 export class ArchiveQuery {
@@ -12,6 +16,15 @@ export class ArchiveQuery {
         return queryOptions({
             queryKey: archiveReferenceQueryKey(conceptId),
             queryFn: () => this.archiveApi.getReferenceByConcept(conceptId),
+        });
+    }
+
+    public cover(archiveId: string, includeCandidates = false) {
+        return queryOptions({
+            queryKey: archiveCoverQueryKey(archiveId, includeCandidates),
+            queryFn: () =>
+                this.archiveApi.getCover(archiveId, includeCandidates),
+            staleTime: includeCandidates ? 0 : 60_000,
         });
     }
 

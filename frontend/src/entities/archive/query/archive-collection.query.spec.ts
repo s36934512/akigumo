@@ -187,6 +187,63 @@ describe("LIST_ARCHIVE", () => {
 });
 
 describe("archive cursor prefetch", () => {
+    it("isolates a late preload when only sort priority changes, even with identical cursors", async () => {
+        const { client, request, observer, query } = createObserver(5, 2);
+        const filter = {
+            scope: { type: "ROOT" },
+            sort: [
+                { field: "name", direction: "asc" },
+                { field: "updatedAt", direction: "desc" },
+            ],
+        } satisfies Omit<PostApiV1ArchiveQueryBody["query"], "type">;
+        const reversed = { ...filter, sort: [...filter.sort].reverse() };
+        const original = query.infiniteCollection(filter, 5, 2);
+        const replacement = query.infiniteCollection(reversed, 5, 2);
+        expect(original.queryKey).not.toEqual(replacement.queryKey);
+        expect(query.collection(filter).queryKey).not.toEqual(
+            query.collection(reversed).queryKey,
+        );
+        let resolveOld!: (value: unknown) => void;
+        request
+            .mockResolvedValueOnce(createPage("shared", null))
+            .mockReturnValueOnce(
+                new Promise((resolve) => {
+                    resolveOld = resolve;
+                }),
+            )
+            .mockResolvedValueOnce(createPage("shared", null))
+            .mockResolvedValueOnce(createPage(null, "fresh"));
+
+        observer.setOptions(original);
+        const stop = observer.subscribe(() => {});
+        try {
+            await observer.refetch();
+            const pending = observer.fetchNextPage({ cancelRefetch: false });
+            observer.setOptions(replacement);
+            await observer.refetch();
+            resolveOld(createPage("obsolete", "wrong"));
+            await pending;
+            const result = await observer.fetchNextPage();
+            expect(result.data?.pages.at(-1)?.pagination.previousCursor).toBe(
+                "fresh",
+            );
+            expect(
+                request.mock.calls.map(([{ query }]) => [
+                    query.sort,
+                    query.cursor,
+                ]),
+            ).toEqual([
+                [filter.sort, null],
+                [filter.sort, "shared"],
+                [reversed.sort, null],
+                [reversed.sort, "shared"],
+            ]);
+        } finally {
+            stop();
+            client.clear();
+        }
+    });
+
     it("walks two pages per edge without moving the window and reuses both directions after eviction", async () => {
         const { request, observer } = createObserver(2, 2);
         const pageMap = new Map([

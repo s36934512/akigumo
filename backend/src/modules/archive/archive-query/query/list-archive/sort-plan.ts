@@ -13,6 +13,7 @@ type ArchiveSortValueType = "STRING" | "DATETIME";
 type ArchiveSortDefinition = {
     expression: string;
     valueType: ArchiveSortValueType;
+    nullable: boolean;
 };
 
 export type ArchiveSortPlanItem = {
@@ -20,6 +21,7 @@ export type ArchiveSortPlanItem = {
     direction: ArchiveSortDirection;
     expression: string;
     parameterExpression: string;
+    nullable: boolean;
 };
 
 export type ArchiveSortPlan = {
@@ -36,18 +38,22 @@ const SORT_DEFINITION_MAP = {
     position: {
         expression: "r.position",
         valueType: "STRING",
+        nullable: false,
     },
     name: {
         expression: "i.name",
         valueType: "STRING",
+        nullable: true,
     },
     createdAt: {
         expression: "i.sourceCreatedAt",
         valueType: "DATETIME",
+        nullable: true,
     },
     updatedAt: {
         expression: "coalesce(i.sourceUpdatedAt, i.sourceCreatedAt)",
         valueType: "DATETIME",
+        nullable: true,
     },
 } as const satisfies Record<ArchiveSortField, ArchiveSortDefinition>;
 
@@ -64,8 +70,26 @@ function getCursorValueExpression(
     }
 }
 
-function getCursorOperator(direction: ArchiveSortDirection): ">" | "<" {
-    return direction === "asc" ? ">" : "<";
+function getCursorEquality(item: ArchiveSortPlanItem): string {
+    const { expression, parameterExpression: parameter } = item;
+    const equality = `${expression} = ${parameter}`;
+    if (!item.nullable) return equality;
+
+    return `(${equality} OR (${expression} IS NULL AND ${parameter} IS NULL))`;
+}
+
+function getCursorComparison(item: ArchiveSortPlanItem): string {
+    const { expression, parameterExpression: parameter, direction } = item;
+    const operator = direction === "asc" ? ">" : "<";
+    const comparison = `${expression} ${operator} ${parameter}`;
+    if (!item.nullable) return comparison;
+
+    // Neo4j places nulls last in ASC and first in DESC, including PREVIOUS.
+    const crossesNullBoundary =
+        direction === "asc"
+            ? `${expression} IS NULL AND ${parameter} IS NOT NULL`
+            : `${expression} IS NOT NULL AND ${parameter} IS NULL`;
+    return `(${comparison} OR (${crossesNullBoundary}))`;
 }
 
 /**
@@ -87,6 +111,7 @@ export function createArchiveSortPlan(
             field: sort.field,
             direction: sort.direction,
             expression: definition.expression,
+            nullable: definition.nullable,
             parameterExpression: getCursorValueExpression(
                 definition.valueType,
                 `cursorValue${index}`,
@@ -99,6 +124,7 @@ export function createArchiveSortPlan(
         direction: "asc",
         expression: "i.id",
         parameterExpression: "$cursorId",
+        nullable: false,
     });
 
     if (direction === "PREVIOUS") {
@@ -115,12 +141,9 @@ export function createArchiveSortPlan(
         .map((item, index) => {
             const equalityList = sortPlanList
                 .slice(0, index)
-                .map(
-                    (previousItem) =>
-                        `${previousItem.expression} = ${previousItem.parameterExpression}`,
-                );
+                .map(getCursorEquality);
 
-            const comparison = `${item.expression} ${getCursorOperator(item.direction)} ${item.parameterExpression}`;
+            const comparison = getCursorComparison(item);
 
             return `(${[...equalityList, comparison].join(" AND ")})`;
         })

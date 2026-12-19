@@ -17,7 +17,9 @@ import {
 } from "./revision.js";
 import { createArchiveSortPlan } from "./sort-plan.js";
 
-function mapCursorValue(value: unknown): string {
+function mapCursorValue(value: unknown): string | null {
+    if (value === null) return null;
+
     if (neo4j.isDateTime(value)) {
         return value.toString();
     }
@@ -29,11 +31,15 @@ function mapCursorValue(value: unknown): string {
 
 export async function findArchiveStructure(input: ArchiveStructureQuery) {
     const sortPlan = createArchiveSortPlan(input.sort, input.direction);
+    const cursorValueList = input.cursorPosition?.valueList;
 
     if (
-        input.cursorPosition &&
-        input.cursorPosition.valueList.length !==
-            sortPlan.sortPlanList.length - 1
+        cursorValueList &&
+        (cursorValueList.length !== sortPlan.cursorProjectionList.length ||
+            cursorValueList.some(
+                (value, index) =>
+                    value === null && !sortPlan.sortPlanList[index].nullable,
+            ))
     ) {
         throw new HTTPException(400, { message: "INVALID_CURSOR" });
     }
@@ -50,7 +56,7 @@ export async function findArchiveStructure(input: ArchiveStructureQuery) {
             .slice(0, -1)
             .map((_, index) => [
                 `cursorValue${index}`,
-                input.cursorPosition?.valueList[index] ?? null,
+                cursorValueList?.[index] ?? null,
             ]),
     );
 

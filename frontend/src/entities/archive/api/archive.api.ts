@@ -3,6 +3,7 @@ import { inject, Service } from "@angular/core";
 
 import { DefaultService } from "#app/shared/api";
 import {
+    PostApiV1ArchiveCover200,
     PostApiV1ArchiveId200Item,
     PostApiV1ArchiveOrderList200,
     PostApiV1ArchiveQuery200,
@@ -26,6 +27,11 @@ export class ArchiveCursorError extends Error {}
 @Service()
 export class ArchiveApi {
     private readonly defaultService = inject(DefaultService);
+
+    public async getCover(archiveId: string, includeCandidates: boolean) {
+        const result = await this.defaultService.postApiV1ArchiveCover({archiveId, includeCandidates});
+        return PostApiV1ArchiveCover200.parse(result);
+    }
 
     public async getReferenceByConcept(conceptId: string) {
         const response = await this.defaultService.postApiV1ArchiveReference({

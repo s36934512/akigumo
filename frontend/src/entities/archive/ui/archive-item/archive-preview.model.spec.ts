@@ -3,7 +3,7 @@ import { TestBed } from "@angular/core/testing";
 import { provideTanStackQuery, QueryClient } from "@tanstack/angular-query";
 import { vi } from "vitest";
 
-import { ArchiveApi } from "../../api/archive.api";
+import { ArchiveApi, type ArchiveScope } from "../../api/archive.api";
 import type { ArchiveListItem } from "../../model/archive.schema";
 import { archivePreviewConfig } from "../../query/archive-preview.query";
 import { injectArchivePreviewModel } from "./archive-preview.model";
@@ -38,17 +38,21 @@ function createPage(id: string, nextCursor: string | null = null) {
 
 function createPreviewModel(initialItem: ArchiveListItem) {
     const item = signal(initialItem);
+    const scope = signal<ArchiveScope | undefined>(undefined);
     const query = vi.fn();
+    const getCover = vi.fn(async (id: string) => ({
+        coverList: [{ fileId: id === "new" ? "new-cover" : "cover" }],
+    }));
     TestBed.configureTestingModule({
         providers: [
             provideTanStackQuery(() => new QueryClient()),
-            { provide: ArchiveApi, useValue: { query } },
+            { provide: ArchiveApi, useValue: { query, getCover } },
         ],
     });
     const preview = TestBed.runInInjectionContext(() =>
-        injectArchivePreviewModel(item),
+        injectArchivePreviewModel(item, scope),
     );
-    return { item, preview, query };
+    return { item, scope, preview, query, getCover };
 }
 
 describe("archive preview model", () => {
@@ -74,7 +78,6 @@ describe("archive preview model", () => {
             createItem("collection", null),
         );
         query
-            .mockResolvedValueOnce(createPage("cover"))
             .mockResolvedValueOnce(createPage("first", "next"))
             .mockResolvedValueOnce(createPage("first", "last"))
             .mockResolvedValueOnce(createPage("second"));
@@ -121,7 +124,6 @@ describe("preview wheel at the first file", () => {
         const lastPage = createFilePage(91, 7, null);
         lastPage.archiveList.push(createItem("98", null));
         query
-            .mockResolvedValueOnce(createPage("cover"))
             .mockResolvedValueOnce(createFilePage(1, 30, "second"))
             .mockResolvedValueOnce(createFilePage(31, 30, "third"))
             .mockResolvedValueOnce(createFilePage(61, 30, "last"))
@@ -132,7 +134,7 @@ describe("preview wheel at the first file", () => {
         );
         preview.open();
         TestBed.tick();
-        await vi.waitFor(() => expect(query).toHaveBeenCalledTimes(4));
+        await vi.waitFor(() => expect(query).toHaveBeenCalledTimes(3));
         expect(preview.name()).toBe("1");
         await preview.movePreview(-1);
         expect(preview.name()).toBe("97");
@@ -143,7 +145,6 @@ describe("preview wheel at the first file", () => {
         await preview.movePreview(1);
         expect(preview.name()).toBe("1");
         expect(query.mock.calls.map(([, cursor]) => cursor)).toEqual([
-            undefined,
             null,
             "second",
             "third",
@@ -157,7 +158,6 @@ describe("preview wheel at the first file", () => {
         );
         let finishPage: (value: unknown) => void = () => {};
         query
-            .mockResolvedValueOnce(createPage("cover"))
             .mockResolvedValueOnce(createPage("first", "next"))
             .mockReturnValueOnce(
                 new Promise((resolve) => {
@@ -170,14 +170,14 @@ describe("preview wheel at the first file", () => {
         );
         preview.open();
         TestBed.tick();
-        await vi.waitFor(() => expect(query).toHaveBeenCalledTimes(3));
+        await vi.waitFor(() => expect(query).toHaveBeenCalledTimes(2));
         const pending = preview.movePreview(-1);
         preview.close();
         preview.open();
         finishPage(createPage("last"));
         await pending;
         expect(preview.name()).toBe("first");
-        expect(query).toHaveBeenCalledTimes(3);
+        expect(query).toHaveBeenCalledTimes(2);
     });
 });
 
@@ -206,34 +206,31 @@ describe("preview cursor window", () => {
             if (cursor) pageMap.set(cursor, index - 1);
         });
         const cursorList: (string | null)[] = [];
-        query
-            .mockResolvedValueOnce(createPage("cover"))
-            .mockImplementation(
-                async (_filter: unknown, cursor: string | null) => {
-                    const index = pageMap.get(cursor);
-                    if (index === undefined)
-                        throw new Error("Unexpected cursor");
-                    cursorList.push(cursor);
-                    const archiveList = Array.from(
-                        { length: index === 8 ? 7 : 30 },
-                        (_, offset) => {
-                            const id = String(index * 30 + offset + 1);
-                            return createItem(id, id);
-                        },
-                    );
-                    return {
-                        archiveList,
-                        pagination: {
-                            total: 247,
-                            pageSize: 30,
-                            nextCursor: nextList[index],
-                            previousCursor: previousList[index],
-                            hasNextPage: index < 8,
-                            hasPreviousPage: index > 0,
-                        },
-                    };
-                },
-            );
+        query.mockImplementation(
+            async (_filter: unknown, cursor: string | null) => {
+                const index = pageMap.get(cursor);
+                if (index === undefined) throw new Error("Unexpected cursor");
+                cursorList.push(cursor);
+                const archiveList = Array.from(
+                    { length: index === 8 ? 7 : 30 },
+                    (_, offset) => {
+                        const id = String(index * 30 + offset + 1);
+                        return createItem(id, id);
+                    },
+                );
+                return {
+                    archiveList,
+                    pagination: {
+                        total: 247,
+                        pageSize: 30,
+                        nextCursor: nextList[index],
+                        previousCursor: previousList[index],
+                        hasNextPage: index < 8,
+                        hasPreviousPage: index > 0,
+                    },
+                };
+            },
+        );
         TestBed.tick();
         await vi.waitFor(() =>
             expect(preview.coverUrl()).toBe("/api/v1/raw/cover"),
@@ -303,14 +300,71 @@ describe("preview cursor window", () => {
 });
 
 describe("preview boundaries and replacement", () => {
+    it("cycles through an ordered cover group and skips failed images", async () => {
+        const { preview, getCover } = createPreviewModel(
+            createItem("work", null),
+        );
+        getCover.mockResolvedValue({
+            coverList: [{ fileId: "a" }, { fileId: "b" }],
+        });
+        TestBed.tick();
+        await vi.waitFor(() =>
+            expect(preview.coverUrl()).toBe("/api/v1/raw/a"),
+        );
+        expect(getCover).toHaveBeenCalledExactlyOnceWith("work", false);
+        preview.nextCover();
+        expect(preview.coverUrl()).toBe("/api/v1/raw/b");
+        preview.markCoverError();
+        expect(preview.coverUrl()).toBe("/api/v1/raw/a");
+    });
+
+    it("locates a file by archive ID beyond the structural window and navigates both ways", async () => {
+        const { scope, preview, query } = createPreviewModel(
+            createItem("7", "image"),
+        );
+        scope.set({ type: "PARENT", parentId: "book" });
+        query.mockImplementation(async (_filter, cursor) => {
+            const index = Number(cursor ?? 1);
+            const page = createPage(
+                String(index),
+                index < 8 ? String(index + 1) : null,
+            );
+            return {
+                ...page,
+                pagination: {
+                    ...page.pagination,
+                    hasPreviousPage: index > 1,
+                    previousCursor: index > 1 ? String(index - 1) : null,
+                },
+            };
+        });
+        preview.open();
+        await vi.waitFor(() => {
+            TestBed.tick();
+            expect(preview.canNavigate()).toBe(true);
+        });
+        expect(preview.name()).toBe("7");
+        await preview.movePreview(1);
+        expect(preview.name()).toBe("8");
+        await preview.movePreview(-1);
+        await preview.movePreview(-1);
+        expect(preview.name()).toBe("6");
+        for (const [filter] of query.mock.calls) {
+            expect(filter.scope).toEqual(scope());
+            expect(filter.sort).toBeUndefined();
+        }
+    });
+
     it("skips an unpreviewable first page and stops on a repeated empty cursor", async () => {
-        const { preview, query } = createPreviewModel(createItem("book", null));
+        const { preview, query, getCover } = createPreviewModel(
+            createItem("book", null),
+        );
+        getCover.mockResolvedValueOnce({ coverList: [] });
         const empty = {
             ...createPage("empty", "loop"),
             archiveList: [createItem("empty", null)],
         };
         query
-            .mockResolvedValueOnce({ ...createPage("cover"), archiveList: [] })
             .mockResolvedValueOnce({
                 ...empty,
                 pagination: { ...empty.pagination, nextCursor: "file" },
@@ -330,7 +384,6 @@ describe("preview boundaries and replacement", () => {
         await preview.movePreview(1);
         expect(preview.url()).toBe("/api/v1/raw/visible");
         expect(query.mock.calls.map(([, cursor]) => cursor)).toEqual([
-            undefined,
             null,
             "file",
             "loop",
@@ -343,7 +396,6 @@ describe("preview boundaries and replacement", () => {
         );
         let finish!: (page: ReturnType<typeof createPage>) => void;
         query
-            .mockResolvedValueOnce(createPage("old-cover"))
             .mockResolvedValueOnce(createPage("first", "next"))
             .mockReturnValueOnce(
                 new Promise((resolve) => {
@@ -353,14 +405,12 @@ describe("preview boundaries and replacement", () => {
         TestBed.tick();
         preview.open();
         TestBed.tick();
-        await vi.waitFor(() => expect(query).toHaveBeenCalledTimes(3));
+        await vi.waitFor(() => expect(query).toHaveBeenCalledTimes(2));
 
         const pending = [preview.movePreview(1), preview.movePreview(1)];
         const newPage = createPage("new-first");
         newPage.archiveList.push(createItem("new-second", "new-second"));
-        query.mockImplementation(async (filter) =>
-            filter.pageSize === 1 ? createPage("new-cover") : newPage,
-        );
+        query.mockResolvedValue(newPage);
         item.set(createItem("new", null));
         TestBed.tick();
         await vi.waitFor(() => expect(preview.name()).toBe("new-first"));

@@ -1,22 +1,30 @@
 import {
     computed,
+    effect,
     inject,
     linkedSignal,
     type Signal,
     signal,
+    untracked,
 } from "@angular/core";
 import { injectInfiniteQuery, injectQuery } from "@tanstack/angular-query";
 
+import type { ArchiveScope } from "../../api/archive.api";
 import { getArchiveImageUrl } from "../../lib/archive-image";
 import { mergeArchiveList } from "../../lib/merge-archive-list";
 import {
     type ArchiveListItem,
     ArchiveTypeSchema,
 } from "../../model/archive.schema";
+import { ArchiveQuery } from "../../query/archive.query";
 import { getArchiveCursor } from "../../query/archive-prefetch.query";
 import { ArchivePreviewQuery } from "../../query/archive-preview.query";
 
-export function injectArchivePreviewModel(item: Signal<ArchiveListItem>) {
+export function injectArchivePreviewModel(
+    item: Signal<ArchiveListItem>,
+    scope: Signal<ArchiveScope | undefined>,
+) {
+    const archiveQuery = inject(ArchiveQuery);
     const previewQuery = inject(ArchivePreviewQuery);
 
     const archiveId = computed(() => item().archive.id);
@@ -24,51 +32,119 @@ export function injectArchivePreviewModel(item: Signal<ArchiveListItem>) {
         () => item().archive.type === ArchiveTypeSchema.enum.FILE_CONTAINER,
     );
     const isOpen = signal(false);
+    const previewContext = computed(() => ({
+        archiveId: archiveId(),
+        // Only an open file preview observes its sibling window.
+        siblingScope: isFileContainer() && isOpen() ? scope() : undefined,
+    }));
     let openSession = 0;
 
     const coverQuery = injectQuery(() => ({
-        ...previewQuery.cover(archiveId()),
+        ...archiveQuery.cover(archiveId()),
         enabled: !isFileContainer(),
     }));
     const previewCollection = injectInfiniteQuery(() => ({
-        ...previewQuery.collection(archiveId()),
-        enabled: isOpen() && !isFileContainer(),
+        ...previewQuery.collection(
+            previewContext().siblingScope ?? {
+                type: "PARENT",
+                parentId: archiveId(),
+            },
+        ),
+        enabled:
+            isOpen() && (!isFileContainer() || !!previewContext().siblingScope),
     }));
 
-    const coverFileId = computed(() =>
-        isFileContainer()
-            ? item().currentFileId
-            : (coverQuery.data()?.archiveList[0]?.currentFileId ?? null),
+    const coverIdList = computed(() => {
+        if (isFileContainer()) {
+            const id = item().currentFileId;
+            return id ? [id] : [];
+        }
+        return coverQuery.data()?.coverList.map((image) => image.fileId) ?? [];
+    });
+    const failedIdSet = linkedSignal({
+        source: coverIdList,
+        computation: () => new Set<string>(),
+    });
+    const availableIdList = computed(() =>
+        coverIdList().filter((id) => !failedIdSet().has(id)),
     );
-    const coverErrorId = signal<string | null>(null);
-    const coverUrl = computed(() =>
-        getArchiveImageUrl(coverFileId(), coverErrorId()),
+    const coverIndex = linkedSignal({
+        source: availableIdList,
+        computation: () => 0,
+    });
+    const coverFileId = computed(() => availableIdList()[coverIndex()] ?? null);
+    const coverUrl = computed(() => getArchiveImageUrl(coverFileId(), null));
+
+    const structuralList = computed(() =>
+        mergeArchiveList(previewCollection.data()?.pages),
     );
+    const locating = linkedSignal(() => !!previewContext().siblingScope);
+    // A shared structural window can already have evicted the target. Walk to
+    // its beginning first, then search forward, never borrowing a view cursor.
+    const seekState = computed(() => ({
+        context: previewContext(),
+        backward: true,
+        visited: new Set<string>(),
+    }));
+
+    effect(() => {
+        if (
+            !locating() ||
+            previewCollection.isFetching() ||
+            !previewCollection.isSuccess()
+        )
+            return;
+        const state = seekState();
+        if (
+            structuralList().some(
+                (entry) => entry.archive.id === state.context.archiveId,
+            )
+        ) {
+            locating.set(false);
+            return;
+        }
+        if (!previewCollection.hasPreviousPage()) state.backward = false;
+        const cursor = getBoundaryCursor(state.backward ? -1 : 1);
+        if (cursor === null || state.visited.has(cursor)) return;
+        state.visited.add(cursor);
+        untracked(() =>
+            state.backward
+                ? previewCollection.fetchPreviousPage({ cancelRefetch: false })
+                : previewCollection.fetchNextPage({ cancelRefetch: false }),
+        );
+    });
 
     const previewList = computed(() => {
-        const itemList = isFileContainer()
-            ? [item()]
-            : mergeArchiveList(previewCollection.data()?.pages);
+        const itemList =
+            isFileContainer() && (!previewContext().siblingScope || locating())
+                ? [item()]
+                : structuralList();
         return itemList.filter((entry) => entry.currentFileId != null);
     });
     type PreviewItem = ReturnType<typeof previewList>[number];
-    let pendingMove: Promise<void> | undefined;
+    let pendingMove:
+        | {
+              context: ReturnType<typeof previewContext>;
+              request: Promise<void>;
+          }
+        | undefined;
     const previewItem = linkedSignal({
-        source: () => ({ fileList: previewList(), parentId: archiveId() }),
+        source: () => ({ fileList: previewList(), context: previewContext() }),
         computation: (
-            { fileList, parentId },
+            { fileList, context },
             previous,
         ): PreviewItem | undefined => {
             const selected =
-                previous?.source.parentId === parentId
+                previous?.source.context === context
                     ? previous.value
                     : undefined;
+            const selectedId =
+                selected?.archive.id ??
+                (context.siblingScope ? context.archiveId : undefined);
             // Keep the displayed file stable while a wrap crosses the entire window.
             return (
-                fileList.find(
-                    (entry) => entry.archive.id === selected?.archive.id,
-                ) ??
-                (pendingMove ? selected : undefined) ??
+                fileList.find((entry) => entry.archive.id === selectedId) ??
+                (pendingMove?.context === context ? selected : undefined) ??
                 fileList[0]
             );
         },
@@ -83,7 +159,8 @@ export function injectArchivePreviewModel(item: Signal<ArchiveListItem>) {
     const canNavigate = computed(
         () =>
             isOpen() &&
-            !isFileContainer() &&
+            (!isFileContainer() ||
+                (!!previewContext().siblingScope && !locating())) &&
             (previewList().length > 1 ||
                 previewCollection.hasNextPage() ||
                 previewCollection.hasPreviousPage()),
@@ -98,15 +175,18 @@ export function injectArchivePreviewModel(item: Signal<ArchiveListItem>) {
 
     function movePreview(direction: -1 | 1): Promise<void> {
         const session = openSession;
-        const parentId = archiveId();
+        const context = previewContext();
         const isCurrent = () =>
-            session === openSession && parentId === archiveId() && isOpen();
+            session === openSession && context === previewContext() && isOpen();
         const move = () => navigatePreview(direction, isCurrent);
         // Serialize the entire move, including any additional cursor hops.
-        const request = pendingMove ? pendingMove.then(move) : move();
-        pendingMove = request;
+        const request =
+            pendingMove?.context === context
+                ? pendingMove.request.then(move)
+                : move();
+        pendingMove = { context, request };
         const release = () => {
-            if (pendingMove === request) pendingMove = undefined;
+            if (pendingMove?.request === request) pendingMove = undefined;
         };
         request.then(release, release);
         return request;
@@ -181,7 +261,16 @@ export function injectArchivePreviewModel(item: Signal<ArchiveListItem>) {
             pendingMove = undefined;
             isOpen.set(false);
         },
-        markCoverError: () => coverErrorId.set(coverFileId()),
+        coverIndex,
+        coverCount: computed(() => availableIdList().length),
+        nextCover: () =>
+            coverIndex.update(
+                (index) => (index + 1) % Math.max(1, availableIdList().length),
+            ),
+        markCoverError: () => {
+            const id = coverFileId();
+            if (id) failedIdSet.update((set) => new Set(set).add(id));
+        },
         markPreviewError: () => previewErrorId.set(previewFileId()),
     };
 }

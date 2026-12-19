@@ -1,0 +1,146 @@
+<button
+    #trigger
+    pButton
+    type="button"
+    severity="secondary"
+    [outlined]="true"
+    aria-haspopup="dialog"
+    (click)="openEditor()"
+>
+    <i class="pi pi-images" aria-hidden="true"></i>設定封面
+</button>
+@if (mutation.isSuccess() && mutation.variables()?.archiveId === archiveId()) {
+    <span role="status" class="text-sm">已提交封面更新</span>
+}
+<p-dialog
+    header="設定封面"
+    [(visible)]="editing"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [closable]="!mutation.isPending()"
+    [closeOnEscape]="!mutation.isPending()"
+    (onHide)="trigger.focus()"
+    [style]="{ width: '42rem', maxWidth: 'calc(100vw - 2rem)' }"
+>
+    @if (query.isPending()) {
+        <p>正在載入圖片…</p>
+    } @else if (query.isError()) {
+        <p role="alert">無法取得封面</p>
+        <p-button label="重試" (onClick)="query.refetch()" />
+    } @else {
+        <p class="mb-3 text-sm">選取下方圖片後，可拖曳或使用箭頭調整順序。第一張會顯示在清單上。</p>
+        <fieldset [disabled]="mutation.isPending()">
+            <ol
+                cdkDropList
+                (cdkDropListDropped)="moveImage($event.previousIndex, $event.currentIndex)"
+                class="flex flex-col gap-2"
+            >
+                @for (image of selectedList(); track selectedIdList()[$index]; let i = $index) {
+                    <li
+                        cdkDrag
+                        cdkDragPreviewContainer="parent"
+                        class="flex gap-2 items-center rounded-md bg-surface p-2 text-content"
+                    >
+                        <span cdkDragHandle class="cursor-grab p-2"
+                            ><i class="pi pi-bars" aria-hidden="true"></i> {{ i + 1 }}</span
+                        >
+                        @if (image) {
+                            <img
+                                class="size-12 object-contain"
+                                [src]="imageUrl(image.fileId)"
+                                alt=""
+                            />
+                            <span class="flex-1 truncate">{{ image.name }}</span>
+                        } @else {
+                            <span class="flex-1">圖片已失效，請移除</span>
+                        }
+                        <button
+                            pButton
+                            type="button"
+                            severity="secondary"
+                            [disabled]="$first"
+                            [attr.aria-label]="'上移第 ' + (i + 1) + ' 張'"
+                            (click)="moveImage(i, i - 1)"
+                        >
+                            <i class="pi pi-arrow-up"></i>
+                        </button>
+                        <button
+                            pButton
+                            type="button"
+                            severity="secondary"
+                            [disabled]="$last"
+                            [attr.aria-label]="'下移第 ' + (i + 1) + ' 張'"
+                            (click)="moveImage(i, i + 1)"
+                        >
+                            <i class="pi pi-arrow-down"></i>
+                        </button>
+                        <button
+                            pButton
+                            type="button"
+                            severity="secondary"
+                            [attr.aria-label]="'移除第 ' + (i + 1) + ' 張'"
+                            (click)="toggleImage(selectedIdList()[i])"
+                        >
+                            <i class="pi pi-times"></i>
+                        </button>
+                    </li>
+                } @empty {
+                    <li class="rounded-md bg-surface-muted p-3 text-content">
+                        自動使用第一張可用圖片或子集合的封面組
+                    </li>
+                }
+            </ol>
+            <h3 class="mt-5 mb-2">可選圖片</h3>
+            <div class="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2">
+                @for (image of candidateList(); track image.containerId) {
+                    <button
+                        type="button"
+                        class="rounded-md border p-2 text-sm"
+                        [class.border-primary]="selectedSet().has(image.containerId)"
+                        [attr.aria-pressed]="selectedSet().has(image.containerId)"
+                        (click)="toggleImage(image.containerId)"
+                    >
+                        <img
+                            class="h-24 w-full object-contain"
+                            loading="lazy"
+                            [src]="imageUrl(image.fileId)"
+                            alt=""
+                        />
+                        <span class="block truncate">
+                            @if (selectedSet().has(image.containerId)) {
+                                ✓
+                            }
+                            {{ image.name }}</span
+                        >
+                    </button>
+                } @empty {
+                    <p>沒有可用圖片</p>
+                }
+            </div>
+        </fieldset>
+    }
+    @if (mutation.isError()) {
+        <p role="alert">無法更新，請檢查選取的圖片後重試。</p>
+    }
+    <ng-template #footer>
+        <p-button
+            severity="secondary"
+            [text]="true"
+            label="恢復自動封面"
+            [disabled]="!query.isSuccess() || mutation.isPending()"
+            (onClick)="draftIdList.set([])"
+        />
+        <p-button
+            severity="secondary"
+            label="取消"
+            [disabled]="mutation.isPending()"
+            (onClick)="editing.set(false)"
+        />
+        <p-button
+            label="儲存封面"
+            [disabled]="!query.isSuccess() || draftIdList() === null || mutation.isPending()"
+            (onClick)="saveCover()"
+        />
+    </ng-template>
+</p-dialog>
