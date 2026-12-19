@@ -23,24 +23,11 @@ export const query = `
     UNWIND candidateArchiveList AS archive
 
     WITH DISTINCT archive
-    WHERE archive IS NOT NULL
-
-    AND (
-        EXISTS {
-            MATCH (:Archive)-[r:CONTAINS]->(archive)
-            WHERE r.deletedAt IS NULL
-        }
-        OR (
-        $showDeleted
-        AND EXISTS {
-            MATCH (:Archive)-[r:CONTAINS]->(archive)
-            WHERE r.deletedAt IS NOT NULL
-        }
-        AND NOT EXISTS {
-            MATCH (:Archive)-[r:CONTAINS]->(archive)
-            WHERE r.deletedAt IS NULL
-        }
-    )
+    WHERE EXISTS {
+        MATCH (parent)-[r:CONTAINS]->(archive)
+        WHERE (parent:Archive OR (parent:Root AND parent.singletonKey = "ROOT"))
+            AND ($showDeleted OR r.deletedAt IS NULL)
+    }
 
     RETURN collect(archive.id) AS archiveList
 `;

@@ -46,13 +46,13 @@ export class ArchiveDetailPanelComponent {
     protected readonly archiveDetail = this.detailQuery.data;
     protected readonly getArchiveIconPath = getArchiveIconPath;
 
-    protected onDelete(): void {
+    protected onDelete(parent: DeleteApiV1ArchiveBody["parent"]): void {
         this.dialogService.open(DeleteArchiveDialogComponent, {
             header: "刪除 Archive",
             width: "32rem",
             modal: true,
             inputValues: {
-                parent: this.parent(),
+                parent,
                 archiveIdList: [this.archiveId()],
             },
         });

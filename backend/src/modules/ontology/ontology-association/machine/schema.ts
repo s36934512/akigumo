@@ -1,20 +1,14 @@
 import { z } from "zod";
 
-import {
-    GraphIntentCreatedEvent,
-    GraphOperationResultEvent,
-} from "#app/contracts/index.js";
-import {
-    ConceptAssociationInputSchema,
-    ConceptRegistryWithIdSchema,
-} from "#app/modules/ontology/schema/index.js";
+import { GraphIntentCreatedEvent, GraphOperationResultEvent } from "#app/contracts/index.js";
+import { ConceptAssociationSyncSchema } from "#app/modules/ontology/schema/index.js";
 import { MachineContextSchema } from "#app/workflow/index.js";
 
 import { OntologyAssociationEvent } from "../core/index.js";
 
 const ContextSchema = MachineContextSchema.extend({
-    conceptPool: ConceptRegistryWithIdSchema.array().nullable(),
-    associationList: ConceptAssociationInputSchema.array().nullable(),
+    conceptPool: ConceptAssociationSyncSchema.shape.conceptPool.nullable(),
+    associationList: ConceptAssociationSyncSchema.shape.associationList.nullable(),
 });
 
 export type MachineContext = z.infer<typeof ContextSchema>;

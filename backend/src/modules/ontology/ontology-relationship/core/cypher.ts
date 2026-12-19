@@ -107,7 +107,7 @@ export const cypherQuery = `
                         END
                     },
 
-                    properties: properties(relationship)
+                    propertyMap: properties(relationship)
                 }
             END
         ) AS relationshipList

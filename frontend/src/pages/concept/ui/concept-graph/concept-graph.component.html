@@ -23,6 +23,8 @@
 </div>
 <widget-concept-explorer
     [selectedNode]="selectedNode()"
-    [elements]="graphElements()"
+    [elements]="graphQuery().status() === 'pending' ? null : graphElements()"
     (nodeSelect)="nodeSelect.emit($event)"
+    (nodeDoubleClick)="nodeDoubleClick.emit($event)"
+    (nodeMiddleClick)="nodeMiddleClick.emit($event)"
 />

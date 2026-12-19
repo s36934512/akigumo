@@ -1,14 +1,14 @@
 <section class="flex h-full min-h-0 w-full min-w-0 flex-col">
     <header class="archive-detail__header flex shrink-0 items-center gap-3 border-b px-4 py-3">
-        <button
-            type="button"
-            class="archive-detail__icon-button inline-flex size-9 shrink-0 items-center justify-center rounded-lg"
-            aria-label="返回"
-            title="返回"
-            (click)="back.emit()"
-        >
-            <i class="pi pi-arrow-left" aria-hidden="true"></i>
-        </button>
+        <p-button
+            icon="pi pi-arrow-left"
+            [text]="true"
+            [rounded]="true"
+            severity="secondary"
+            ariaLabel="返回"
+            pTooltip="返回"
+            (onClick)="back.emit()"
+        />
 
         <div class="min-w-0 flex-1">
             @if (archive(); as currentArchive) {
@@ -23,6 +23,7 @@
                 <h1 class="m-0 text-lg font-semibold">Archive 詳細資訊</h1>
             }
         </div>
+
         @if (archive(); as current) {
             @if (current.type !== "FILE_CONTAINER") {
                 <feature-edit-archive-cover [archiveId]="current.id" />
@@ -32,47 +33,38 @@
 
     <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         @if (detailQuery.isPending()) {
-            <div class="flex flex-1 items-center justify-center">載入中……</div>
+            <div class="flex flex-1 flex-col items-center justify-center gap-2">
+                <p-progress-spinner
+                    ariaLabel="載入中"
+                    strokeWidth="4"
+                    [style]="{ width: '2.25rem', height: '2.25rem' }"
+                />
+                <span class="text-sm text-surface-500">載入中……</span>
+            </div>
         } @else if (detailQuery.isError()) {
             <div class="flex flex-1 flex-col items-center justify-center gap-3">
-                <p>無法載入 Archive 資料</p>
-                <button type="button" (click)="detailQuery.refetch()">重試</button>
+                <p class="m-0">無法載入 Archive 資料</p>
+                <p-button
+                    label="重試"
+                    icon="pi pi-refresh"
+                    severity="secondary"
+                    [outlined]="true"
+                    size="small"
+                    (onClick)="detailQuery.refetch()"
+                />
             </div>
         } @else if (archive(); as currentArchive) {
-            <nav
-                class="archive-detail__tabs flex shrink-0 items-center gap-1 border-b px-4"
-                aria-label="Archive 詳細資訊"
+            <p-tabs
+                class="shrink-0"
+                [value]="activeSection()"
+                (valueChange)="activeSection.set($any($event))"
             >
-                <button
-                    type="button"
-                    class="archive-detail__tab px-3 py-3 text-sm font-medium"
-                    [class.archive-detail__tab--active]="activeSection() === 'info'"
-                    [attr.aria-current]="activeSection() === 'info' ? 'page' : null"
-                    (click)="activeSection.set('info')"
-                >
-                    基本資訊
-                </button>
-
-                <button
-                    type="button"
-                    class="archive-detail__tab px-3 py-3 text-sm font-medium"
-                    [class.archive-detail__tab--active]="activeSection() === 'content'"
-                    [attr.aria-current]="activeSection() === 'content' ? 'page' : null"
-                    (click)="activeSection.set('content')"
-                >
-                    檔案內容
-                </button>
-
-                <button
-                    type="button"
-                    class="archive-detail__tab px-3 py-3 text-sm font-medium"
-                    [class.archive-detail__tab--active]="activeSection() === 'children'"
-                    [attr.aria-current]="activeSection() === 'children' ? 'page' : null"
-                    (click)="activeSection.set('children')"
-                >
-                    子檔案
-                </button>
-            </nav>
+                <p-tablist>
+                    <p-tab value="info">基本資訊</p-tab>
+                    <p-tab value="content">檔案內容</p-tab>
+                    <p-tab value="children">子檔案</p-tab>
+                </p-tablist>
+            </p-tabs>
 
             <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                 @let detail = archiveDetail();
@@ -97,23 +89,23 @@
         <footer
             class="archive-detail__footer flex shrink-0 flex-wrap items-center gap-2 border-t px-4 py-3"
         >
-            <button
-                type="button"
-                class="archive-detail__action inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm"
-                (click)="conceptDialogs.openConcept()"
-            >
-                <span class="material-symbols-outlined" aria-hidden="true"> add </span>
-                新增 Concept
-            </button>
+            <p-button
+                label="新增 Concept"
+                icon="pi pi-plus"
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                (onClick)="conceptDialogs.openConcept()"
+            />
 
-            <button
-                type="button"
-                class="archive-detail__action inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm"
-                (click)="conceptDialogs.openPair()"
-            >
-                <span class="material-symbols-outlined" aria-hidden="true"> add </span>
-                新增 Concept Pair
-            </button>
+            <p-button
+                label="新增 Concept Pair"
+                icon="pi pi-plus"
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                (onClick)="conceptDialogs.openPair()"
+            />
         </footer>
     }
 </section>

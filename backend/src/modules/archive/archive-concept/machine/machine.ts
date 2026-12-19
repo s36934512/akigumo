@@ -45,7 +45,7 @@ export const machine = setup({
     },
 }).createMachine({
     id: "archiveConcept",
-    initial: "INDEXING",
+    initial: "ASSOCIATING",
     on: {
         "*": {
             target: ".FAILED",

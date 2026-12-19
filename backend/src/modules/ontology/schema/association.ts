@@ -1,10 +1,15 @@
 import { z } from "zod";
 
-import { ConceptRegistrySchema } from "./registry.js";
+import { ConceptRegistrySchema, ConceptRegistryWithIdSchema } from "./registry.js";
 
 export const ConceptAssociationInputSchema = z.object({
     targetId: z.uuid(),
     conceptIdList: z.uuid().array(),
+});
+
+export const ConceptAssociationSyncSchema = z.object({
+    conceptPool: ConceptRegistryWithIdSchema.pick({ id: true, name: true }).array(),
+    associationList: ConceptAssociationInputSchema.array(),
 });
 
 export const ConceptAssociationSchema = z.object({

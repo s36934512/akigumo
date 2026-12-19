@@ -6,7 +6,11 @@ import {
     output,
     signal,
 } from "@angular/core";
+import { Button } from "@openng/optimus-ui/button";
 import { DialogService } from "@openng/optimus-ui/dynamicdialog";
+import { ProgressSpinner } from "@openng/optimus-ui/progressspinner";
+import { Tab, TabList, Tabs } from "@openng/optimus-ui/tabs";
+import { Tooltip } from "@openng/optimus-ui/tooltip";
 import { injectQuery } from "@tanstack/angular-query";
 
 import { ArchiveQuery } from "#app/entities/archive";
@@ -20,7 +24,17 @@ type ArchiveDetailSection = "info" | "content" | "children";
 
 @Component({
     selector: "widget-archive-detail",
-    imports: [ArchiveInfoComponent, ViewArchiveFileComponent, EditArchiveCoverComponent],
+    imports: [
+        Button,
+        ProgressSpinner,
+        Tabs,
+        TabList,
+        Tab,
+        Tooltip,
+        ArchiveInfoComponent,
+        ViewArchiveFileComponent,
+        EditArchiveCoverComponent,
+    ],
     providers: [DialogService],
     templateUrl: "./archive-detail.component.html",
     styleUrl: "./archive-detail.component.scss",

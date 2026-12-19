@@ -64,7 +64,7 @@ function buildConceptPool(normalizedInput: NormalizedInput) {
             conceptPool.push({
                 id: officialId,
                 ...conceptDataWithoutId,
-            } as ConceptRegistryWithId);
+            });
 
             officialIdByHash.set(hash, officialId);
             officialIdByTempId.set(concept.temporaryId, officialId);
@@ -100,7 +100,7 @@ function assembleOutput(
         });
 
         return {
-            archiveId: item.archiveId,
+            targetId: item.archiveId,
             conceptIdList: newConceptIdList.concat(item.conceptIdList),
         };
     });

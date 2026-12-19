@@ -105,6 +105,40 @@ const series = {
     archiveType: "SERIES",
 };
 
+it("requires an explicit placement even when the parents query finds ROOT and an Archive", async () => {
+    const { fixture, host, request, requestParents, click, open } =
+        renderPanel();
+    request.mockResolvedValue([createDetail("a")]);
+    requestParents.mockResolvedValue({
+        parentList: [{ type: "ROOT" }, series],
+    });
+    await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(host.querySelectorAll("nav a")).toHaveLength(2);
+    });
+    expect(host.textContent).not.toContain("刪除");
+    expect(host.querySelector("feature-reorder-archive")).toBeNull();
+    click("新增 Concept");
+    expect(open).toHaveBeenCalledExactlyOnceWith(
+        AddArchiveConceptDialogComponent,
+        expect.objectContaining({ inputValues: { archiveId: "a" } }),
+    );
+
+    fixture.componentRef.setInput("parent", { type: "ROOT" });
+    fixture.detectChanges();
+    click("刪除");
+    expect(open).toHaveBeenLastCalledWith(
+        DeleteArchiveDialogComponent,
+        expect.objectContaining({
+            inputValues: { parent: { type: "ROOT" }, archiveIdList: ["a"] },
+        }),
+    );
+    fixture.componentRef.setInput("parent", undefined);
+    fixture.detectChanges();
+    expect(host.textContent).not.toContain("刪除");
+    expect(request).toHaveBeenCalledExactlyOnceWith({ archiveId: "a" });
+});
+
 it("shows ROOT and direct Archive links with their own icons and navigates to each parent", async () => {
     const { fixture, host, request, requestParents, closed } = renderPanel();
     request.mockResolvedValue([createDetail("a")]);

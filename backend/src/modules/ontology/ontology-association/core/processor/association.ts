@@ -1,11 +1,6 @@
-import { z } from "zod";
-
 import { defineEventContract } from "#app/contracts/index.js";
 import { defineProcessor } from "#app/kernel/index.js";
-import {
-    ConceptAssociationInputSchema,
-    ConceptRegistryWithIdSchema,
-} from "#app/modules/ontology/schema/index.js";
+import { ConceptAssociationSyncSchema } from "#app/modules/ontology/schema/index.js";
 
 import { OntologyAssociationSchema } from "../../api/schema.js";
 import { prepareConceptAssociation } from "../preparation.js";
@@ -17,25 +12,18 @@ export const ontologyAssociationProcessor = defineProcessor(
     ONTOLOGY_ASSOCIATION,
     OntologyAssociationSchema.array(),
     async (input) => {
-        const { conceptPool, associationList } = prepareConceptAssociation(
-            input.payload,
-        );
+        const prepared = prepareConceptAssociation(input.payload);
 
-        await createConceptBatch(conceptPool);
+        const syncPayload = ConceptAssociationSyncSchema.parse(prepared);
+        await createConceptBatch(prepared.conceptPool);
 
-        return { conceptPool, associationList };
+        return syncPayload;
     },
 );
 
-export const OntologyAssociationEvent = defineEventContract(
-    ONTOLOGY_ASSOCIATION,
-    [
-        {
-            code: "SUCCEEDED",
-            dataSchema: z.object({
-                conceptPool: ConceptRegistryWithIdSchema.array(),
-                associationList: ConceptAssociationInputSchema.array(),
-            }),
-        },
-    ],
-);
+export const OntologyAssociationEvent = defineEventContract(ONTOLOGY_ASSOCIATION, [
+    {
+        code: "SUCCEEDED",
+        dataSchema: ConceptAssociationSyncSchema,
+    },
+]);

@@ -20,19 +20,18 @@ export class ConceptGraphComponent {
 
     readonly selectedNode =
         input.required<RelationshipEntityReference | null>();
+    readonly conceptId = input.required<string | null>();
     readonly nodeSelect = output<RelationshipEntityReference>();
+    readonly nodeDoubleClick = output<RelationshipEntityReference>();
+    readonly nodeMiddleClick = output<RelationshipEntityReference>();
     readonly rootOpen = output<void>();
 
-    protected readonly conceptId = computed(() => {
-        const node = this.selectedNode();
-        return node?.entityType === "CONCEPT" ? node.id : "";
-    });
     protected readonly rootQuery = injectInfiniteQuery(() => ({
         ...this.conceptQuery.root(),
         enabled: !this.conceptId(),
     }));
     protected readonly neighborsQuery = injectInfiniteQuery(() => ({
-        ...this.conceptQuery.neighbors(this.conceptId()),
+        ...this.conceptQuery.neighbors(this.conceptId() ?? ""),
         enabled: !!this.conceptId(),
     }));
     protected readonly graphQuery = computed(() =>

@@ -91,6 +91,21 @@ function configureRoutes() {
 }
 
 describe("application routes", { timeout: 30_000 }, () => {
+    beforeEach(() => {
+        // jsdom 沒有 Archive 詳細頁的 TabList 使用的 ResizeObserver。
+        vi.stubGlobal(
+            "ResizeObserver",
+            class implements ResizeObserver {
+                observe() {}
+                unobserve() {}
+                disconnect() {}
+            },
+        );
+    });
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
     it("redirects the root URL to the Explorer collection", async () => {
         configureRoutes();
 

@@ -8,7 +8,7 @@
 
 .archive-info__section-title {
     margin: 0;
-    color: #d4d4d8;
+    color: var(--akigumo-text);
     font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.08em;
@@ -21,11 +21,11 @@
 }
 
 .archive-info__metadata-item dt {
-    color: #a1a1aa;
+    color: var(--akigumo-text-secondary);
 }
 
 .archive-info__metadata-item dd {
-    color: #e4e4e7;
+    color: var(--akigumo-text);
 }
 
 .archive-info__concept-item {
@@ -39,7 +39,7 @@
 }
 
 .archive-info__concept-type {
-    color: #a1a1aa;
+    color: var(--akigumo-text-secondary);
 }
 
 .archive-info__empty {
