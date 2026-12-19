@@ -79,6 +79,12 @@ async function renderCollection() {
     fixture.componentRef.setInput("scope", { type: "PARENT", parentId });
     fixture.detectChanges();
     const host: HTMLElement = fixture.nativeElement;
+    // The navigation fixtures use one archive per API page.
+    const toolbar = fixture.debugElement
+        .query(By.directive(ArchiveCollectionToolbarComponent))
+        .injector.get(ArchiveCollectionToolbarComponent);
+    toolbar.columnCount.set(1);
+    fixture.detectChanges();
     const reorder = fixture.debugElement
         .query(By.directive(ReorderArchiveComponent))
         .injector.get(ReorderArchiveComponent);
@@ -521,4 +527,163 @@ it("retains the draft on a reorder failure and retries the exact same ordering",
     });
     expect(save).toHaveBeenCalledTimes(2);
     expect(save.mock.calls[1]).toEqual(save.mock.calls[0]);
+});
+
+async function renderGrid(
+    total: number,
+    infinite = false,
+    depth = 0,
+    pending?: Promise<void>,
+) {
+    const { fixture, host, query, clickButton } = await renderCollection();
+    const toolbar = fixture.debugElement
+        .query(By.directive(ArchiveCollectionToolbarComponent))
+        .injector.get(ArchiveCollectionToolbarComponent);
+    const idList = Array.from(
+        { length: total },
+        (_, index) =>
+            firstId.slice(0, -12) + String(index + 1).padStart(12, "0"),
+    );
+    query.mockClear();
+    query.mockImplementation(async ({ query }) => {
+        const start = Number(query.cursor ?? 0);
+        if (start === 30) await pending;
+        const page = createPage(false);
+        const item = page.data.archiveList[0];
+        page.data.archiveList = idList.slice(start, start + 30).map((id) => ({
+            ...item,
+            archive: { ...item.archive, id, name: id },
+            currentFileId: id,
+        }));
+        page.data.pagination = {
+            total,
+            pageSize: 30,
+            hasPreviousPage: start > 0,
+            previousCursor: start > 0 ? String(start - 30) : null,
+            hasNextPage: start + 30 < total,
+            nextCursor: start + 30 < total ? String(start + 30) : null,
+        };
+        return page;
+    });
+    fixture.componentRef.setInput("prefetchPageCount", depth);
+    toolbar.loadMode.set(infinite ? "infinite" : "pagination");
+    toolbar.searchQuery.set("grid");
+    fixture.detectChanges();
+    const expectRange = async (start: number, end: number) => {
+        await vi.waitFor(
+            () => {
+                fixture.detectChanges();
+                expect(
+                    fixture.componentInstance
+                        .archiveList()
+                        .map((item) => item.archive.id),
+                ).toEqual(idList.slice(start, end));
+                expect(
+                    host.querySelectorAll("entity-archive-card"),
+                ).toHaveLength(end - start);
+            },
+            { timeout: 3000 },
+        );
+    };
+    const changeColumns = (count: number) => {
+        toolbar.columnCount.set(count);
+        fixture.detectChanges();
+    };
+    const getCursorList = () =>
+        query.mock.calls.map(([body]) => body.query.cursor);
+    await expectRange(0, Math.min(30, total));
+    return {
+        fixture,
+        host,
+        toolbar,
+        clickButton,
+        changeColumns,
+        expectRange,
+        getCursorList,
+        query,
+    };
+}
+
+it("fills 1–12 columns from one shared page and preserves numbered page boundaries", async () => {
+    const { changeColumns, expectRange, getCursorList, clickButton, query } =
+        await renderGrid(72);
+    for (let count = 1; count <= 12; count++) {
+        changeColumns(count);
+        await expectRange(0, Math.ceil(30 / count) * count);
+    }
+    expect(getCursorList()).toEqual([null, "30"]);
+    changeColumns(7);
+    await expectRange(0, 35);
+    clickButton("下一頁");
+    await expectRange(35, 63);
+    clickButton("下一頁");
+    await expectRange(63, 72);
+    expect(getCursorList()).toEqual([null, "30", "60"]);
+    clickButton("上一頁");
+    await expectRange(35, 63);
+    expect(query.mock.calls.every(([body]) => body.query.pageSize === 30)).toBe(
+        true,
+    );
+});
+
+it.each([0, 2])(
+    "shares infinite scroll and row requests at prefetch depth %i",
+    async (depth) => {
+        const {
+            host,
+            changeColumns,
+            expectRange,
+            getCursorList,
+            toolbar,
+            fixture,
+        } = await renderGrid(68, true, depth);
+        expect(getCursorList()).toEqual(depth ? [null, "30", "60"] : [null]);
+        changeColumns(8);
+        await expectRange(0, 32);
+        const viewport = host.querySelector(".archive-collection__viewport")!;
+        for (let i = 0; i < 5; i++) viewport.dispatchEvent(new Event("scroll"));
+        await expectRange(0, 64);
+        toolbar.viewMode.set("list");
+        fixture.detectChanges();
+        expect(host.querySelectorAll("entity-archive-list-item")).toHaveLength(
+            60,
+        );
+        toolbar.viewMode.set("grid");
+        fixture.detectChanges();
+        await expectRange(0, 64);
+        viewport.dispatchEvent(new Event("scroll"));
+        await expectRange(0, 68);
+        expect(getCursorList()).toEqual([null, "30", "60"]);
+    },
+);
+
+it("coalesces rapid column changes and consumes a short final page without an empty next page", async () => {
+    let resolvePage!: () => void;
+    const pending = new Promise<void>((resolve) => {
+        resolvePage = resolve;
+    });
+    const {
+        changeColumns,
+        expectRange,
+        getCursorList,
+        host,
+        fixture,
+        clickButton,
+    } = await renderGrid(31, false, 0, pending);
+    for (const count of [4, 7, 6, 8, 10, 11, 12]) {
+        changeColumns(count);
+        await Promise.resolve();
+    }
+    resolvePage();
+    await expectRange(0, 31);
+    expect(getCursorList()).toEqual([null, "30"]);
+    expect(host.textContent).toContain("第 1 / 1 頁");
+    changeColumns(6);
+    await expectRange(0, 30);
+    expect(fixture.componentInstance.totalPage()).toBe(2);
+    clickButton("下一頁");
+    await expectRange(30, 31);
+    changeColumns(4);
+    await expectRange(0, 31);
+    expect(host.textContent).toContain("第 1 / 1 頁");
 });

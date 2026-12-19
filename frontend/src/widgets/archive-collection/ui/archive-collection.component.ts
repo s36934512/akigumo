@@ -14,7 +14,9 @@ import {
     input,
     linkedSignal,
     output,
+    resource,
     signal,
+    untracked,
     viewChild,
 } from "@angular/core";
 import { DialogService } from "@openng/optimus-ui/dynamicdialog";
@@ -100,17 +102,96 @@ export class ArchiveCollectionComponent {
         sort: this.sortList(),
     }));
 
+    private readonly maxPages = computed(() =>
+        this.loadMode() === "pagination" ? 1 : 5,
+    );
+
     protected readonly collectionQuery = injectInfiniteQuery(() =>
         this.archiveCollectionQuery.infiniteCollection(
             this.filter(),
-            this.loadMode() === "pagination" ? 1 : 5,
+            this.maxPages(),
             this.loadMode() === "infinite" ? this.prefetchPageCount() : 0,
         ),
     );
 
-    private readonly resultList = computed(() =>
+    private readonly loadedList = computed(() =>
         mergeArchiveList(this.collectionQuery.data()?.pages),
     );
+
+    // Round cumulative boundaries so consecutive numbered pages share an
+    // exact cut point, even when a row spans two API pages.
+    private readonly gridRange = computed(() => {
+        const count = this.loadedList().length;
+        const pagination = this.collectionQuery.data()?.pages[0]?.pagination;
+        if (this.viewMode() !== "grid" || !pagination)
+            return { start: 0, extra: 0 };
+
+        const columns = this.columnCount();
+        const offset =
+            this.loadMode() === "pagination"
+                ? (this.page() - 1) * pagination.pageSize
+                : 0;
+        const padding = (size: number) =>
+            (columns - (size % columns)) % columns;
+        return {
+            start: padding(offset),
+            extra: this.collectionQuery.hasNextPage()
+                ? padding(offset + count)
+                : 0,
+        };
+    });
+
+    private readonly needsNextRow = computed(() => this.gridRange().extra > 0);
+
+    protected readonly nextRowPage = resource({
+        params: () => {
+            if (!this.needsNextRow() || this.reorder()?.active())
+                return undefined;
+            const cursor = this.collectionQuery.data()?.pages.at(-1)
+                ?.pagination.nextCursor;
+            if (!cursor) return undefined;
+            return {
+                cursor,
+                filter: this.filter(),
+                maxPages: this.maxPages(),
+                updatedAt: this.collectionQuery.dataUpdatedAt(),
+            };
+        },
+        loader: ({ params }) =>
+            this.archiveCollectionQuery.loadNextArchivePage(
+                params.filter,
+                params.maxPages,
+                params.cursor,
+            ),
+    });
+
+    private readonly rowPage = computed(() =>
+        this.nextRowPage.hasValue() ? this.nextRowPage.value() : undefined,
+    );
+
+    private readonly resultList = computed(() => {
+        const { start, extra } = this.gridRange();
+        const archiveList = this.loadedList();
+        const nextPage = this.rowPage();
+        if (!extra || !nextPage)
+            return start ? archiveList.slice(start) : archiveList;
+        return mergeArchiveList([{ archiveList }, nextPage]).slice(
+            start,
+            archiveList.length + extra,
+        );
+    });
+
+    protected readonly canLoadNext = computed(() => {
+        if (!this.collectionQuery.hasNextPage()) return false;
+        if (this.loadMode() === "pagination")
+            return this.page() < this.totalPage();
+        const nextPage = this.rowPage();
+        return (
+            !nextPage ||
+            nextPage.pagination.hasNextPage ||
+            nextPage.archiveList.length > this.gridRange().extra
+        );
+    });
 
     // Keep keyed cards (and their open overlays) mounted during a sort change.
     // Only retain rows for rendering. Pagination always reads the new query.
@@ -134,9 +215,11 @@ export class ArchiveCollectionComponent {
     readonly isEmpty = computed(() => this.archiveList().length === 0);
     readonly totalPage = computed(() => {
         const pagination = this.collectionQuery.data()?.pages[0]?.pagination;
-        return pagination
-            ? Math.ceil(pagination.total / pagination.pageSize)
-            : 0;
+        if (!pagination || !pagination.total) return 0;
+        const columns = this.viewMode() === "grid" ? this.columnCount() : 1;
+        const lastRowStart =
+            Math.floor((pagination.total - 1) / columns) * columns;
+        return Math.floor(lastRowStart / pagination.pageSize) + 1;
     });
 
     protected readonly page = linkedSignal({
@@ -151,6 +234,19 @@ export class ArchiveCollectionComponent {
     );
 
     constructor() {
+        // A column change can move the entire final page into the preceding row.
+        effect(() => {
+            if (
+                this.loadMode() === "pagination" &&
+                this.page() > this.totalPage() &&
+                this.totalPage() > 0 &&
+                !this.collectionQuery.isError() &&
+                !this.isLoading()
+            ) {
+                untracked(() => void this.previousPage());
+            }
+        });
+
         effect(() => {
             this.filter();
             this.loadMode();
@@ -219,7 +315,7 @@ export class ArchiveCollectionComponent {
             this.isLoading() ||
             (previous
                 ? !this.collectionQuery.hasPreviousPage()
-                : !this.collectionQuery.hasNextPage())
+                : !this.canLoadNext())
         )
             return;
         const filter = this.filter();

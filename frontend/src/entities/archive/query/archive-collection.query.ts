@@ -83,6 +83,40 @@ export class ArchiveCollectionQuery {
         });
     }
 
+    // Read ahead without advancing or evicting pages in the visible window.
+    public async loadNextArchivePage(
+        filter: ArchiveCollectionFilter,
+        maxPages: number,
+        cursor: string,
+    ) {
+        const query = this.client.getQueryCache().find({
+            queryKey: archiveInfiniteCollectionQueryKey(filter, maxPages),
+            exact: true,
+        });
+        if (!query) return undefined;
+
+        return this.getArchivePrefetch(query, filter, {
+            forward: 0,
+            backward: 0,
+        }).loadPage(cursor, "forward");
+    }
+
+    private getArchivePrefetch(
+        query: Query,
+        filter: ArchiveCollectionFilter,
+        depth: Record<Direction, number>,
+    ) {
+        let prefetch = this.prefetchMap.get(query);
+        if (!prefetch) {
+            prefetch = new ArchivePrefetch(
+                (cursor) => this.archiveApi.query(filter, cursor),
+                depth,
+            );
+            this.prefetchMap.set(query, prefetch);
+        }
+        return prefetch;
+    }
+
     public infiniteCollection(
         filter: ArchiveCollectionFilter,
         maxPages = 0,
@@ -114,25 +148,20 @@ export class ArchiveCollectionQuery {
                 pageParam: string | null;
                 signal: AbortSignal;
             }) => {
-                if (!depth.forward && !depth.backward)
-                    return this.archiveApi.query(filter, pageParam);
-
                 const query = this.client
                     .getQueryCache()
                     .find({ queryKey, exact: true });
 
                 if (!query) return this.archiveApi.query(filter, pageParam);
 
-                let prefetch = this.prefetchMap.get(query);
+                if (
+                    !depth.forward &&
+                    !depth.backward &&
+                    !this.prefetchMap.has(query)
+                )
+                    return this.archiveApi.query(filter, pageParam);
 
-                if (!prefetch) {
-                    prefetch = new ArchivePrefetch(
-                        (cursor) => this.archiveApi.query(filter, cursor),
-                        depth,
-                    );
-                    this.prefetchMap.set(query, prefetch);
-                }
-
+                const prefetch = this.getArchivePrefetch(query, filter, depth);
                 const direction = query.state.fetchMeta?.fetchMore?.direction;
                 const page =
                     pageParam !== null && direction

@@ -70,7 +70,9 @@ class CursorChain {
                 request.pending = false;
                 // Keep recently consumed cursors for quick direction changes.
                 for (const [key, entry] of this.requestMap) {
-                    if (this.requestMap.size <= this.pageCount) break;
+                    // A demand-only chain still holds the page used to fill a grid row.
+                    if (this.requestMap.size <= Math.max(1, this.pageCount))
+                        break;
                     if (!entry.pending) this.requestMap.delete(key);
                 }
             },

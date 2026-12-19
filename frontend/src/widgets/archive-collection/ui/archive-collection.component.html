@@ -114,6 +114,12 @@
                     }
                 </div>
 
+                @if (nextRowPage.error() && !collectionQuery.isError()) {
+                    <button type="button" class="w-full py-2" (click)="nextRowPage.reload()">
+                        重試載入最後一列
+                    </button>
+                }
+
                 @if (!reorder.active() && loadMode() === "pagination") {
                     <div class="mt-4 flex items-center justify-center gap-4">
                         <button
@@ -129,7 +135,7 @@
                         <button
                             type="button"
                             (click)="loadNextPage()"
-                            [disabled]="!collectionQuery.hasNextPage() || isLoading()"
+                            [disabled]="!canLoadNext() || isLoading()"
                         >
                             下一頁
                         </button>
@@ -139,7 +145,7 @@
                         @if (collectionQuery.isFetchNextPageError()) {
                             <p class="text-sm text-red-400">載入下一頁失敗</p>
                             <button type="button" (click)="loadNextPage()">重試</button>
-                        } @else if (collectionQuery.hasNextPage()) {
+                        } @else if (canLoadNext()) {
                             <button
                                 type="button"
                                 (click)="loadNextPage()"
