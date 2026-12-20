@@ -1,0 +1,81 @@
+# Only the runner can see these disposable services. No published ports or shared data.
+networks:
+    default:
+        internal: true
+
+services:
+    test-pg:
+        image: postgres:18
+        environment:
+            POSTGRES_DB: akigumo_test
+            POSTGRES_USER: tester
+            POSTGRES_PASSWORD: ${TEST_RUN_ID:?}
+        healthcheck:
+            test: ["CMD", "pg_isready", "-U", "tester", "-d", "akigumo_test", "-h", "127.0.0.1"]
+            interval: 2s
+            retries: 30
+    test-graph:
+        image: neo4j:2026.09.0
+        environment:
+            NEO4J_AUTH: neo4j/${TEST_RUN_ID:?}
+            NEO4J_server_memory_heap_initial__size: 256m
+            NEO4J_server_memory_heap_max__size: 512m
+            NEO4J_server_memory_pagecache_size: 128m
+            NEO4J_PLUGINS: '["apoc"]'
+        healthcheck:
+            test: ["CMD", "wget", "-q", "--spider", "http://localhost:7474"]
+            interval: 3s
+            retries: 40
+    test-stream:
+        image: redis:8-alpine
+        healthcheck:
+            test: ["CMD", "redis-cli", "ping"]
+            interval: 2s
+    test-cache:
+        image: redis:8-alpine
+        healthcheck:
+            test: ["CMD", "redis-cli", "ping"]
+            interval: 2s
+    test-search:
+        image: getmeili/meilisearch:v1.56.0
+        environment:
+            MEILI_MASTER_KEY: ${TEST_RUN_ID:?}
+            MEILI_NO_ANALYTICS: "true"
+        healthcheck:
+            test: ["CMD", "curl", "-fsS", "http://localhost:7700/health"]
+            interval: 2s
+            retries: 30
+    worker:
+        profiles: [e2e]
+        image: s36934512/akigumo-worker:0.1.2
+        environment:
+            REDIS_HOST: test-stream
+            NEO4J_URL: bolt://test-graph:7687
+            NEO4J_USERNAME: neo4j
+            NEO4J_PASSWORD: ${TEST_RUN_ID:?}
+        volumes:
+            - ${TEST_ROOT:?}/python/graph_refinement:/app/graph_refinement:ro
+            - ${TEST_ROOT:?}/python/infrastructure:/app/infrastructure:ro
+            - ${TEST_ROOT:?}/python/main.py:/app/main.py:ro
+        depends_on:
+            test-graph: { condition: service_healthy }
+            test-stream: { condition: service_healthy }
+    runner:
+        profiles: [runner]
+        image: mcr.microsoft.com/devcontainers/javascript-node:22
+        working_dir: /suite/backend
+
+        environment:
+            TEST_RUN_ID: ${TEST_RUN_ID:?}
+            DOTENV_CONFIG_PATH: /dev/null
+            DATABASE_URL: postgresql://tester:${TEST_RUN_ID:?}@test-pg:5432/akigumo_test
+        volumes:
+            - ${TEST_ROOT:?}/backend/src:/suite/backend/src:ro
+            - ${TEST_ROOT:?}/backend/prisma:/suite/backend/prisma:ro
+            - ${TEST_ROOT:?}/backend/test:/suite/backend/test:ro
+            - ${TEST_ROOT:?}/backend/prisma.config.ts:/suite/backend/prisma.config.ts:ro
+            - ${TEST_ROOT:?}/backend/tsconfig.json:/suite/backend/tsconfig.json:ro
+            - ${TEST_ROOT:?}/backend/package.json:/suite/backend/package.json:ro
+            - ${TEST_ROOT:?}/backend/vitest.config.ts:/suite/backend/vitest.config.ts:ro
+            - ${TEST_ROOT:?}/node_modules:/suite/node_modules:ro
+            - ${TEST_ROOT:?}/backend/node_modules:/deps:ro

@@ -10,11 +10,21 @@
         "#generated/*": "./dist/generated/*"
     },
     "scripts": {
+        "test": "vitest run",
+        "test:watch": "vitest --watch",
+        "test:ui": "vitest --watch --ui --api.port=51205 --open=false",
+        "test:coverage": "vitest run --coverage",
         "dev": "tsx watch src/index.ts",
         "build": "tsc",
         "start": "node dist/index.js",
         "prisma:generate": "prisma generate",
-        "prisma:migrate": "prisma migrate deploy"
+        "prisma:migrate": "prisma migrate deploy",
+        "test:unit": "vitest run",
+        "test:types": "tsc -p tsconfig.test.json",
+        "test:integration": "bash test/run-services.sh integration",
+        "test:e2e": "bash test/run-services.sh e2e",
+        "test:all": "bash test/run-services.sh all",
+        "test:coverage:all": "bash test/run-services.sh all --coverage"
     },
     "keywords": [],
     "author": "",
@@ -55,7 +65,10 @@
     "devDependencies": {
         "@types/fs-extra": "^11.0.4",
         "@types/node": "^26.5.1",
+        "@vitest/coverage-v8": "^5.1.2",
+        "@vitest/ui": "^5.1.2",
         "tsx": "^4.23.13",
-        "typescript": "^7.0.2"
+        "typescript": "^7.0.2",
+        "vitest": "^5.1.2"
     }
 }

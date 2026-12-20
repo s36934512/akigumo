@@ -1,0 +1,332 @@
+import { randomUUID } from "node:crypto";
+import { expect, test } from "vitest";
+
+import { driver } from "#app/infrastructure/database/neo4j.js";
+import { prisma } from "#app/infrastructure/database/prisma.js";
+import { ResponseSchema as orderResponse } from "#app/modules/archive/archive-order/api/schema.js";
+import { ResponseSchema as parentResponse } from "#app/modules/archive/archive-parents/api/schema.js";
+
+import {
+    archiveParent,
+    root,
+    seedArchive,
+    seedPlacement,
+} from "../support/archive.js";
+import { useBackend } from "../support/http.js";
+
+const { send, submit } = useBackend();
+
+test("rejects invalid writes before creating a workflow", async () => {
+    for (const [path, input] of [
+        ["/archive/create", { name: " ", type: "WORK" }],
+        ["/archive/create", { name: "file", type: "FILE_CONTAINER" }],
+        ["/archive/attach", { parent: root, childArchiveIdList: [] }],
+        ["/archive/reorder", { parent: root, orderedArchiveIdList: ["bad"] }],
+        ["/archive/restore", []],
+    ] as const)
+        expect((await send(path, input)).status).toBe(400);
+    expect(await prisma.workflowState.count()).toBe(0);
+    expect(await prisma.outbox.count()).toBe(0);
+});
+
+test("creates a root work, attaches it twice without duplicating or losing either parent, and reorders one scope", async () => {
+    const parentId = await seedArchive("Collection", "COLLECTION");
+    const sibling = await seedArchive("Sibling");
+    await seedPlacement(parentId, sibling, "a0");
+    const parent = archiveParent(parentId);
+    const created = await submit("/archive/create", {
+        name: "  Autumn  ",
+        type: "WORK",
+    });
+    expect(created).toMatchObject({ status: "SUCCESS", lastError: null });
+    const work = await prisma.archive.findFirstOrThrow({
+        where: { name: "Autumn" },
+    });
+    expect(work.status).toBe("DRAFT");
+    const childArchiveIdList = [work.id];
+    for (let n = 0; n < 2; n++)
+        expect(
+            (await submit("/archive/attach", { parent, childArchiveIdList }))
+                .status,
+        ).toBe("SUCCESS");
+    const response = await send("/archive/parents", { archiveId: work.id });
+    expect(response.status).toBe(200);
+    expect(parentResponse.parse(await response.json()).parentList).toEqual([
+        root,
+        { ...parent, archiveType: "COLLECTION", name: "Collection" },
+    ]);
+    async function readOrder() {
+        const result = await send("/archive/order-list", { parent });
+        expect(result.status).toBe(200);
+        return orderResponse.parse(await result.json()).orderedChildIdList;
+    }
+    expect(await readOrder()).toEqual([sibling, work.id]);
+    expect(
+        (
+            await submit("/archive/reorder", {
+                parent,
+                orderedArchiveIdList: [work.id, sibling],
+            })
+        ).status,
+    ).toBe("SUCCESS");
+    expect(await readOrder()).toEqual([work.id, sibling]);
+    expect(await prisma.archive.count()).toBe(3);
+});
+
+test("attaching an ancestor must not create a containment cycle", async () => {
+    const a = await seedArchive("A", "COLLECTION");
+    const b = await seedArchive("B", "COLLECTION");
+    await seedPlacement(a, b, "a0");
+    const outcome = await submit("/archive/attach", {
+        parent: archiveParent(b),
+        childArchiveIdList: [a],
+    });
+    const { records } = await driver.executeQuery(
+        "MATCH (a:Archive {id:$a})-[:CONTAINS*1..]->(a) RETURN a.id",
+        { a },
+    );
+    expect({ cycles: records.length, status: outcome.status }).toEqual({
+        cycles: 0,
+        status: "FAILED",
+    });
+});
+
+test("missing Archive detail follows the documented 404 response", async () => {
+    expect(
+        (await send("/archive/id", { archiveId: randomUUID() })).status,
+    ).toBe(404);
+});
+
+test("deleting a subtree preserves the external parent's shared descendants and a prior batch", async () => {
+    const a = await seedArchive("Deleted", "COLLECTION"),
+        b = await seedArchive("Outside", "COLLECTION");
+    const shared = await seedArchive("Shared", "SERIES"),
+        leaf = await seedArchive("Leaf"),
+        old = await seedArchive("Older");
+    const oldBatch = randomUUID();
+    await seedPlacement(null, a, "a0");
+    await seedPlacement(null, b, "a1");
+    await seedPlacement(a, shared, "a0");
+    await seedPlacement(b, shared, "a0");
+    await seedPlacement(shared, leaf, "a0");
+    await seedPlacement(a, old, "a1", oldBatch);
+    const outcome = await submit(
+        "/archive",
+        { parent: root, archiveIdList: [a] },
+        "DELETE",
+    );
+    expect(outcome.status).toBe("SUCCESS");
+    const batch = await prisma.archiveDeletion.findFirstOrThrow({
+        include: { itemList: true },
+    });
+    expect(batch).toMatchObject({
+        parentType: "ROOT",
+        itemList: [{ archiveId: a, resolution: null }],
+    });
+    const { records } = await driver.executeQuery(
+        "MATCH (p)-[r:CONTAINS]->(n) RETURN coalesce(p.id,'ROOT') AS parent,n.id AS child,r.deletionId AS batch,r.deletedAt IS NOT NULL AS deleted",
+    );
+    const edgeList = records.map((r) => r.toObject());
+    expect(edgeList).toHaveLength(6);
+    expect(edgeList).toEqual(
+        expect.arrayContaining([
+            { parent: "ROOT", child: a, batch: batch.id, deleted: true },
+            { parent: "ROOT", child: b, batch: null, deleted: false },
+            { parent: a, child: shared, batch: batch.id, deleted: true },
+            { parent: b, child: shared, batch: null, deleted: false },
+            { parent: shared, child: leaf, batch: null, deleted: false },
+            { parent: a, child: old, batch: oldBatch, deleted: true },
+        ]),
+    );
+});
+test("partial restore reactivates only requested placements and reconciles the relational ledger", async () => {
+    const a = await seedArchive("A"),
+        b = await seedArchive("B"),
+        other = await seedArchive("Earlier");
+    const batch = await prisma.archiveDeletion.create({
+        data: {
+            parentType: "ROOT",
+            itemList: { create: [{ archiveId: a }, { archiveId: b }] },
+        },
+    });
+    const otherId = randomUUID();
+    await seedPlacement(null, a, "a0", batch.id);
+    await seedPlacement(null, b, "a1", batch.id);
+    await seedPlacement(null, other, "a2", otherId);
+    const outcome = await submit("/archive/restore", [
+        { deletionId: batch.id, excludedArchiveIdList: [b] },
+    ]);
+    const { records } = await driver.executeQuery(
+        "MATCH (:Root)-[r:CONTAINS]->(a) RETURN a.id AS id,r.deletionId AS batch,r.deletedAt IS NOT NULL AS deleted ORDER BY r.position",
+    );
+    expect(records.map((r) => r.toObject())).toEqual([
+        { id: a, batch: null, deleted: false },
+        { id: b, batch: batch.id, deleted: true },
+        { id: other, batch: otherId, deleted: true },
+    ]);
+    expect.soft(outcome).toMatchObject({ status: "SUCCESS", lastError: null });
+    const itemList = await prisma.archiveDeletionItem.findMany({
+        where: { deletionId: batch.id },
+    });
+    expect(itemList.find((item) => item.archiveId === a)).toMatchObject({
+        resolution: "RESTORED",
+        resolvedAt: expect.any(Date),
+    });
+    expect(itemList.find((item) => item.archiveId === b)).toMatchObject({
+        resolution: null,
+        resolvedAt: null,
+    });
+});
+test("out-of-scope exclusion leaves the entire batch deleted", async () => {
+    const id = await seedArchive("A");
+    const batch = await prisma.archiveDeletion.create({
+        data: { parentType: "ROOT", itemList: { create: { archiveId: id } } },
+    });
+    await seedPlacement(null, id, "a0", batch.id);
+    const outcome = await submit("/archive/restore", [
+        { deletionId: batch.id, excludedArchiveIdList: [randomUUID()] },
+    ]);
+    expect(outcome.status).toBe("FAILED");
+    const { records } = await driver.executeQuery(
+        "MATCH (:Root)-[r:CONTAINS]->(:Archive {id:$id}) WHERE r.deletedAt IS NOT NULL RETURN r.deletionId AS batch",
+        { id },
+    );
+    expect(records.map((r) => r.get("batch"))).toEqual([batch.id]);
+    expect(await prisma.archiveDeletionItem.findFirst()).toMatchObject({
+        archiveId: id,
+        resolvedAt: null,
+    });
+});
+
+test.each([
+    ["WORK", "WORK"],
+    ["SERIES", "COLLECTION"],
+] as const)(
+    "create respects the current parent picker restriction %s → %s",
+    async (parentType, type) => {
+        const parentId = await seedArchive("Parent", parentType);
+        await seedPlacement(null, parentId, "a0");
+        await submit("/archive/create", {
+            name: "Forbidden",
+            type,
+            parentList: [archiveParent(parentId)],
+        });
+        const { records } = await driver.executeQuery(
+            "MATCH (:Archive {id:$parentId})-[:CONTAINS]->(n:Archive) RETURN n.id",
+            { parentId },
+        );
+        expect(records).toHaveLength(0);
+    },
+);
+test("create supports a WORK shared by SERIES and COLLECTION without implicit ROOT", async () => {
+    const series = await seedArchive("Series", "SERIES"),
+        collection = await seedArchive("Collection", "COLLECTION");
+    await seedPlacement(null, series, "a0");
+    await seedPlacement(null, collection, "a1");
+    const parentList = [archiveParent(series), archiveParent(collection)];
+    const outcome = await submit("/archive/create", {
+        name: "Shared",
+        type: "WORK",
+        parentList,
+    });
+    expect(outcome.status).toBe("SUCCESS");
+    const work = await prisma.archive.findFirstOrThrow({
+        where: { name: "Shared" },
+    });
+    const response = await send("/archive/parents", { archiveId: work.id });
+    expect(parentResponse.parse(await response.json()).parentList).toEqual([
+        {
+            ...archiveParent(collection),
+            archiveType: "COLLECTION",
+            name: "Collection",
+        },
+        { ...archiveParent(series), archiveType: "SERIES", name: "Series" },
+    ]);
+});
+test("reorder accepts the complete active list even with a deleted placement", async () => {
+    const a = await seedArchive("A"),
+        b = await seedArchive("B"),
+        c = await seedArchive("C");
+    await seedPlacement(null, a, "a0");
+    await seedPlacement(null, b, "a1", randomUUID());
+    await seedPlacement(null, c, "a2");
+    const order = async () =>
+        orderResponse.parse(
+            await (await send("/archive/order-list", { parent: root })).json(),
+        ).orderedChildIdList;
+    expect(await order()).toEqual([a, c]);
+    const result = await submit("/archive/reorder", {
+        parent: root,
+        orderedArchiveIdList: [c, a],
+    });
+    expect({ status: result.status, order: await order() }).toEqual({
+        status: "SUCCESS",
+        order: [c, a],
+    });
+});
+test("a membership change invalidates an HTTP cursor, malformed input is a client error", async () => {
+    const a = await seedArchive("A"),
+        b = await seedArchive("B");
+    await seedPlacement(null, a, "a0");
+    await seedPlacement(null, b, "a1");
+    const query = { type: "LIST_ARCHIVE", scope: root, pageSize: 1 };
+    const read = (cursor?: string) =>
+        send("/archive/query", { query: { ...query, cursor } });
+    const first = await read();
+    expect(first.status).toBe(200);
+    const page = await first.json();
+    expect(page).toMatchObject({
+        type: "LIST_ARCHIVE",
+        data: {
+            archiveList: [
+                {
+                    archive: { id: a },
+                    placement: { parent: root, position: "a0" },
+                },
+            ],
+            pagination: { total: 2, nextCursor: expect.any(String) },
+        },
+    });
+    expect((await read("bad")).status).toBe(400);
+    expect(
+        (await submit("/archive/create", { name: "New", type: "WORK" })).status,
+    ).toBe("SUCCESS");
+    const stale = await read(page.data.pagination.nextCursor);
+    expect(stale.status).toBe(409);
+    expect(await stale.text()).toBe("CURSOR_STALE");
+});
+test("cover update persists the selected order and clearing restores placement order", async () => {
+    const archiveId = await seedArchive("Work"),
+        a = await seedArchive("A", "FILE_CONTAINER"),
+        b = await seedArchive("B", "FILE_CONTAINER");
+    await seedPlacement(archiveId, a, "a0");
+    await seedPlacement(archiveId, b, "a1");
+    for (const id of [a, b]) {
+        const file = await prisma.file.create({
+            data: { physicalPath: import.meta.filename, mimeType: "image/png" },
+        });
+        await driver.executeQuery(
+            "MATCH (a:Archive {id:$id}) CREATE (a)-[:CONTAINS]->(:File {id:$fileId})",
+            { id, fileId: file.id },
+        );
+    }
+    async function update(orderedContainerIdList: string[]) {
+        expect(
+            (
+                await submit("/archive/cover/update", {
+                    archiveId,
+                    orderedContainerIdList,
+                })
+            ).status,
+        ).toBe("SUCCESS");
+        return (await send("/archive/cover", { archiveId })).json();
+    }
+    expect(await update([b, a])).toMatchObject({
+        custom: true,
+        coverList: [{ containerId: b }, { containerId: a }],
+    });
+    expect(await update([])).toMatchObject({
+        custom: false,
+        coverList: [{ containerId: a }],
+    });
+});
