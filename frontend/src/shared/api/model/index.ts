@@ -10,6 +10,8 @@ export * from './deleteApiV1ArchiveBody';
 export * from './deleteApiV1ArchiveBodyParent';
 export * from './deleteApiV1Ontology202';
 export * from './deleteApiV1OntologyBody';
+export * from './getApiV1ArchiveReorderWorkflowId200';
+export * from './getApiV1ArchiveReorderWorkflowId200Status';
 export * from './getApiV1DownloadFileId404';
 export * from './getApiV1RawFileId404';
 export * from './getApiV1Search200';

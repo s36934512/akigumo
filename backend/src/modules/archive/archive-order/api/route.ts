@@ -29,5 +29,6 @@ export const route = createRoute({
         400: {
             description: "請求格式錯誤",
         },
+        404: { description: "找不到指定的 Parent" },
     },
 });

@@ -11,5 +11,6 @@ export type ArchiveOrderListQuery = z.infer<typeof ArchiveOrderListQuerySchema>;
 export const RequestSchema = ArchiveOrderListQuerySchema;
 
 export const ResponseSchema = z.object({
+    collectionRevision: z.string().regex(/^\d+$/),
     orderedChildIdList: z.uuid().array(),
 });

@@ -18,6 +18,7 @@ import type {
   DeleteApiV1ArchiveBody,
   DeleteApiV1Ontology202,
   DeleteApiV1OntologyBody,
+  GetApiV1ArchiveReorderWorkflowId200,
   GetApiV1Search200,
   GetApiV1SearchParams,
   GetApiV1StatisticsOverview200,
@@ -406,6 +407,18 @@ export class DefaultService {
       );
     }
   /**
+ * @summary 查詢 Archive 排序結果
+ */
+ getApiV1ArchiveReorderWorkflowId<TData = GetApiV1ArchiveReorderWorkflowId200>(
+    workflowId: string,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/reorder/${workflowId}`, method: 'GET'
+    },
+      this.http,
+      );
+    }
+  /**
  * 提交檔案還原請求，並回傳流程追蹤 ID。
  * @summary 還原檔案
  */
@@ -633,6 +646,7 @@ export type PostApiV1ArchiveOrderListClientResult = NonNullable<PostApiV1Archive
 export type PostApiV1ArchiveParentsClientResult = NonNullable<PostApiV1ArchiveParents200>
 export type PostApiV1ArchiveQueryClientResult = NonNullable<PostApiV1ArchiveQuery200>
 export type PostApiV1ArchiveReorderClientResult = NonNullable<PostApiV1ArchiveReorder202>
+export type GetApiV1ArchiveReorderWorkflowIdClientResult = NonNullable<GetApiV1ArchiveReorderWorkflowId200>
 export type PostApiV1ArchiveRestoreClientResult = NonNullable<PostApiV1ArchiveRestore202>
 export type PostApiV1ArchiveTrashQueryClientResult = NonNullable<PostApiV1ArchiveTrashQuery200>
 export type PostApiV1ArchiveIntentClientResult = NonNullable<PostApiV1ArchiveIntent200>

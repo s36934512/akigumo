@@ -1,6 +1,6 @@
 import { createRoute } from "@hono/zod-openapi";
 
-import { RequestSchema, ResponseSchema } from "./schema.js";
+import { RequestSchema, ResponseSchema, StatusSchema } from "./schema.js";
 
 export const route = createRoute({
     method: "post",
@@ -17,6 +17,7 @@ export const route = createRoute({
         },
     },
     responses: {
+        409: { description: "集合版本或成員已變更" },
         202: {
             content: {
                 "application/json": {
@@ -25,5 +26,19 @@ export const route = createRoute({
             },
             description: "排序更新工作已接受",
         },
+    },
+});
+
+export const statusRoute = createRoute({
+    method: "get",
+    path: "/archive/reorder/{workflowId}",
+    summary: "查詢 Archive 排序結果",
+    request: { params: ResponseSchema },
+    responses: {
+        200: {
+            content: { "application/json": { schema: StatusSchema } },
+            description: "排序工作狀態",
+        },
+        404: { description: "找不到排序工作" },
     },
 });

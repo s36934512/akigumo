@@ -1,31 +1,16 @@
-import { z } from "zod";
+import { ArchiveReorderSchema } from "#app/modules/archive/archive-reorder/api/schema.js";
 
 import { buildGraphOperation } from "../core/operation.js";
 import { defineGraphSyncTask } from "../core/task.js";
 
-const PayloadSchema = z
-    .object({
-        parent: z.discriminatedUnion("type", [
-            z.object({
-                type: z.literal("ROOT"),
-            }),
-            z.object({
-                type: z.literal("ARCHIVE"),
-                archiveId: z.uuid(),
-            }),
-        ]),
-        orderedArchiveIdList: z.uuid().array().min(1),
-    })
-    .refine(
-        ({ orderedArchiveIdList }) =>
-            new Set(orderedArchiveIdList).size === orderedArchiveIdList.length,
-        "Archive ID 不可重複",
-    );
-
 export const archiveReorderTask = defineGraphSyncTask({
     name: "archive-reorder",
-    schema: PayloadSchema,
-    execute: async ({ parent, orderedArchiveIdList }) => {
+    schema: ArchiveReorderSchema,
+    execute: async ({
+        parent,
+        orderedArchiveIdList,
+        expectedCollectionRevision,
+    }) => {
         return buildGraphOperation("CONTAINS_POSITION", {
             action: "REORDER_BATCH",
             parentType: parent.type,
@@ -33,6 +18,7 @@ export const archiveReorderTask = defineGraphSyncTask({
                 ? { parentId: parent.archiveId }
                 : {}),
             orderedChildIdList: orderedArchiveIdList,
+            expectedCollectionRevision,
         });
     },
 });

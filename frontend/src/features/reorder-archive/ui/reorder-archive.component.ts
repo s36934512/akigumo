@@ -1,4 +1,5 @@
-import { moveItemInArray } from "@angular/cdk/drag-drop";
+import type { CdkDragDrop } from "@angular/cdk/drag-drop";
+import { HttpErrorResponse } from "@angular/common/http";
 import {
     Component,
     computed,
@@ -13,9 +14,22 @@ import { injectInfiniteQuery, injectQuery } from "@tanstack/angular-query";
 import {
     type ArchiveCollectionFilter,
     ArchiveCollectionQuery,
-    mergeArchiveList,
 } from "#app/entities/archive";
-import { injectReorderArchiveMutation } from "../mutation/reorder-archive.mutation";
+import type { PostApiV1ArchiveQuery200Output } from "#app/shared/api/generated-zod/model";
+import {
+    ArchiveOrderUnconfirmedError,
+    injectReorderArchiveMutation,
+} from "../mutation/reorder-archive.mutation";
+import { moveArchiveGroup } from "./move-archive-group";
+
+type ArchiveItem =
+    PostApiV1ArchiveQuery200Output["data"]["archiveList"][number];
+
+interface OrderSnapshot {
+    revision: string;
+    idList: string[];
+    itemMap: Map<string, ArchiveItem>;
+}
 
 @Component({
     selector: "feature-reorder-archive",
@@ -28,6 +42,7 @@ export class ReorderArchiveComponent {
 
     readonly filter = input.required<ArchiveCollectionFilter>();
     readonly disabled = input(false);
+    readonly selectedIdSet = input<ReadonlySet<string>>(new Set());
 
     private readonly parent = computed(() => {
         const scope = this.filter().scope;
@@ -51,14 +66,14 @@ export class ReorderArchiveComponent {
         source: this.filter,
         computation: (): string | null => null,
     });
-    private readonly originalIdList = linkedSignal({
+    private readonly snapshot = linkedSignal({
         source: this.filter,
-        computation: (): string[] | null => null,
+        computation: (): OrderSnapshot | null => null,
     });
     private readonly orderedIdList = linkedSignal(
-        () => this.originalIdList() ?? [],
+        () => this.snapshot()?.idList ?? [],
     );
-    readonly active = computed(() => this.originalIdList() !== null);
+    readonly active = computed(() => this.snapshot() !== null);
 
     readonly canStart = computed(() => {
         const { search, archiveType, sort } = this.filter();
@@ -75,19 +90,14 @@ export class ReorderArchiveComponent {
         );
     });
 
-    private readonly archiveMap = computed(() => {
-        const itemList = mergeArchiveList(this.fullQuery.data()?.pages);
-        return new Map(itemList.map((item) => [item.archive.id, item]));
-    });
-
     readonly archiveList = computed(() => {
-        const itemMap = this.archiveMap();
-        return this.orderedIdList()
-            .map((id) => itemMap.get(id))
-            .filter((item) => item !== undefined);
+        const snapshot = this.snapshot();
+        return snapshot
+            ? this.orderedIdList().map((id) => snapshot.itemMap.get(id)!)
+            : [];
     });
     protected readonly changed = computed(() => {
-        const original = this.originalIdList();
+        const original = this.snapshot()?.idList;
         return (
             !!original &&
             this.orderedIdList().some((id, index) => id !== original[index])
@@ -109,12 +119,24 @@ export class ReorderArchiveComponent {
                 return;
             }
             // Manual ordering must cover every child, including pages outside the visible window.
+            const idList = order.data.orderedChildIdList;
+            const cursorSet = new Set<string>();
             let result = await this.fullQuery.refetch();
             while (
                 isCurrent() &&
                 result.isSuccess &&
-                result.data.pages.at(-1)?.pagination.nextCursor
+                result.data.pages.at(-1)?.pagination.hasNextPage
             ) {
+                const cursor = result.data.pages.at(-1)?.pagination.nextCursor;
+                if (
+                    !cursor ||
+                    cursorSet.has(cursor) ||
+                    result.data.pages.length >= idList.length
+                ) {
+                    this.error.set("分頁資料不完整，請重新載入後再試。");
+                    return;
+                }
+                cursorSet.add(cursor);
                 result = await this.fullQuery.fetchNextPage({
                     cancelRefetch: false,
                 });
@@ -124,9 +146,22 @@ export class ReorderArchiveComponent {
                 this.error.set("無法載入完整清單，請重試。");
                 return;
             }
-            const itemList = mergeArchiveList(result.data.pages);
-            const idList = order.data.orderedChildIdList;
+            const pageList = result.data.pages;
+            const itemList = pageList.flatMap((page) => page.archiveList);
+            const itemMap = new Map(
+                itemList.map((item) => [item.archive.id, item]),
+            );
             if (
+                !idList.length ||
+                pageList[0]?.pagination.hasPreviousPage ||
+                pageList.at(-1)?.pagination.hasNextPage ||
+                pageList.some(
+                    (page) =>
+                        page.pagination.total !== idList.length ||
+                        page.pagination.hasNextPage !==
+                            !!page.pagination.nextCursor,
+                ) ||
+                itemMap.size !== idList.length ||
                 itemList.length !== idList.length ||
                 itemList.some(
                     (item, index) => item.archive.id !== idList[index],
@@ -135,41 +170,78 @@ export class ReorderArchiveComponent {
                 this.error.set("清單與排列順序不一致，請重新載入後再試。");
                 return;
             }
-            this.originalIdList.set([...idList]);
+            if ([...this.selectedIdSet()].some((id) => !itemMap.has(id))) {
+                this.error.set("選取項目已不在此集合，請清除選取後重試。");
+                return;
+            }
+            // A cache reset or graph notification must not change indices during a drag.
+            this.snapshot.set({
+                idList,
+                itemMap,
+                revision: order.data.collectionRevision,
+            });
         } finally {
             this.preparing.set(false);
         }
     }
 
-    move(previousIndex: number, currentIndex: number): void {
-        if (!this.active() || this.saving() || previousIndex === currentIndex)
+    drop(event: CdkDragDrop<unknown>): void {
+        if (
+            !event.isPointerOverContainer ||
+            event.previousContainer !== event.container ||
+            event.item.data !== this.orderedIdList()[event.previousIndex]
+        )
             return;
-        const nextList = [...this.orderedIdList()];
-        moveItemInArray(nextList, previousIndex, currentIndex);
-        this.orderedIdList.set(nextList);
+        this.move(event.previousIndex, event.currentIndex);
+    }
+
+    move(previousIndex: number, currentIndex: number): void {
+        if (!this.active() || this.saving()) return;
+        this.orderedIdList.update((list) =>
+            moveArchiveGroup(
+                list,
+                this.selectedIdSet(),
+                previousIndex,
+                currentIndex,
+            ),
+        );
     }
 
     protected cancel(): void {
-        this.originalIdList.set(null);
+        this.snapshot.set(null);
         this.error.set(null);
     }
 
     protected save(): void {
-        if (!this.changed() || this.saving()) return;
+        const snapshot = this.snapshot();
+        if (!snapshot || !this.changed() || this.saving()) return;
         const filter = this.filter();
         this.error.set(null);
         this.mutation.mutate(
             {
                 parent: this.parent(),
+                expectedCollectionRevision: snapshot.revision,
                 orderedArchiveIdList: this.orderedIdList(),
             },
             {
                 onSuccess: () => {
                     if (filter === this.filter()) this.cancel();
                 },
-                onError: () => {
-                    if (filter === this.filter())
-                        this.error.set("無法儲存排列順序，請重試。");
+                onError: (error) => {
+                    if (filter !== this.filter()) return;
+                    this.cancel();
+                    if (error instanceof ArchiveOrderUnconfirmedError) {
+                        this.error.set(
+                            "已送出排序，但尚未確認結果。請重新載入清單後確認。",
+                        );
+                        return;
+                    }
+                    this.error.set(
+                        error instanceof HttpErrorResponse &&
+                            error.status === 409
+                            ? "集合已變更，請依最新順序重新操作。"
+                            : "無法儲存排列順序，請確認最新清單後重試。",
+                    );
                 },
             },
         );

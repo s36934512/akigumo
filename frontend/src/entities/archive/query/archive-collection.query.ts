@@ -15,6 +15,7 @@ import {
 } from "../api/archive.api";
 import {
     archiveCollectionQueryKey,
+    archiveInfiniteCollectionPrefix,
     archiveInfiniteCollectionQueryKey,
     archiveOrderListQueryKey,
 } from "./archive.key";
@@ -74,6 +75,21 @@ export class ArchiveCollectionQuery {
             queryKey: archiveOrderListQueryKey(query),
             queryFn: () => this.archiveApi.getOrderList(query),
         });
+    }
+
+    public async resetOrder(parent: PostApiV1ArchiveOrderListBody["parent"]) {
+        const scope = parent.type === "ROOT"
+            ? parent
+            : { type: "PARENT" as const, parentId: parent.archiveId };
+        // Refetching an evicted window would start from a stale pageParam.
+        // Reset also discards both prefetch chains via the cache subscription.
+        await Promise.all([
+            this.client.resetQueries({ queryKey: archiveOrderListQueryKey({ parent }) }),
+            this.client.resetQueries({ queryKey: archiveCollectionQueryKey({ scope }) }),
+            this.client.resetQueries({
+                queryKey: archiveInfiniteCollectionPrefix({ scope }),
+            }),
+        ]);
     }
 
     public collection(filter: ArchiveCollectionFilter) {

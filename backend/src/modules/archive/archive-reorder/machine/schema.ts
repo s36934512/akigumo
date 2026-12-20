@@ -11,6 +11,7 @@ import { ArchiveReorderEvent } from "../core/processor/reorder.js";
 
 const ContextSchema = MachineContextSchema.extend({
     parent: ArchiveParentSchema.nullable(),
+    expectedCollectionRevision: z.string().optional(),
     orderedArchiveIdList: z.uuid().array().nullable(),
 });
 

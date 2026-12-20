@@ -9,10 +9,7 @@ export const machineActions = {
     handleReorderSuccess({ event }: { event: MachineEvents }) {
         assertEvent(event, ArchiveReorderEvent.SUCCEEDED);
 
-        return {
-            parent: event.data.parent,
-            orderedArchiveIdList: event.data.orderedArchiveIdList,
-        };
+        return event.data;
     },
 
     handleFailure({ event }: { event: MachineEvents }) {

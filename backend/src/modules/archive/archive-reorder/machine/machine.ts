@@ -28,6 +28,7 @@ export const machine = setup({
             return {
                 nextIntent: createSyncIntentOutbox("archive-reorder", {
                     parent: context.parent,
+                    expectedCollectionRevision: context.expectedCollectionRevision,
                     orderedArchiveIdList: context.orderedArchiveIdList,
                 }),
             };

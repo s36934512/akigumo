@@ -6,7 +6,10 @@
  */
 import * as zod from 'zod';
 
+export const postApiV1ArchiveOrderList200CollectionRevisionRegExp = new RegExp('^\\d+$');
+
 export const PostApiV1ArchiveOrderList200 = zod.object({
+  "collectionRevision": zod.string().regex(postApiV1ArchiveOrderList200CollectionRevisionRegExp),
   "orderedChildIdList": zod.array(zod.uuid())
 })
 

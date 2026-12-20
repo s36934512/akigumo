@@ -47,7 +47,10 @@ export const archiveOrderListQueryKey = (
 export const archiveCollectionQueryKey = (filter: ArchiveCollectionFilter) =>
     [...archiveQueryKey, "collection", filter] as const;
 
+export const archiveInfiniteCollectionPrefix = (filter: ArchiveCollectionFilter) =>
+    [...archiveQueryKey, "infinite-collection", filter] as const;
+
 export const archiveInfiniteCollectionQueryKey = (
     filter: ArchiveCollectionFilter,
     maxPages: number,
-) => [...archiveQueryKey, "infinite-collection", filter, maxPages] as const;
+) => [...archiveInfiniteCollectionPrefix(filter), maxPages] as const;

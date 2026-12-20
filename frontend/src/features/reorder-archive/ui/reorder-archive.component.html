@@ -2,7 +2,13 @@
     <div class="mb-4 flex items-center justify-between">
         <div>
             <p class="font-medium">調整 Archive 順序</p>
-            <p class="text-sm text-zinc-400">拖曳項目以調整順序</p>
+            <p class="text-sm text-zinc-400">
+                @if (selectedIdSet().size > 1) {
+                    拖曳已選項目可一起移動 {{ selectedIdSet().size }} 筆
+                } @else {
+                    拖曳項目以調整順序，或從空白處框選多筆
+                }
+            </p>
         </div>
         <div class="flex gap-2">
             <button type="button" [disabled]="saving()" (click)="cancel()">取消</button>

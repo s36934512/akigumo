@@ -162,8 +162,8 @@ class ContainsPositionOperation(BaseOperation):
             RETURN
                 child.id AS childId,
                 relationship.position AS position,
-                'Delete' IN labels(child) AS isDeleted
-            ORDER BY relationship.position
+                relationship.deletedAt IS NOT NULL AS isDeleted
+            ORDER BY relationship.position, child.id
             """
             parameters = {"singletonKey": "ROOT"}
 
@@ -174,8 +174,8 @@ class ContainsPositionOperation(BaseOperation):
             RETURN
                 child.id AS childId,
                 relationship.position AS position,
-                'Delete' IN labels(child) AS isDeleted
-            ORDER BY relationship.position
+                relationship.deletedAt IS NOT NULL AS isDeleted
+            ORDER BY relationship.position, child.id
             """
             parameters = {"parentId": payload["parentId"]}
 
@@ -412,7 +412,12 @@ class ContainsPositionOperation(BaseOperation):
         tx: AsyncManagedTransaction,
         payload: dict[str, Any],
     ) -> OperationResult:
-        await self._lock_parent(tx, payload)
+        parent = await self._lock_parent(tx, payload)
+        expected_revision = payload.get("expectedCollectionRevision")
+        if expected_revision is not None and expected_revision != str(
+            parent.get("_collectionRevision", 1)
+        ):
+            raise ValueError("ARCHIVE_ORDER_STALE")
 
         children = await self._get_children(tx, payload)
 
@@ -436,8 +441,7 @@ class ContainsPositionOperation(BaseOperation):
                 metadata={"reordered": False, "updatedCount": 0},
             )
 
-        # 包含 deleted Archive 的 position。
-        position_map = {item["childId"]: item["position"] for item in children}
+        position_map = {item["childId"]: item["position"] for item in visible_children}
 
         # 依照 deleted Archive 的原始位置建立區間。
         # 注意：區間只限制 position 的產生範圍，
@@ -563,13 +567,14 @@ class ContainsPositionOperation(BaseOperation):
         if payload["parentType"] == "ROOT":
             query = """
             MATCH (parent:Root {singletonKey: $singletonKey})
+            SET parent._collectionRevision = coalesce(parent._collectionRevision, 1) + 1
+            WITH parent
             UNWIND $updates AS item
 
             MATCH (parent)-[relationship:CONTAINS]->
                 (child:Archive {id: item.childId})
             WHERE relationship.deletedAt IS NULL
 
-            SET parent._collectionRevision = coalesce(parent._collectionRevision, 1) + 1
             SET relationship.position = item.position
 
             RETURN child.id AS childId, relationship.position AS position
@@ -582,13 +587,14 @@ class ContainsPositionOperation(BaseOperation):
         else:
             query = """
             MATCH (parent:Archive {id: $parentId})
+            SET parent._collectionRevision = coalesce(parent._collectionRevision, 1) + 1
+            WITH parent
             UNWIND $updates AS item
 
             MATCH (parent)-[relationship:CONTAINS]->
                 (child:Archive {id: item.childId})
             WHERE relationship.deletedAt IS NULL
 
-            SET parent._collectionRevision = coalesce(parent._collectionRevision, 1) + 1
             SET relationship.position = item.position
             
             RETURN child.id AS childId, relationship.position AS position

@@ -8,6 +8,8 @@ import type { PostApiV1ArchiveReorderBodyParent } from './postApiV1ArchiveReorde
 
 export type PostApiV1ArchiveReorderBody = {
   parent: PostApiV1ArchiveReorderBodyParent;
+  /** @pattern ^\d+$ */
+  expectedCollectionRevision?: string;
   /** @minItems 1 */
   orderedArchiveIdList: string[];
 };

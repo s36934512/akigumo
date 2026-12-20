@@ -1,12 +1,15 @@
 import {
     CdkDrag,
     CdkDragPlaceholder,
+    CdkDragPreview,
     CdkDropList,
 } from "@angular/cdk/drag-drop";
+import { CdkScrollable } from "@angular/cdk/scrolling";
 import {
     afterNextRender,
     Component,
     computed,
+    DestroyRef,
     type ElementRef,
     effect,
     Injector,
@@ -19,8 +22,11 @@ import {
     untracked,
     viewChild,
 } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { MessageService } from "@openng/optimus-ui/api";
 import { DialogService } from "@openng/optimus-ui/dynamicdialog";
 import { injectInfiniteQuery } from "@tanstack/angular-query";
+import { take } from "rxjs";
 
 import {
     ArchiveCardComponent,
@@ -30,12 +36,16 @@ import {
     ArchiveSortSchema,
     type ArchiveType,
     archivePrefetchConfig,
+    getArchiveIconPath,
     mergeArchiveList,
 } from "#app/entities/archive";
 import { AttachArchiveDialogComponent } from "#app/features/attach-archive";
 import { CreateArchiveDialogComponent } from "#app/features/create-archive";
+import { DeleteArchiveDialogComponent } from "#app/features/delete-archive";
 import { ReorderArchiveComponent } from "#app/features/reorder-archive";
 import { UploadDropDirective } from "#app/features/upload-file";
+import { SelectionStore } from "#app/shared/model/selection-store";
+import { MarqueeSelectionDirective } from "#app/shared/ui/marquee-selection";
 import { OverlayCoordinatorService } from "#app/shared/ui/overlay-panel";
 
 import type {
@@ -51,24 +61,46 @@ import { ArchiveCollectionToolbarComponent } from "./archive-collection-toolbar/
         ArchiveCardComponent,
         ArchiveListItemComponent,
         UploadDropDirective,
+        MarqueeSelectionDirective,
         ArchiveCollectionToolbarComponent,
         CdkDrag,
         CdkDragPlaceholder,
+        CdkDragPreview,
+        CdkScrollable,
         CdkDropList,
     ],
     templateUrl: "./archive-collection.component.html",
     styleUrl: "./archive-collection.component.scss",
-    providers: [OverlayCoordinatorService, DialogService],
+    providers: [
+        OverlayCoordinatorService,
+        DialogService,
+        MessageService,
+        {
+            provide: SelectionStore,
+            useFactory: () =>
+                inject(SelectionStore, { skipSelf: true, optional: true }) ?? new SelectionStore(),
+        },
+    ],
 })
 export class ArchiveCollectionComponent {
     private readonly archiveCollectionQuery = inject(ArchiveCollectionQuery);
     private readonly dialogService = inject(DialogService);
+    private readonly destroyRef = inject(DestroyRef);
+    private readonly marquee = viewChild(MarqueeSelectionDirective);
+    readonly selection = inject(SelectionStore);
+    protected readonly getArchiveIconPath = getArchiveIconPath;
+
+    // Keep toolbar wrapping and live-region announcements stable until release.
+    protected readonly toolbarSelectionCount = linkedSignal({
+        source: () => this.marquee()?.active() ? null : this.selection.selectedCount(),
+        computation: (count, previous): number => count ?? previous?.value ?? 0,
+    });
 
     readonly scope = input.required<ArchiveScope>();
 
     readonly prefetchPageCount = input(archivePrefetchConfig.pageCount);
     readonly selectionMode = input(false);
-    readonly selectedIdSet = input<ReadonlySet<string>>(new Set());
+    readonly selectedIdSet = input<ReadonlySet<string>>();
 
     readonly archiveClick = output<string>();
     readonly archiveDoubleClick = output<string>();
@@ -212,7 +244,7 @@ export class ArchiveCollectionComponent {
                 ? previous.value
                 : list,
     }).asReadonly();
-    readonly isEmpty = computed(() => this.archiveList().length === 0);
+    readonly isEmpty = computed(() => !this.reorder()?.active() && this.archiveList().length === 0);
     readonly totalPage = computed(() => {
         const pagination = this.collectionQuery.data()?.pages[0]?.pagination;
         if (!pagination || !pagination.total) return 0;
@@ -234,6 +266,25 @@ export class ArchiveCollectionComponent {
     );
 
     constructor() {
+        // Keep the existing input for hosts that supply selection snapshots.
+        effect(() => {
+            const externalSet = this.selectedIdSet();
+            if (externalSet && externalSet !== untracked(this.selection.selectedIdSet)) {
+                this.selection.setSelected([...externalSet]);
+            }
+        });
+
+        let previousScope: string | undefined;
+        effect(() => {
+            const scope = this.scope();
+            const key = scope.type === "ROOT" ? scope.type : scope.parentId;
+            if (previousScope !== undefined && previousScope !== key) {
+                untracked(() => this.marquee()?.cancel());
+                this.selection.clearSelection();
+            }
+            previousScope = key;
+        });
+
         // A column change can move the entire final page into the preceding row.
         effect(() => {
             if (
@@ -273,7 +324,7 @@ export class ArchiveCollectionComponent {
         this.archiveMiddleClick.emit(archiveId);
     }
 
-    protected onCollectionScroll(viewport: HTMLElement): void {
+    protected onCollectionScroll(viewport: HTMLElement, edge?: "top" | "bottom"): void {
         this.pendingDirection = undefined;
         if (
             this.loadMode() !== "infinite" ||
@@ -282,11 +333,13 @@ export class ArchiveCollectionComponent {
         )
             return;
         if (
+            edge !== "bottom" &&
             viewport.scrollTop <= 80 &&
             this.collectionQuery.hasPreviousPage()
         ) {
             void this.previousPage();
         } else if (
+            edge !== "top" &&
             viewport.scrollHeight -
                 viewport.scrollTop -
                 viewport.clientHeight <=
@@ -379,6 +432,29 @@ export class ArchiveCollectionComponent {
             width: "40rem",
             modal: true,
         });
+    }
+
+    protected onDeleteSelection(): void {
+        const scope = this.scope();
+        const selectedSet = this.selection.selectedIdSet();
+        const dialog = this.dialogService.open(DeleteArchiveDialogComponent, {
+            header: "刪除 Archive",
+            width: "32rem",
+            modal: true,
+            inputValues: {
+                parent: scope.type === "ROOT"
+                    ? scope
+                    : { type: "ARCHIVE", archiveId: scope.parentId },
+                archiveIdList: [...selectedSet],
+            },
+        });
+        dialog?.onClose
+            .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+            .subscribe((result: { deleted?: boolean } | undefined) => {
+                if (result?.deleted && this.selection.selectedIdSet() === selectedSet) {
+                    this.selection.clearSelection();
+                }
+            });
     }
 
     protected onAttachArchive(): void {

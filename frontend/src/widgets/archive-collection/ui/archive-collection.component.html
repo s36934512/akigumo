@@ -2,6 +2,7 @@
     <feature-reorder-archive
         #reorder
         [filter]="filter()"
+        [selectedIdSet]="selection.selectedIdSet()"
         [disabled]="selectionMode() || collectionQuery.isFetching()"
     />
     <section
@@ -22,10 +23,36 @@
                 (enterReorder)="reorder.start()"
                 (createArchive)="onCreateArchive()"
                 (attachArchive)="onAttachArchive()"
-            />
+            >
+                @if (toolbarSelectionCount() && !selectionMode()) {
+                    <span role="status">已選取 {{ toolbarSelectionCount() }} 筆</span>
+                    <button type="button" [disabled]="marquee.active()" (click)="selection.clearSelection()">
+                        清除選取
+                    </button>
+                    <button
+                        type="button"
+                        class="text-red-400"
+                        [disabled]="marquee.active()"
+                        (click)="onDeleteSelection()"
+                    >
+                        刪除選取項目
+                    </button>
+                }
+            </widget-archive-collection-toolbar>
         }
 
-        <div #viewport (scroll)="onCollectionScroll(viewport)" class="archive-collection__viewport min-h-0 flex-1 overflow-auto">
+        <div
+            #viewport
+            cdkScrollable
+            sharedMarqueeSelection
+            #marquee="sharedMarqueeSelection"
+            [sharedMarqueeDisabled]="
+                isDraggingFiles() || isDraggingArchive() || reorder.saving() || reorder.preparing()
+            "
+            (marqueeEdge)="onCollectionScroll(viewport, $event)"
+            (scroll)="onCollectionScroll(viewport)"
+            class="archive-collection__viewport relative min-h-0 flex-1 overflow-auto"
+        >
             @if (collectionQuery.isPending() && isEmpty()) {
                 <div class="grid min-h-40 place-items-center text-zinc-400">
                     <p>載入 Archive 中...</p>
@@ -67,7 +94,7 @@
                     cdkDropList
                     [cdkDropListOrientation]="grid ? 'mixed' : 'vertical'"
                     [cdkDropListDisabled]="dragDisabled"
-                    (cdkDropListDropped)="reorder.move($event.previousIndex, $event.currentIndex)"
+                    (cdkDropListDropped)="reorder.drop($event)"
                 >
                     @for (
                         item of reorder.active() ? reorder.archiveList() : archiveList();
@@ -75,7 +102,9 @@
                     ) {
                         <div
                             class="archive-collection__drag-item"
+                            [attr.data-marquee-id]="item.archive.id"
                             cdkDrag
+                            [cdkDragData]="item.archive.id"
                             [cdkDragDisabled]="dragDisabled"
                             (cdkDragStarted)="isDraggingArchive.set(true)"
                             (cdkDragEnded)="isDraggingArchive.set(false)"
@@ -85,26 +114,37 @@
                                     archive: item.archive,
                                     currentFileId: item.currentFileId ?? null,
                                 };
-                            @let selected = selectedIdSet().has(item.archive.id);
+                            @let selected = selection.isSelected(item.archive.id);
+                            @if (reorder.active() && selected && selection.selectedCount() > 1) {
+                                <ng-template cdkDragPreview>
+                                    <div class="archive-collection__group-preview">
+                                        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                            <path [attr.d]="getArchiveIconPath(item.archive.type)" />
+                                        </svg>
+                                        <span class="truncate">{{ item.archive.name }}</span>
+                                        <strong>{{ selection.selectedCount() }} 筆</strong>
+                                    </div>
+                                </ng-template>
+                            }
                             @if (grid) {
                                 <entity-archive-card
                                     [item]="archiveItem"
                                     [scope]="scope()"
                                     [selected]="selected"
-                                    [overlayDisabled]="isDraggingArchive()"
-                                    (archiveClick)="archiveClick.emit($event)"
-                                    (archiveDoubleClick)="onArchiveDoubleClick($event)"
-                                    (archiveMiddleClick)="onArchiveMiddleClick($event)"
+                                    [overlayDisabled]="isDraggingArchive() || marquee.active()"
+                                    (archiveClick)="!reorder.active() && archiveClick.emit($event)"
+                                    (archiveDoubleClick)="!reorder.active() && onArchiveDoubleClick($event)"
+                                    (archiveMiddleClick)="!reorder.active() && onArchiveMiddleClick($event)"
                                 />
                             } @else {
                                 <entity-archive-list-item
                                     [item]="archiveItem"
                                     [scope]="scope()"
                                     [selected]="selected"
-                                    [overlayDisabled]="isDraggingArchive()"
-                                    (archiveClick)="archiveClick.emit($event)"
-                                    (archiveDoubleClick)="onArchiveDoubleClick($event)"
-                                    (archiveMiddleClick)="onArchiveMiddleClick($event)"
+                                    [overlayDisabled]="isDraggingArchive() || marquee.active()"
+                                    (archiveClick)="!reorder.active() && archiveClick.emit($event)"
+                                    (archiveDoubleClick)="!reorder.active() && onArchiveDoubleClick($event)"
+                                    (archiveMiddleClick)="!reorder.active() && onArchiveMiddleClick($event)"
                                 />
                             }
                             <ng-template cdkDragPlaceholder>

@@ -65,6 +65,40 @@ function createObserver(maxPages = 1, prefetchPageCount = 0) {
 }
 
 describe("LIST_ARCHIVE", () => {
+    it("resets evicted cursors and both prefetch directions only for the reordered parent", async () => {
+        const { request, observer, client, query } = createObserver(1, 1);
+        const otherKey = query.infiniteCollection(
+            { scope: { type: "PARENT", parentId: "other" } },
+            1,
+        ).queryKey;
+        client.setQueryData(otherKey, { pages: [createPage(null, null).data], pageParams: [null] });
+        const previous = client.getQueryData(otherKey);
+        const calls = () => request.mock.calls.map(([body]) => body.query.cursor);
+        request
+            .mockResolvedValueOnce(createPage("second", null))
+            .mockResolvedValueOnce(createPage("third", "back"))
+            .mockResolvedValueOnce(createPage(null, "old-next"))
+            .mockResolvedValueOnce(createPage("old-prev", null))
+            .mockResolvedValueOnce(createPage("second", null))
+            .mockResolvedValueOnce(createPage("third", "back"))
+            .mockResolvedValueOnce(createPage(null, "new-next"))
+            .mockResolvedValueOnce(createPage("new-prev", null));
+        const stop = observer.subscribe(() => {});
+        try {
+            await observer.refetch();
+            await observer.fetchNextPage();
+            expect(observer.getCurrentResult().data?.pageParams).toEqual(["second"]);
+            await query.resetOrder({ type: "ROOT" });
+            expect(observer.getCurrentResult().data?.pageParams).toEqual([null]);
+            await observer.fetchNextPage();
+            expect(calls()).toEqual([null, "second", "third", "back", null, "second", "third", "back"]);
+            expect(client.getQueryData(otherKey)).toBe(previous);
+        } finally {
+            stop();
+            client.clear();
+        }
+    });
+
     it("uses server boundaries and preserves opaque cursors in both directions", async () => {
         const { request, observer } = createObserver();
         request

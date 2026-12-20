@@ -1,9 +1,12 @@
-import { CdkDrag, CdkDropList } from "@angular/cdk/drag-drop";
+import { HttpErrorResponse } from "@angular/common/http";
+import { CdkDrag, CdkDragPreview, CdkDropList } from "@angular/cdk/drag-drop";
 import { TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
+import { DialogService, DynamicDialogRef } from "@openng/optimus-ui/dynamicdialog";
 import { provideTanStackQuery, QueryClient } from "@tanstack/angular-query";
 import { vi } from "vitest";
 
+import { DeleteArchiveDialogComponent } from "#app/features/delete-archive";
 import { ReorderArchiveComponent } from "#app/features/reorder-archive";
 import { UploadDropDirective } from "#app/features/upload-file";
 import { DefaultService } from "#app/shared/api";
@@ -60,8 +63,9 @@ async function renderCollection() {
     );
     const order = vi
         .fn()
-        .mockResolvedValue({ orderedChildIdList: [firstId, lastId] });
-    const save = vi.fn().mockResolvedValue({});
+        .mockResolvedValue({ collectionRevision: "7", orderedChildIdList: [firstId, lastId] });
+    const save = vi.fn().mockResolvedValue({ workflowId: "order" });
+    const status = vi.fn().mockResolvedValue({ status: "SUCCESS" });
     TestBed.configureTestingModule({
         providers: [
             provideTanStackQuery(() => new QueryClient()),
@@ -71,6 +75,7 @@ async function renderCollection() {
                     postApiV1ArchiveQuery: query,
                     postApiV1ArchiveOrderList: order,
                     postApiV1ArchiveReorder: save,
+                    getApiV1ArchiveReorderWorkflowId: status,
                 },
             },
         ],
@@ -107,7 +112,7 @@ async function renderCollection() {
         button.click();
         fixture.detectChanges();
     }
-    return { fixture, host, reorder, drop, order, query, save, clickButton };
+    return { fixture, host, reorder, drop, order, query, save, status, clickButton };
 }
 
 it("applies a reordered draft once, resets pagination and only permits manual position ASC", async () => {
@@ -208,6 +213,7 @@ it("validates every page and saves the reordered ids under the same parent", asy
         fixture.detectChanges();
         expect(save).toHaveBeenCalledWith({
             parent: { type: "ARCHIVE", archiveId: parentId },
+            expectedCollectionRevision: "7",
             orderedArchiveIdList: [lastId, firstId],
         });
         expect(drop.disabled()).toBe(false);
@@ -275,7 +281,7 @@ it("prevents duplicate fields and discards edits on cancel, including keyboard r
 
 it("refuses inconsistent order snapshots and discards drafts when changing scope", async () => {
     const { fixture, host, reorder, order, save } = await renderCollection();
-    order.mockResolvedValueOnce({ orderedChildIdList: [lastId, firstId] });
+    order.mockResolvedValueOnce({ collectionRevision: "7", orderedChildIdList: [lastId, firstId] });
     await reorder.start();
     fixture.detectChanges();
     expect(reorder.active()).toBe(false);
@@ -498,36 +504,42 @@ it("normalizes toolbar filters and ignores a late page from the previous search"
     expect(query.mock.calls.at(-1)?.[0].query.archiveType).toEqual(["SERIES"]);
 });
 
-it("retains the draft on a reorder failure and retries the exact same ordering", async () => {
-    const { fixture, host, reorder, save } = await renderCollection();
-    save.mockRejectedValueOnce(new Error("offline"));
-    await reorder.start();
-    reorder.move(1, 0);
-    fixture.detectChanges();
-    const button = host.querySelectorAll<HTMLButtonElement>(
-        "feature-reorder-archive button",
-    )[1];
-    button.click();
-    await vi.waitFor(() => {
+it.each(["offline", "conflict", "worker", "unconfirmed"])(
+    "restores order and selection on %s failure",
+    async (reason) => {
+        const { fixture, host, reorder, save, status, clickButton } = await renderCollection();
+        if (reason === "unconfirmed") status.mockRejectedValueOnce(new Error("offline"));
+        else if (reason === "worker") status.mockResolvedValueOnce({ status: "FAILED" });
+        else
+            save.mockRejectedValueOnce(
+                reason === "conflict"
+                    ? new HttpErrorResponse({ status: 409 })
+                    : new Error("offline"),
+            );
+        fixture.componentInstance.selection.select(firstId);
         fixture.detectChanges();
-        expect(host.querySelector('[role="alert"]')?.textContent).toContain(
-            "無法儲存",
-        );
-    });
-    expect(reorder.active()).toBe(true);
-    expect(reorder.archiveList().map((item) => item.archive.id)).toEqual([
-        lastId,
-        firstId,
-    ]);
-
-    button.click();
-    await vi.waitFor(() => {
+        await reorder.start();
+        reorder.move(1, 0);
         fixture.detectChanges();
+        clickButton("儲存");
+        await vi.waitFor(() => {
+            fixture.detectChanges();
+            expect(host.querySelector('[role="alert"]')?.textContent).toContain(
+                reason === "conflict"
+                    ? "集合已變更"
+                    : reason === "unconfirmed"
+                      ? "尚未確認結果"
+                      : "無法儲存",
+            );
+        });
         expect(reorder.active()).toBe(false);
-    });
-    expect(save).toHaveBeenCalledTimes(2);
-    expect(save.mock.calls[1]).toEqual(save.mock.calls[0]);
-});
+        expect(save).toHaveBeenCalledTimes(1);
+        expect(fixture.componentInstance.selection.selectedIdList()).toEqual([firstId]);
+        expect(fixture.componentInstance.archiveList()[0].archive.id).toBe(firstId);
+        await reorder.start();
+        expect(reorder.archiveList().map((item) => item.archive.id)).toEqual([firstId, lastId]);
+    },
+);
 
 async function renderGrid(
     total: number,
@@ -686,4 +698,330 @@ it("coalesces rapid column changes and consumes a short final page without an em
     changeColumns(4);
     await expectRange(0, 31);
     expect(host.textContent).toContain("第 1 / 1 頁");
+});
+
+function prepareMarquee(host: HTMLElement) {
+    const viewport = host.querySelector<HTMLElement>(".archive-collection__viewport")!;
+    const getItemList = () =>
+        Array.from(viewport.querySelectorAll<HTMLElement>("[data-marquee-id]"));
+    Object.defineProperties(viewport, {
+        clientWidth: { value: 200 },
+        clientHeight: { value: 200 },
+        scrollWidth: { value: 200 },
+        scrollHeight: { get: () => Math.max(200, getItemList().length * 10) },
+    });
+    viewport.getBoundingClientRect = () => new DOMRect(0, 0, 200, 200);
+    const send = (type: string, x: number, y: number, init: PointerEventInit = {}) =>
+        viewport.dispatchEvent(
+            new PointerEvent(type, {
+                pointerType: "mouse",
+                pointerId: 1,
+                bubbles: true,
+                clientX: x,
+                clientY: y,
+                ...init,
+            }),
+        );
+    return { viewport, getItemList, send };
+}
+
+it("preserves selection across cursor pages and clears only after confirmed batch deletion", async () => {
+    const { fixture, host, clickButton } = await renderCollection();
+    const { selection } = fixture.componentInstance;
+    const { send, getItemList } = prepareMarquee(host);
+    const selectPage = (shiftKey: boolean) => {
+        getItemList()[0].getBoundingClientRect = () => new DOMRect(20, 20, 60, 60);
+        send("pointerdown", 5, 5, { shiftKey });
+        send("pointermove", 50, 50);
+        send("pointerup", 50, 50);
+        fixture.detectChanges();
+    };
+    selectPage(false);
+    clickButton("下一頁");
+    await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(getItemList()[0].dataset["marqueeId"]).toBe(lastId);
+    });
+    selectPage(true);
+    const cancel = new DynamicDialogRef();
+    const confirm = new DynamicDialogRef();
+    const open = vi
+        .spyOn(fixture.debugElement.injector.get(DialogService), "open")
+        .mockReturnValueOnce(cancel)
+        .mockReturnValueOnce(confirm);
+    clickButton("刪除選取項目");
+    expect(open).toHaveBeenCalledWith(
+        DeleteArchiveDialogComponent,
+        expect.objectContaining({
+            inputValues: {
+                parent: { type: "ARCHIVE", archiveId: parentId },
+                archiveIdList: [firstId, lastId],
+            },
+        }),
+    );
+    cancel.close();
+    expect(selection.selectedIdList()).toEqual([firstId, lastId]);
+    clickButton("刪除選取項目");
+    confirm.close({ deleted: true });
+    await vi.waitFor(() => expect(selection.hasSelection()).toBe(false));
+});
+
+it("gives file uploads priority without interfering with their drag events", async () => {
+    const { fixture, host } = await renderCollection();
+    const { viewport, send } = prepareMarquee(host);
+    const drag = (type: string) => {
+        viewport.dispatchEvent(
+            Object.assign(new Event(type, { bubbles: true }), {
+                dataTransfer: { types: ["Files"] },
+            }),
+        );
+        fixture.detectChanges();
+    };
+    send("pointerdown", 5, 5);
+    send("pointermove", 80, 80);
+    expect(host.querySelector(".marquee-selection")).toBeTruthy();
+    drag("dragenter");
+    expect(host.querySelector(".marquee-selection")).toBeNull();
+    expect(host.querySelector(".archive-collection__drop-overlay")).toBeTruthy();
+    send("pointerdown", 5, 5);
+    send("pointermove", 80, 80);
+    expect(host.querySelector(".marquee-selection")).toBeNull();
+    drag("dragleave");
+    expect(host.querySelector(".archive-collection__drop-overlay")).toBeNull();
+});
+
+it.each([0, 2])(
+    "selects newly rendered rows at a stationary edge with prefetch depth %i",
+    async (depth) => {
+        const { fixture, host, expectRange, getCursorList, toolbar } = await renderGrid(
+            31,
+            true,
+            depth,
+        );
+        const { selection } = fixture.componentInstance;
+        const { viewport, getItemList, send } = prepareMarquee(host);
+        const original = HTMLElement.prototype.getBoundingClientRect;
+        const measure = vi
+            .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+            .mockImplementation(function (this: HTMLElement) {
+                if (!this.hasAttribute("data-marquee-id")) return original.call(this);
+                return new DOMRect(
+                    20,
+                    getItemList().indexOf(this) * 10 - viewport.scrollTop,
+                    100,
+                    9,
+                );
+            });
+        try {
+            send("pointerdown", 5, 1);
+            send("pointermove", 90, 200);
+            await expectRange(0, 31);
+            await vi.waitFor(() => expect(selection.selectedCount()).toBe(31));
+            send("pointerup", 90, 200);
+            expect(getCursorList()).toEqual([null, "30"]);
+            toolbar.viewMode.set("list");
+            fixture.detectChanges();
+            expect(
+                host.querySelectorAll('entity-archive-list-item [aria-label="已選取"]'),
+            ).toHaveLength(31);
+            fixture.componentRef.setInput("scope", { type: "ROOT" });
+            fixture.detectChanges();
+            expect(selection.hasSelection()).toBe(false);
+        } finally {
+            measure.mockRestore();
+        }
+    },
+);
+
+it.each(["grid", "list"] as const)(
+    "previews and moves a cross-page group in %s with one save",
+    async (mode) => {
+        const { fixture, host, order, query, reorder, save, status, clickButton } =
+            await renderCollection();
+        const toolbar = fixture.debugElement
+            .query(By.directive(ArchiveCollectionToolbarComponent))
+            .injector.get(ArchiveCollectionToolbarComponent);
+        toolbar.viewMode.set(mode);
+        const { selection, archiveClick, archiveDoubleClick } = fixture.componentInstance;
+        const click = vi.fn();
+        archiveClick.subscribe(click);
+        archiveDoubleClick.subscribe(click);
+        const third = firstId.slice(0, -1) + "4";
+        const fourth = firstId.slice(0, -1) + "5";
+        const idList = [firstId, lastId, third, fourth];
+        order.mockResolvedValue({ orderedChildIdList: idList, collectionRevision: "8" });
+        query.mockImplementation(async ({ query }) => {
+            const index = Number(query.cursor ?? 0);
+            const page = createPage(index === 3);
+            const item = page.data.archiveList[0];
+            item.archive.id = item.archive.name = idList[index];
+            page.data.pagination = {
+                total: 4,
+                pageSize: 1,
+                hasNextPage: index < 3,
+                nextCursor: index < 3 ? String(index + 1) : null,
+                hasPreviousPage: index !== 0,
+                previousCursor: index ? String(index - 1) : null,
+            };
+            return page;
+        });
+        selection.setSelected([third, firstId]);
+        fixture.detectChanges();
+        expect(reorder.active()).toBe(false);
+        reorder.move(0, 3);
+        await reorder.start();
+        fixture.detectChanges();
+        expect(query.mock.calls.slice(-4).map(([body]) => body.query.cursor)).toEqual([
+            null,
+            "1",
+            "2",
+            "3",
+        ]);
+        const previewList = fixture.debugElement.queryAllNodes(By.directive(CdkDragPreview));
+        expect(previewList).toHaveLength(2);
+        const preview = previewList[0].injector
+            .get(CdkDragPreview)
+            .templateRef.createEmbeddedView({});
+        try {
+            preview.detectChanges();
+            expect(preview.rootNodes[0].textContent).toContain(firstId);
+            expect(preview.rootNodes[0].textContent).toContain("2 筆");
+        } finally {
+            preview.destroy();
+        }
+        const article = host.querySelector("article")!;
+        article.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        article.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+        expect(click).not.toHaveBeenCalled();
+        const list = fixture.debugElement.query(By.css(".archive-collection__" + mode));
+        const drop = (id: string, inside: boolean) =>
+            list.triggerEventHandler("cdkDropListDropped", {
+                previousIndex: 0,
+                currentIndex: 3,
+                item: { data: id },
+                isPointerOverContainer: inside,
+            });
+        drop(firstId, false);
+        drop(third, true);
+        expect(reorder.archiveList().map((item) => item.archive.id)).toEqual(idList);
+        drop(firstId, true);
+        fixture.detectChanges();
+        const expectedList = [lastId, fourth, firstId, third];
+        expect(reorder.archiveList().map((item) => item.archive.id)).toEqual(expectedList);
+        status.mockResolvedValueOnce({ status: "PENDING" });
+        clickButton("儲存");
+        await vi.waitFor(() => expect(status).toHaveBeenCalledWith("order"));
+        expect(reorder.saving()).toBe(true);
+        expect(reorder.active()).toBe(true);
+        await vi.waitFor(
+            () => {
+                fixture.detectChanges();
+                expect(reorder.active()).toBe(false);
+            },
+            { timeout: 3000 },
+        );
+        expect(save).toHaveBeenCalledExactlyOnceWith({
+            parent: { type: "ARCHIVE", archiveId: parentId },
+            expectedCollectionRevision: "8",
+            orderedArchiveIdList: expectedList,
+        });
+        expect(selection.selectedIdList()).toEqual([third, firstId]);
+        expect(query.mock.calls.at(-1)?.[0].query.cursor).toBeNull();
+    },
+);
+
+it("skips a no-op group drop, reversed edit and invalid indices", async () => {
+    const { fixture, host, reorder, save } = await renderCollection();
+    fixture.componentInstance.selection.setSelected([firstId, lastId]);
+    fixture.detectChanges();
+    await reorder.start();
+    reorder.move(0, 1);
+    fixture.componentInstance.selection.clearSelection();
+    fixture.detectChanges();
+    reorder.move(-1, 1);
+    reorder.move(0, 1);
+    reorder.move(1, 0);
+    fixture.detectChanges();
+    const button = host.querySelectorAll<HTMLButtonElement>("feature-reorder-archive button")[1];
+    expect(button.disabled).toBe(true);
+    button.click();
+    expect(save).not.toHaveBeenCalled();
+});
+
+it("rejects repeated cursors, incomplete totals and stale selection before editing", async () => {
+    const { fixture, reorder, save, query } = await renderCollection();
+    query.mockResolvedValueOnce(createPage(false)).mockResolvedValueOnce(createPage(false));
+    await reorder.start();
+    expect(reorder.active()).toBe(false);
+    const partial = createPage(false);
+    partial.data.pagination.total = 4;
+    query.mockResolvedValueOnce(partial);
+    await reorder.start();
+    expect(reorder.active()).toBe(false);
+    fixture.componentInstance.selection.select("missing");
+    fixture.detectChanges();
+    await reorder.start();
+    expect(reorder.active()).toBe(false);
+    expect(save).not.toHaveBeenCalled();
+});
+
+it("moves a marquee group in collection order and saves the complete draft", async () => {
+    const { fixture, host, query, order, reorder, save, clickButton } = await renderCollection();
+    const idList = [firstId, lastId, firstId.slice(0, -1) + "4", firstId.slice(0, -1) + "5"];
+    const [a, b, c, d] = idList;
+    const { selection } = fixture.componentInstance;
+    const { send, getItemList } = prepareMarquee(host);
+    getItemList()[0].getBoundingClientRect = () => new DOMRect(20, 20, 60, 60);
+    send("pointerdown", 5, 5);
+    send("pointermove", 50, 50);
+    send("pointerup", 50, 50);
+    expect(selection.selectedIdList()).toEqual([a]);
+
+    const page = createPage(true);
+    const item = page.data.archiveList[0];
+    page.data.archiveList = idList.map((id) => ({
+        ...item,
+        archive: { ...item.archive, id },
+        currentFileId: id,
+    }));
+    Object.assign(page.data.pagination, {
+        total: 4,
+        pageSize: 4,
+        hasPreviousPage: false,
+        previousCursor: null,
+    });
+    query.mockResolvedValue(page);
+    order.mockResolvedValue({ collectionRevision: "11", orderedChildIdList: idList });
+    await reorder.start();
+    fixture.detectChanges();
+    expect(reorder.active()).toBe(true);
+    getItemList().forEach((element, index) => {
+        element.getBoundingClientRect = () => new DOMRect(20, 10 + index * 40, 60, 30);
+    });
+    send("pointerdown", 5, 85, { shiftKey: true });
+    send("pointermove", 50, 110);
+    send("pointerup", 50, 110);
+    fixture.detectChanges();
+    expect(selection.selectedIdList()).toEqual([a, c]);
+    const drop = fixture.debugElement.query(By.css(".archive-collection__grid"));
+    const move = (previousIndex: number, currentIndex: number) => {
+        drop.triggerEventHandler("cdkDropListDropped", {
+            previousIndex, currentIndex, isPointerOverContainer: true,
+            item: { data: reorder.archiveList()[previousIndex].archive.id },
+        });
+        fixture.detectChanges();
+        return reorder.archiveList().map((item) => item.archive.id);
+    };
+    expect(move(0, 3)).toEqual([b, d, a, c]);
+    expect(move(3, 0)).toEqual([a, c, b, d]);
+    expect(move(3, 2)).toEqual([a, c, d, b]);
+    expect(selection.selectedIdList()).toEqual([a, c]);
+    clickButton("儲存");
+    await vi.waitFor(() =>
+        expect(save).toHaveBeenCalledWith({
+            parent: { type: "ARCHIVE", archiveId: parentId },
+            expectedCollectionRevision: "11",
+            orderedArchiveIdList: [a, c, d, b],
+        }),
+    );
 });

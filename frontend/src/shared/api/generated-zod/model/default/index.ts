@@ -9,6 +9,7 @@ export * from './deleteApiV1Archive202.zod';
 export * from './deleteApiV1ArchiveBody.zod';
 export * from './deleteApiV1Ontology202.zod';
 export * from './deleteApiV1OntologyBody.zod';
+export * from './getApiV1ArchiveReorderWorkflowId200.zod';
 export * from './getApiV1DownloadFileId404.zod';
 export * from './getApiV1RawFileId404.zod';
 export * from './getApiV1Search200.zod';

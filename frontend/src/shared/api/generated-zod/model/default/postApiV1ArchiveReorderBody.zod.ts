@@ -6,6 +6,7 @@
  */
 import * as zod from 'zod';
 
+export const postApiV1ArchiveReorderBodyExpectedCollectionRevisionRegExp = new RegExp('^\\d+$');
 export const postApiV1ArchiveReorderBodyOrderedArchiveIdListMin = 1;
 
 
@@ -16,6 +17,7 @@ export const PostApiV1ArchiveReorderBody = zod.object({
   "type": zod.enum(['ARCHIVE']),
   "archiveId": zod.uuid()
 })]),
+  "expectedCollectionRevision": zod.string().regex(postApiV1ArchiveReorderBodyExpectedCollectionRevisionRegExp).optional(),
   "orderedArchiveIdList": zod.array(zod.uuid()).min(postApiV1ArchiveReorderBodyOrderedArchiveIdListMin)
 })
 

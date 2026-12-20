@@ -6,5 +6,7 @@
  */
 
 export type PostApiV1ArchiveOrderList200 = {
+  /** @pattern ^\d+$ */
+  collectionRevision: string;
   orderedChildIdList: string[];
 };

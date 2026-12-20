@@ -257,6 +257,7 @@ test("collection sort does not reorder internal preview files or change the cove
     expect(
         await getArchiveOrderList({ parent: archiveParent(collection) }),
     ).toEqual({
+        collectionRevision: "1",
         orderedChildIdList: [work, other],
     });
     await verifyPreview();

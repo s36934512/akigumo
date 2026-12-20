@@ -14,7 +14,7 @@ import {
 } from "../support/archive.js";
 import { useBackend } from "../support/http.js";
 
-const { send, submit } = useBackend();
+const { get, send, submit } = useBackend();
 
 test("rejects invalid writes before creating a workflow", async () => {
     for (const [path, input] of [
@@ -264,6 +264,137 @@ test("reorder accepts the complete active list even with a deleted placement", a
         order: [c, a],
     });
 });
+
+test("concurrent reorders of the same snapshot commit once under the parent lock", async () => {
+    const a = await seedArchive("A");
+    const b = await seedArchive("B");
+    const c = await seedArchive("C");
+    await seedPlacement(null, a, "a0");
+    await seedPlacement(null, b, "a1");
+    await seedPlacement(null, c, "a2");
+    const session = driver.session();
+    const tx = session.beginTransaction();
+    const orderList = [
+        [c, a, b],
+        [b, c, a],
+    ];
+    const workflowIdList: string[] = [];
+    try {
+        // Both requests pass HTTP preflight before either graph worker can write.
+        await tx.run('MATCH (r:Root {singletonKey:"ROOT"}) SET r._positionLock=1');
+        for (const orderedArchiveIdList of orderList) {
+            const response = await send("/archive/reorder", {
+                parent: root,
+                expectedCollectionRevision: "1",
+                orderedArchiveIdList,
+            });
+            expect(response.status).toBe(202);
+            workflowIdList.push((await response.json()).workflowId);
+        }
+    } finally {
+        await tx.rollback();
+        await session.close();
+    }
+    const readStatusList = () =>
+        Promise.all(
+            workflowIdList.map(
+                async (id) => (await (await get("/archive/reorder/" + id)).json()).status,
+            ),
+        );
+    await expect
+        .poll(async () => (await readStatusList()).sort(), {
+            timeout: 15000,
+            interval: 200,
+        })
+        .toEqual(["FAILED", "SUCCESS"]);
+    const winner = (await readStatusList()).indexOf("SUCCESS");
+    const order = await send("/archive/order-list", { parent: root });
+    expect(await order.json()).toEqual({
+        collectionRevision: "2",
+        orderedChildIdList: orderList[winner],
+    });
+});
+
+test("reorder commits one revision, isolates shared placements and rejects stale or foreign IDs", async () => {
+    const parentId = await seedArchive("Parent", "COLLECTION");
+    const otherId = await seedArchive("Other", "COLLECTION");
+    const parent = archiveParent(parentId);
+    const idList = await Promise.all(["A", "B", "C", "D"].map((name) => seedArchive(name)));
+    const [a, b, c, d] = idList;
+    for (const [index, id] of idList.entries()) {
+        await seedPlacement(parentId, id, "a" + index);
+        await seedPlacement(otherId, id, "a" + index);
+    }
+    const fileId = randomUUID();
+    await driver.executeQuery(
+        `
+        MATCH (a:Archive {id:$a})
+        CREATE (a)-[:DISPLAY_AS]->(f:File {id:$fileId})-[:NEXT]->(:File {id:$nextId}),
+               (a)-[:COVER {position:0}]->(:Archive:FileContainer {id:$coverId})
+    `,
+        { a, fileId, nextId: randomUUID(), coverId: randomUUID() },
+    );
+    const readOrder = async (id: string) =>
+        orderResponse.parse(
+            await (await send("/archive/order-list", { parent: archiveParent(id) })).json(),
+        );
+    const snapshot = await readOrder(parentId);
+    expect(snapshot.orderedChildIdList).toEqual(idList);
+    const readPage = (cursor?: string) =>
+        send("/archive/query", {
+            query: {
+                type: "LIST_ARCHIVE",
+                scope: { type: "PARENT", parentId },
+                pageSize: 2,
+                cursor,
+            },
+        });
+    const cursor = (await (await readPage()).json()).data.pagination.nextCursor;
+    const input = {
+        parent,
+        expectedCollectionRevision: snapshot.collectionRevision,
+        orderedArchiveIdList: [b, d, a, c],
+    };
+    const result = await submit("/archive/reorder", input);
+    expect(await (await get("/archive/reorder/" + result.id)).json()).toEqual({
+        status: "SUCCESS",
+    });
+    expect(await readOrder(parentId)).toEqual({
+        collectionRevision: "2",
+        orderedChildIdList: input.orderedArchiveIdList,
+    });
+    expect(await readOrder(otherId)).toEqual(snapshot);
+    expect((await readPage(cursor)).status).toBe(409);
+    const { records } = await driver.executeQuery(
+        `
+        MATCH (a:Archive {id:$a})-[:DISPLAY_AS]->(:File {id:$fileId})-[:NEXT]->(:File),
+              (a)-[:COVER {position:0}]->(:FileContainer)
+        RETURN a.id
+    `,
+        { a, fileId },
+    );
+    expect(records).toHaveLength(1);
+    expect(
+        (await send("/archive/reorder", { ...input, orderedArchiveIdList: idList })).status,
+    ).toBe(409);
+    for (const orderedArchiveIdList of [
+        [a, b],
+        [a, b, c, otherId],
+    ]) {
+        expect(
+            (
+                await send("/archive/reorder", {
+                    parent,
+                    expectedCollectionRevision: "2",
+                    orderedArchiveIdList,
+                })
+            ).status,
+        ).toBe(409);
+    }
+    expect(await prisma.workflowState.count()).toBe(1);
+    expect((await readOrder(parentId)).orderedChildIdList).toEqual(input.orderedArchiveIdList);
+});
+
 test("a membership change invalidates an HTTP cursor, malformed input is a client error", async () => {
     const a = await seedArchive("A"),
         b = await seedArchive("B");

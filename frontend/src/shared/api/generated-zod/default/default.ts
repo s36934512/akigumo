@@ -328,7 +328,11 @@ export const PostApiV1ArchiveOrderListBody = zod.object({
 })])
 })
 
+export const postApiV1ArchiveOrderListResponseCollectionRevisionRegExp = new RegExp('^\\d+$');
+
+
 export const PostApiV1ArchiveOrderListResponse = zod.object({
+  "collectionRevision": zod.string().regex(postApiV1ArchiveOrderListResponseCollectionRevisionRegExp),
   "orderedChildIdList": zod.array(zod.uuid())
 })
 
@@ -450,6 +454,7 @@ export const PostApiV1ArchiveQueryResponse = zod.object({
  * 提交指定 Parent 底下的完整 Archive 排序。
  * @summary 調整 Archive 排序
  */
+export const postApiV1ArchiveReorderBodyExpectedCollectionRevisionRegExp = new RegExp('^\\d+$');
 export const postApiV1ArchiveReorderBodyOrderedArchiveIdListMin = 1;
 
 
@@ -461,11 +466,23 @@ export const PostApiV1ArchiveReorderBody = zod.object({
   "type": zod.enum(['ARCHIVE']),
   "archiveId": zod.uuid()
 })]),
+  "expectedCollectionRevision": zod.string().regex(postApiV1ArchiveReorderBodyExpectedCollectionRevisionRegExp).optional(),
   "orderedArchiveIdList": zod.array(zod.uuid()).min(postApiV1ArchiveReorderBodyOrderedArchiveIdListMin)
 })
 
 export const PostApiV1ArchiveReorderResponse = zod.object({
   "workflowId": zod.uuid()
+})
+
+/**
+ * @summary 查詢 Archive 排序結果
+ */
+export const GetApiV1ArchiveReorderWorkflowIdParams = zod.object({
+  "workflowId": zod.uuid()
+})
+
+export const GetApiV1ArchiveReorderWorkflowIdResponse = zod.object({
+  "status": zod.enum(['PENDING', 'SUCCESS', 'FAILED'])
 })
 
 /**

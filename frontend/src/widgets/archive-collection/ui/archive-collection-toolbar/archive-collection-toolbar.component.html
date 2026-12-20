@@ -87,6 +87,8 @@
             <shared-grid-column-control [(columnCount)]="columnCount" />
         }
 
+        <ng-content />
+
         <div class="ms-auto flex flex-wrap items-center gap-2">
             <feature-sort-archive [(sortList)]="sortList" />
 
