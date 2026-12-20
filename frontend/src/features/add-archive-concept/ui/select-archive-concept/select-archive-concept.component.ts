@@ -23,6 +23,8 @@ export class SelectArchiveConceptComponent {
 
     readonly existingConceptIdList = input.required<string[]>();
     readonly disabled = input(false);
+    readonly immediate = input(false);
+    readonly conceptPicked = output<{id:string;name:string}>();
 
     readonly selectionChange = output<string[]>();
 

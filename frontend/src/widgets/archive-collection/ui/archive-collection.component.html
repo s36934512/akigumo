@@ -26,6 +26,9 @@
             >
                 @if (toolbarSelectionCount() && !selectionMode()) {
                     <span role="status">已選取 {{ toolbarSelectionCount() }} 筆</span>
+                    <button type="button" [disabled]="marquee.active()" (click)="openConceptSetEditor()">
+                        編輯概念集合
+                    </button>
                     <button type="button" [disabled]="marquee.active()" (click)="selection.clearSelection()">
                         清除選取
                     </button>

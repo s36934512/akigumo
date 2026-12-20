@@ -9,7 +9,9 @@ export const ConceptAssociationInputSchema = z.object({
 
 export const ConceptAssociationSyncSchema = z.object({
     conceptPool: ConceptRegistryWithIdSchema.pick({ id: true, name: true }).array(),
-    associationList: ConceptAssociationInputSchema.array(),
+    associationList: ConceptAssociationInputSchema.extend({
+        removeConceptIdList: z.uuid().array().optional(),
+    }).array(),
 });
 
 export const ConceptAssociationSchema = z.object({

@@ -1,0 +1,137 @@
+<div class="flex flex-wrap gap-3 items-center py-2">
+    <select
+        #filter
+        aria-label="篩選 Concept"
+        [value]="filterId()"
+        (change)="filterId.set(filter.value); viewport.scrollTop = 0"
+    >
+        <option value="">參與編輯的 Concept</option>
+        @for (concept of store.conceptList(); track concept.id) {
+            <option [value]="concept.id">{{ concept.name }}</option>
+        }
+    </select>
+    <select
+        #state
+        aria-label="關聯狀態"
+        (change)="filterState.set(state.value); viewport.scrollTop = 0"
+    >
+        <option value="all">所有狀態</option>
+        <option value="included">有關聯</option>
+        <option value="excluded">無關聯</option>
+        <option value="changed">有變更</option>
+    </select>
+    <span>顯示 {{ filteredList().length }} 筆</span>
+    <span class="ml-auto">欄位操作範圍</span>
+    <select #scope aria-label="欄位操作範圍" (change)="all.set(scope.value === 'all')">
+        <option value="selected">已選取 {{ selection.selectedCount() }} 筆（含隱藏）</option>
+        <option value="all">全部 {{ store.archiveList().length }} 筆（忽略篩選）</option>
+    </select>
+</div>
+<div
+    #viewport
+    class="min-h-0 flex-1 overflow-auto rounded-lg border border-zinc-700"
+    tabindex="0"
+    role="region"
+    aria-label="關聯矩陣"
+    (scroll)="updateWindow(viewport)"
+>
+    <table [attr.aria-rowcount]="filteredList().length + 1" [style.--row-height]="rowHeight + 'px'">
+        <thead>
+            <tr>
+                <th scope="col">Archive</th>
+                @for (col of columnList(); track col.id) {
+                    <th scope="col">
+                        <span class="block truncate max-w-40 mx-auto" [title]="col.name">{{
+                            col.name
+                        }}</span>
+                        <label>
+                            <input
+                                type="checkbox"
+                                [checked]="col.checked"
+                                [indeterminate]="col.partial"
+                                [attr.aria-label]="col.name + ' 批量切換'"
+                                [disabled]="!scopeList().length"
+                                (change)="store.setMembership(scopeList(), col.id, !col.checked)"
+                            />
+                            {{ scopeList().length ? "" : "全體 " }}{{ col.count }} /
+                            {{ countScopeList().length }}
+                        </label>
+                        <div>
+                            <button
+                                type="button"
+                                [attr.aria-label]="'批量新增 ' + col.name"
+                                [disabled]="!scopeList().length || col.checked"
+                                (click)="store.setMembership(scopeList(), col.id, true)"
+                            >
+                                ＋
+                            </button>
+                            <button
+                                type="button"
+                                [attr.aria-label]="'批量移除 ' + col.name"
+                                [disabled]="!scopeList().length || !col.count"
+                                (click)="store.setMembership(scopeList(), col.id, false)"
+                            >
+                                −
+                            </button>
+                        </div>
+                    </th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @let range = windowRange();
+            <tr aria-hidden="true" [style.height.px]="range.top"></tr>
+            @for (item of range.list; track item.archive.id; let i = $index) {
+                @let id = item.archive.id;
+                <tr [attr.aria-rowindex]="range.start + i + 2">
+                    <th scope="row">
+                        <button
+                            type="button"
+                            class="flex w-full items-center text-left"
+                            [attr.aria-pressed]="selection.isSelected(id)"
+                            [attr.aria-label]="'選取 ' + item.archive.name"
+                            (click)="selection.toggleSelect(id)"
+                        >
+                            <span>{{ selection.isSelected(id) ? "☑" : "☐" }}</span>
+                            <entity-archive-card
+                                class="w-16 shrink-0 pointer-events-none"
+                                [item]="item"
+                                [overlayDisabled]="true"
+                            />
+                            <span class="truncate" [title]="item.archive.name">{{
+                                item.archive.name
+                            }}</span>
+                        </button>
+                    </th>
+                    @for (col of columnList(); track col.id) {
+                        @let has = store.draft().get(id)!.has(col.id);
+                        @let changed = store.original().get(id)!.has(col.id) !== has;
+                        <td>
+                            <button
+                                type="button"
+                                [attr.aria-pressed]="has"
+                                [class.added]="changed && has"
+                                [class.removed]="changed && !has"
+                                [attr.aria-label]="
+                                    item.archive.name +
+                                    ' · ' +
+                                    col.name +
+                                    ' · ' +
+                                    (changed ? (has ? '新增' : '待移除') : has ? '既有' : '無關聯')
+                                "
+                                (click)="store.setMembership([id], col.id, !has)"
+                            >
+                                {{ changed ? (has ? "＋ 新增" : "− 移除") : has ? "✓" : "·" }}
+                            </button>
+                        </td>
+                    }
+                </tr>
+            } @empty {
+                <tr>
+                    <td [attr.colspan]="columnList().length + 1">沒有符合條件的 Archive</td>
+                </tr>
+            }
+            <tr aria-hidden="true" [style.height.px]="range.bottom"></tr>
+        </tbody>
+    </table>
+</div>

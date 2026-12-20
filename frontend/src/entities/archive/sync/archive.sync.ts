@@ -2,12 +2,13 @@ import { DestroyRef, inject, Service } from "@angular/core";
 import { QueryClient } from "@tanstack/angular-query";
 
 import { SseBrokerService } from "#app/shared/services/sse-broker.service";
+import {
+    AssociationEventSchema,
+    createAssociationHandler,
+} from "#app/shared/model/association-change";
 
 import { archiveQueryKey } from "../query/archive.key";
-import {
-    ArchiveChangedPayloadSchema,
-    ArchiveDeletedPayloadSchema,
-} from "./archive.event";
+import { ArchiveChangedPayloadSchema, ArchiveDeletedPayloadSchema } from "./archive.event";
 import { registerArchiveCursorRecovery } from "./archive-cursor-recovery";
 
 @Service()
@@ -16,10 +17,22 @@ export class ArchiveSync {
     private readonly sseBrokerService = inject(SseBrokerService);
     private readonly destroyRef = inject(DestroyRef);
 
+    readonly refreshAssociation = createAssociationHandler(({ archiveIdList, conceptIdList }) => {
+        const archiveSet = new Set(archiveIdList);
+        const conceptSet = new Set(conceptIdList);
+        void this.queryClient.invalidateQueries({
+            queryKey: archiveQueryKey,
+            predicate: ({ queryKey: [, type, key] }) => {
+                if (type === "detail") return archiveSet.has(String(key));
+                if (type === "reference") return conceptSet.has(String(key));
+                // The graph revision also invalidates cursors without concept projections.
+                return type === "collection" || type === "infinite-collection";
+            },
+        });
+    });
+
     constructor() {
-        this.destroyRef.onDestroy(
-            registerArchiveCursorRecovery(this.queryClient),
-        );
+        this.destroyRef.onDestroy(registerArchiveCursorRecovery(this.queryClient));
         const streamUrl = "/api/v1/stream";
 
         const refreshArchive = () => {
@@ -32,22 +45,24 @@ export class ArchiveSync {
             streamUrl,
             "ARCHIVE_CHANGED",
             (payload) => {
-                if (ArchiveChangedPayloadSchema.safeParse(payload).success)
-                    refreshArchive();
+                if (ArchiveChangedPayloadSchema.safeParse(payload).success) refreshArchive();
             },
         );
         const unregisterDeleted = this.sseBrokerService.registerHandler(
             streamUrl,
             "ARCHIVE_DELETED",
             (payload) => {
-                if (ArchiveDeletedPayloadSchema.safeParse(payload).success)
-                    refreshArchive();
+                if (ArchiveDeletedPayloadSchema.safeParse(payload).success) refreshArchive();
             },
         );
         const unregisterGraphChanged = this.sseBrokerService.registerHandler(
             streamUrl,
             "GRAPH_CHANGED",
-            refreshArchive,
+            (payload) => {
+                const event = AssociationEventSchema.safeParse(payload);
+                if (event.success) this.refreshAssociation(event.data.association);
+                else refreshArchive();
+            },
         );
 
         this.sseBrokerService.listen(streamUrl);

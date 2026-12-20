@@ -26,6 +26,7 @@
 }
 
 .archive-card__placeholder-icon {
+    max-width: var(--archive-placeholder-size, none);
     opacity: 0.6;
 }
 

@@ -1,0 +1,177 @@
+@if (loadState() === "loading") {
+    <p role="status">載入 Archive 與直接關聯中…</p>
+} @else if (loadState() === "error") {
+    <p role="alert">無法完整載入選取的 Archive，請重試或重新選取。</p>
+    <button type="button" (click)="loadArchiveList()">重試</button>
+} @else {
+    @if (preview()) {
+        <h2 class="text-xl font-semibold">預覽關聯變更</h2>
+        <concept-change-preview />
+    } @else {
+        <div class="toolbar">
+            <button
+                type="button"
+                [attr.aria-expanded]="showPicker()"
+                (click)="showPicker.set(!showPicker())"
+            >
+                選擇 Concept
+            </button>
+            <button
+                type="button"
+                [attr.aria-pressed]="store.activeView() === 'venn'"
+                [disabled]="!store.canUseVenn()"
+                (click)="store.setView('venn')"
+            >
+                文氏圖
+            </button>
+            <button
+                type="button"
+                [attr.aria-pressed]="store.activeView() === 'matrix'"
+                (click)="store.setView('matrix')"
+            >
+                矩陣
+            </button>
+            @if (!store.canUseVenn()) {
+                <span class="text-sm">文氏圖最多 3 個 Concept</span>
+            }
+            <button
+                type="button"
+                class="ml-auto"
+                [disabled]="!store.canUndo()"
+                (click)="store.undo()"
+            >
+                復原
+            </button>
+            <button type="button" [disabled]="!store.canRedo()" (click)="store.redo()">重做</button>
+            <button
+                type="button"
+                [disabled]="!store.canUndo() && !store.canRedo()"
+                (click)="store.reset()"
+            >
+                重設草稿
+            </button>
+        </div>
+        <div class="workspace">
+            @if (showPicker()) {
+                <aside class="overflow-auto pr-2">
+                    <h3>已載入的 Concept</h3>
+                    <div class="max-h-36 overflow-auto my-2">
+                        @for (item of availableList(); track item.id) {
+                            <button
+                                type="button"
+                                class="mb-1 text-left"
+                                (click)="store.addConcept(item)"
+                            >
+                                ＋ {{ item.name }}
+                            </button>
+                        } @empty {
+                            <p class="text-zinc-400">沒有其他已載入的概念</p>
+                        }
+                    </div>
+                    <feature-select-archive-concept
+                        [existingConceptIdList]="store.conceptIdList()"
+                        [immediate]="true"
+                        (conceptPicked)="store.addConcept($event)"
+                    />
+                </aside>
+            }
+            <div class="min-w-0 min-h-0 flex flex-col flex-1">
+                <div class="flex gap-2 overflow-auto shrink-0 pb-2 items-center">
+                    @for (item of store.conceptList(); track item.id) {
+                        <button
+                            type="button"
+                            class="whitespace-nowrap"
+                            [attr.aria-label]="'移出視圖 ' + item.name"
+                            (click)="store.removeConcept(item.id)"
+                        >
+                            {{ item.name }} ×
+                        </button>
+                    }
+                </div>
+                @if (!store.conceptIdList().length) {
+                    <div class="m-auto text-center">
+                        <p>
+                            選擇 Concept 以編輯 {{ archiveIdList().length }} 筆 Archive 的直接關聯。
+                        </p>
+                        <p class="text-zinc-400">
+                            文氏圖支援 1 至 3 個概念，加入第 4 個時會切換至矩陣。
+                        </p>
+                    </div>
+                } @else {
+                    <div class="toolbar text-sm">
+                        <span
+                            >已選 {{ store.selection.selectedCount() }} /
+                            {{ archiveIdList().length }} 筆</span
+                        >
+                        <button
+                            type="button"
+                            (click)="store.selection.setSelected(store.archiveIdList())"
+                        >
+                            選取全部（含隱藏）
+                        </button>
+                        <button
+                            type="button"
+                            [disabled]="!store.selection.hasSelection()"
+                            (click)="store.selection.clearSelection()"
+                        >
+                            清除選取
+                        </button>
+                    </div>
+                    @if (store.activeView() === "matrix") {
+                        <concept-matrix-view />
+                    } @else {
+                        <concept-venn-view />
+                    }
+                }
+            </div>
+        </div>
+    }
+    @switch (store.submission()) {
+        @case ("failed") {
+            <p role="alert">提交失敗，已保留草稿。請檢查連線和項目是否仍存在，再重試。</p>
+        }
+        @case ("unknown") {
+            <p role="alert">
+                尚無法確認結果，已保留草稿。請重新查詢工作 {{ store.workflowId() }}。
+            </p>
+        }
+        @case ("pending") {
+            <p role="status">已接受請求，正在等待圖資料庫完成變更…</p>
+        }
+        @case ("sending") {
+            <p role="status">提交中…</p>
+        }
+    }
+}
+<footer class="toolbar">
+    <span role="status"
+        >{{ store.changeList().length }} 筆 Archive · 新增 {{ store.summary().added }} · 移除
+        {{ store.summary().removed }}</span
+    >
+    @if (hiddenCount()) {
+        <span class="text-amber-300">含 {{ hiddenCount() }} 個已移出視圖的概念</span>
+    }
+    <button type="button" class="ml-auto" [disabled]="busy()" (click)="cancel()">取消</button>
+    @if (preview()) {
+        <button type="button" [disabled]="store.locked()" (click)="preview.set(false)">
+            返回編輯
+        </button>
+        <button
+            type="button"
+            class="primary"
+            [disabled]="!store.changeList().length || busy()"
+            (click)="applyChanges()"
+        >
+            {{ store.workflowId() ? "重新查詢結果" : "確認套用變更" }}
+        </button>
+    } @else {
+        <button
+            type="button"
+            class="primary"
+            [disabled]="!store.changeList().length"
+            (click)="preview.set(true)"
+        >
+            預覽變更
+        </button>
+    }
+</footer>

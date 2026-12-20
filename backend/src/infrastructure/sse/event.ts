@@ -25,9 +25,16 @@ export const ConceptDeletedEventSchema = SseEventBaseSchema.extend({
     }),
 });
 
+export const AssociationChangeSchema = z.object({
+    archiveIdList: z.uuid().array(),
+    conceptIdList: z.uuid().array(),
+});
+
 export const GraphChangedEventSchema = SseEventBaseSchema.extend({
     type: z.literal("GRAPH_CHANGED"),
-    payload: z.object({}),
+    payload: z.object({
+        association: AssociationChangeSchema.extend({ workflowId: z.uuid() }).optional(),
+    }),
 });
 
 export const SseEventSchema = z.discriminatedUnion("type", [

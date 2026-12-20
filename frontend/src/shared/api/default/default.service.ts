@@ -18,10 +18,13 @@ import type {
   DeleteApiV1ArchiveBody,
   DeleteApiV1Ontology202,
   DeleteApiV1OntologyBody,
+  GetApiV1ArchiveConceptBatchWorkflowId200,
   GetApiV1ArchiveReorderWorkflowId200,
   GetApiV1Search200,
   GetApiV1SearchParams,
   GetApiV1StatisticsOverview200,
+  PatchApiV1ArchiveConceptBatch202,
+  PatchApiV1ArchiveConceptBatchBody,
   PostApiV1ArchiveAttach202,
   PostApiV1ArchiveAttachBody,
   PostApiV1ArchiveConcept202,
@@ -268,6 +271,32 @@ export class DefaultService {
       {url: `/api/v1/archive/concept`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: postApiV1ArchiveConceptBodyItem
+    },
+      this.http,
+      );
+    }
+  /**
+ * @summary 批次變更 Archive 的直接 Concept 關聯
+ */
+ patchApiV1ArchiveConceptBatch<TData = PatchApiV1ArchiveConceptBatch202>(
+    patchApiV1ArchiveConceptBatchBody: PatchApiV1ArchiveConceptBatchBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/concept/batch`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: patchApiV1ArchiveConceptBatchBody
+    },
+      this.http,
+      );
+    }
+  /**
+ * @summary 查詢關聯變更結果
+ */
+ getApiV1ArchiveConceptBatchWorkflowId<TData = GetApiV1ArchiveConceptBatchWorkflowId200>(
+    workflowId: string,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/concept/batch/${workflowId}`, method: 'GET'
     },
       this.http,
       );
@@ -637,6 +666,8 @@ export type PostApiV1ArchiveReferenceClientResult = NonNullable<PostApiV1Archive
 export type PostApiV1ArchiveIdClientResult = NonNullable<PostApiV1ArchiveId200Item[]>
 export type PostApiV1ArchiveIdBatchClientResult = NonNullable<PostApiV1ArchiveIdBatch200Item[]>
 export type PostApiV1ArchiveConceptClientResult = NonNullable<PostApiV1ArchiveConcept202>
+export type PatchApiV1ArchiveConceptBatchClientResult = NonNullable<PatchApiV1ArchiveConceptBatch202>
+export type GetApiV1ArchiveConceptBatchWorkflowIdClientResult = NonNullable<GetApiV1ArchiveConceptBatchWorkflowId200>
 export type PostApiV1ArchiveConceptPairClientResult = NonNullable<PostApiV1ArchiveConceptPair202>
 export type PostApiV1ArchiveConceptRemoveClientResult = NonNullable<PostApiV1ArchiveConceptRemove202>
 export type PostApiV1ArchiveConceptRemoveBatchClientResult = NonNullable<PostApiV1ArchiveConceptRemoveBatch202>

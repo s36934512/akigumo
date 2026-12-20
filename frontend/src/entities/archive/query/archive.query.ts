@@ -13,6 +13,16 @@ import {
 export class ArchiveQuery {
     private readonly archiveApi = inject(ArchiveApi);
 
+    public detailBatch(archiveIdList: string[]) {
+        return queryOptions({
+            queryKey: ["archive", "detail-batch", archiveIdList],
+            queryFn: () => this.archiveApi.getByIdBatch(archiveIdList),
+            staleTime: 0,
+            gcTime: 0,
+            retry: false,
+        });
+    }
+
     public referenceByConcept(conceptId: string) {
         return queryOptions({
             queryKey: archiveReferenceQueryKey(conceptId),
@@ -23,8 +33,7 @@ export class ArchiveQuery {
     public cover(archiveId: string, includeCandidates = false) {
         return queryOptions({
             queryKey: archiveCoverQueryKey(archiveId, includeCandidates),
-            queryFn: () =>
-                this.archiveApi.getCover(archiveId, includeCandidates),
+            queryFn: () => this.archiveApi.getCover(archiveId, includeCandidates),
             staleTime: includeCandidates ? 0 : 60_000,
         });
     }

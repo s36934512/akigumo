@@ -1,0 +1,164 @@
+@let active = store.activeRegion();
+<section class="flex flex-col gap-2 overflow-auto">
+    <div class="flex gap-2">
+        <button
+            type="button"
+            [attr.aria-pressed]="store.mode() === 'add'"
+            (click)="store.mode.set('add')"
+        >
+            新增
+        </button>
+        <button
+            type="button"
+            [attr.aria-pressed]="store.mode() === 'replace'"
+            (click)="store.mode.set('replace')"
+        >
+            取代
+        </button>
+    </div>
+    <p class="text-sm text-zinc-300">
+        {{
+            store.mode() === "add"
+                ? "只新增目標關聯，拖至集合外不會變更。"
+                : "精確取代參與的關聯，拖至集合外會移除這些關聯。"
+        }}
+    </p>
+    <div class="flex flex-wrap gap-x-4">
+        @for (circle of circleList(); track circle.id) {
+            <span [style.color]="circle.color" class="truncate" [title]="circle.name"
+                >{{ circle.letter }} · {{ circle.name }}</span
+            >
+        }
+    </div>
+    <svg
+        #diagram
+        viewBox="0 0 420 370"
+        role="group"
+        aria-label="文氏圖，選取精確區域"
+        class="w-full min-h-56 flex-1"
+    >
+        <defs>
+            @for (circle of circleList(); track circle.id) {
+                <clipPath [attr.id]="circle.key + 'in'"><path [attr.d]="circle.path" /></clipPath>
+                <clipPath [attr.id]="circle.key + 'out'">
+                    <path clip-rule="evenodd" [attr.d]="'M0 0H420V370H0Z ' + circle.path" />
+                </clipPath>
+            }
+        </defs>
+        <rect width="420" height="370" fill="#18181b" />
+        @for (circle of circleList(); track circle.id) {
+            <circle
+                [attr.cx]="circle.x"
+                [attr.cy]="circle.y"
+                r="114"
+                [attr.stroke]="circle.color"
+                stroke-width="2"
+                [attr.fill]="circle.color"
+                fill-opacity=".2"
+            />
+        }
+        @for (zone of zoneList(); track zone.mask) {
+            <g
+                role="button"
+                tabindex="0"
+                [attr.aria-label]="zone.name + '，' + zone.count + ' 筆'"
+                [attr.aria-pressed]="store.activeRegion() === zone.mask"
+                [class.target]="hoverMask() === zone.mask"
+                [class.blocked]="zone.mask === 0 && store.mode() === 'add'"
+                (click)="store.activeRegion.set(zone.mask)"
+                (keydown.enter)="store.activeRegion.set(zone.mask)"
+                (keydown.space)="$event.preventDefault(); store.activeRegion.set(zone.mask)"
+            >
+                <g [attr.clip-path]="zone.clipList[0]">
+                    <g [attr.clip-path]="zone.clipList[1] ?? null">
+                        <g [attr.clip-path]="zone.clipList[2] ?? null">
+                            <rect class="area" width="420" height="370" />
+                        </g>
+                    </g>
+                </g>
+                <text [attr.x]="zone.x" [attr.y]="zone.y - 8" text-anchor="middle" font-size="13">
+                    {{ zone.label }}
+                </text>
+                <text
+                    [attr.x]="zone.x"
+                    [attr.y]="zone.y + 15"
+                    text-anchor="middle"
+                    font-size="20"
+                    font-weight="600"
+                >
+                    {{ zone.count }}
+                </text>
+            </g>
+        }
+    </svg>
+
+    @if (dragIdList().length) {
+        <p role="status" class="py-2">
+            拖曳 {{ dragIdList().length }} 筆
+            @if (hoverMask() === 0 && store.mode() === "add") {
+                · 集合外不會變更
+            }
+        </p>
+    } @else {
+        <button
+            type="button"
+            [disabled]="
+                !selection.hasSelection() ||
+                active === null ||
+                (active === 0 && store.mode() === 'add')
+            "
+            (click)="active !== null && store.applyRegion(selection.selectedIdList(), active)"
+        >
+            將已選 {{ selection.selectedCount() }} 筆套用至所選區域
+        </button>
+    }
+</section>
+<section class="min-h-0 flex flex-col gap-2">
+    <div class="flex flex-wrap gap-2 items-center">
+        <button
+            type="button"
+            (click)="store.activeRegion.set(null)"
+            [attr.aria-pressed]="active === null"
+        >
+            查看全部
+        </button>
+        <span
+            >{{ active === null ? "全部" : zoneList()[active].name }} ·
+            {{ visibleList().length }} 筆</span
+        >
+    </div>
+    <p class="text-sm text-zinc-300">
+        點選縮圖多選，拖曳已選項目可一次移動所有選取項目（含隱藏）。
+    </p>
+    <div class="archive-grid overflow-auto">
+        @for (item of cardList(); track item.archive.id) {
+            <button
+                type="button"
+                class="card"
+                cdkDrag
+                [cdkDragStartDelay]="{ touch: 180, mouse: 0 }"
+                (cdkDragStarted)="startDrag(item.archive.id)"
+                (cdkDragMoved)="highlightTarget($event.pointerPosition)"
+                (cdkDragEnded)="endDrag($event)"
+                [attr.aria-pressed]="selection.isSelected(item.archive.id)"
+                [attr.aria-label]="item.archive.name"
+                (click)="selection.toggleSelect(item.archive.id)"
+            >
+                <entity-archive-card
+                    class="pointer-events-none block"
+                    [item]="item"
+                    [selected]="selection.isSelected(item.archive.id)"
+                    [overlayDisabled]="true"
+                />
+                <span class="block truncate">{{ item.archive.name }}</span>
+            </button>
+        } @empty {
+            <p>此區域尚無 Archive</p>
+        }
+        @if (cardList().length < visibleList().length) {
+            <button type="button" class="col-span-full" (click)="loadMore()">
+                載入更多 Archive
+            </button>
+        }
+    </div>
+</section>

@@ -1,0 +1,35 @@
+<h3 class="font-semibold mb-2">依 Concept 檢視</h3>
+@for (entry of store.summary().conceptMap; track entry[0]) {
+    <div class="flex flex-wrap items-center gap-3 border-b border-zinc-700 py-2">
+        <strong>{{ store.conceptMap().get(entry[0])?.name }}</strong>
+        @if (!store.conceptIdList().includes(entry[0])) {
+            <span class="text-amber-300">已移出視圖，仍將提交</span>
+        }
+        <span class="text-emerald-300">＋{{ entry[1].added }}</span>
+        <span class="text-rose-300">−{{ entry[1].removed }}</span>
+        <button
+            type="button"
+            class="underline ml-auto"
+            [disabled]="store.locked()"
+            (click)="store.revertConcept(entry[0])"
+        >
+            撤銷此概念變更
+        </button>
+    </div>
+}
+<h3 class="font-semibold my-3">依 Archive 檢視</h3>
+@for (change of store.changeList(); track change.archiveId) {
+    <div class="flex flex-wrap gap-3 border-b border-zinc-700 py-2">
+        <strong [title]="change.archiveId">{{
+            store.archiveMap().get(change.archiveId)?.name
+        }}</strong>
+        @for (id of change.addConceptIdList; track id) {
+            <span class="text-emerald-300">＋ {{ store.conceptMap().get(id)?.name }}</span>
+        }
+        @for (id of change.removeConceptIdList; track id) {
+            <span class="text-rose-300">− {{ store.conceptMap().get(id)?.name }}</span>
+        }
+    </div>
+} @empty {
+    <p>沒有待提交變更</p>
+}

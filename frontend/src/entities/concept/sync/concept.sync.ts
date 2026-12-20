@@ -2,18 +2,29 @@ import { DestroyRef, inject, Service } from "@angular/core";
 import { QueryClient } from "@tanstack/angular-query";
 
 import { SseBrokerService } from "#app/shared/services/sse-broker.service";
+import {
+    AssociationEventSchema,
+    createAssociationHandler,
+} from "#app/shared/model/association-change";
 
 import { conceptQueryKey } from "../query/concept.key";
-import {
-    ConceptDeletedPayloadSchema,
-    GraphChangedPayloadSchema,
-} from "./concept.event";
+import { ConceptDeletedPayloadSchema, GraphChangedPayloadSchema } from "./concept.event";
 
 @Service()
 export class ConceptSync {
     private readonly queryClient = inject(QueryClient);
     private readonly sseBrokerService = inject(SseBrokerService);
     private readonly destroyRef = inject(DestroyRef);
+
+    readonly refreshAssociation = createAssociationHandler(({ conceptIdList }) => {
+        const conceptSet = new Set(conceptIdList);
+        void this.queryClient.invalidateQueries({
+            queryKey: conceptQueryKey,
+            predicate: ({ queryKey: [, type, id] }) =>
+                type === "root" ||
+                ((type === "relationship" || type === "neighbors") && conceptSet.has(String(id))),
+        });
+    });
 
     constructor() {
         const streamUrl = "/api/v1/stream";
@@ -28,16 +39,16 @@ export class ConceptSync {
             streamUrl,
             "CONCEPT_DELETED",
             (payload) => {
-                if (ConceptDeletedPayloadSchema.safeParse(payload).success)
-                    refreshConcept();
+                if (ConceptDeletedPayloadSchema.safeParse(payload).success) refreshConcept();
             },
         );
         const unregisterGraphChanged = this.sseBrokerService.registerHandler(
             streamUrl,
             "GRAPH_CHANGED",
             (payload) => {
-                if (GraphChangedPayloadSchema.safeParse(payload).success)
-                    refreshConcept();
+                const event = AssociationEventSchema.safeParse(payload);
+                if (event.success) this.refreshAssociation(event.data.association);
+                else if (GraphChangedPayloadSchema.safeParse(payload).success) refreshConcept();
             },
         );
 

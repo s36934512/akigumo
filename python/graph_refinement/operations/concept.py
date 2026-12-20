@@ -76,11 +76,73 @@ class ConceptAssociationOperation(BaseOperation):
         "taskList",
     )
 
+    def validate(self, payload: dict[str, Any]) -> None:
+        if "changeList" not in payload:
+            return super().validate(payload)
+        if not payload["changeList"]:
+            raise ValueError("Empty changeList")
+        archive_set = set()
+        for change in payload["changeList"]:
+            add_set = set(change["addConceptIdList"])
+            remove_set = set(change["removeConceptIdList"])
+            if (
+                change["archiveId"] in archive_set
+                or not (add_set or remove_set)
+                or add_set & remove_set
+            ):
+                raise ValueError("Invalid association change")
+            archive_set.add(change["archiveId"])
+
+    async def apply_changes(
+        self, tx: AsyncManagedTransaction, change_list: list[dict[str, Any]]
+    ) -> OperationResult:
+        # The pipeline holds the root revision lock throughout this transaction.
+        # A missing endpoint must roll back *all* writes, including the revision.
+        result = await tx.run(
+            """
+            UNWIND $changeList AS change
+            MATCH (a:Archive {id: change.archiveId})
+            WHERE EXISTS {
+                MATCH (p)-[r:CONTAINS]->(a)
+                WHERE (p:Archive OR (p:Root AND p.singletonKey = 'ROOT'))
+                    AND r.deletedAt IS NULL
+            }
+            UNWIND [id IN change.addConceptIdList | {id: id, add: true}]
+                 + [id IN change.removeConceptIdList | {id: id, add: false}] AS edit
+            MATCH (c:Concept {id: edit.id})
+            WHERE NOT c:Delete
+            OPTIONAL MATCH (a)-[rel:HAS_CONCEPT]->(c)
+            WITH a, c, edit, collect(rel) AS existingList
+            FOREACH (_ IN CASE WHEN edit.add THEN [1] ELSE [] END |
+                MERGE (a)-[:HAS_CONCEPT]->(c))
+            FOREACH (rel IN CASE WHEN edit.add THEN [] ELSE existingList END |
+                DELETE rel)
+            RETURN count(*) AS matched
+            """,
+            changeList=change_list,
+        )
+        record = await result.single(strict=True)
+        concept_list = [
+            concept_id
+            for change in change_list
+            for concept_id in change["addConceptIdList"] + change["removeConceptIdList"]
+        ]
+        if record["matched"] != len(concept_list):
+            raise ValueError("Archive or Concept unavailable")
+        association = {
+            "archiveIdList": [change["archiveId"] for change in change_list],
+            "conceptIdList": list(dict.fromkeys(concept_list)),
+        }
+        return OperationResult(records=[{"association": association}])
+
     async def execute(
         self,
         context: ExecutionContext,
         tx: AsyncManagedTransaction,
     ) -> OperationResult:
+        if "changeList" in context.request.payload:
+            return await self.apply_changes(tx, context.request.payload["changeList"])
+
         query = f"""
         WITH $payload AS group
 

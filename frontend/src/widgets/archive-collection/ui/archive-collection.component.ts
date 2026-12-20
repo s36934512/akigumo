@@ -434,6 +434,21 @@ export class ArchiveCollectionComponent {
         });
     }
 
+    protected async openConceptSetEditor(): Promise<void> {
+        const archiveIdList = this.selection.selectedIdList();
+        const { ConceptSetEditorComponent } = await import("#app/widgets/concept-set-editor");
+        if (this.destroyRef.destroyed || !archiveIdList.length) return;
+        this.dialogService.open(ConceptSetEditorComponent, {
+            header: "概念集合編輯器",
+            width: "96vw",
+            modal: true,
+            closeOnEscape: false,
+            closable: false,
+            dismissableMask: false,
+            inputValues: { archiveIdList },
+        });
+    }
+
     protected onDeleteSelection(): void {
         const scope = this.scope();
         const selectedSet = this.selection.selectedIdSet();

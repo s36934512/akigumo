@@ -1,0 +1,73 @@
+:host {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    height: 75dvh;
+    min-height: 28rem;
+    color: #f4f4f5;
+    background: #18181b;
+    padding: 1rem;
+    border-radius: 12px;
+}
+.workspace {
+    display: flex;
+    gap: 1rem;
+    min-height: 0;
+    flex: 1;
+}
+aside {
+    width: min(22vw, 18rem);
+    border-right: 1px solid #3f3f46;
+}
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+footer {
+    border-top: 1px solid #3f3f46;
+    padding-top: 0.8rem;
+}
+button {
+    border: 1px solid #52525b;
+    border-radius: 0.45rem;
+    padding: 0.35rem 0.7rem;
+}
+button:enabled:hover,
+button[aria-pressed="true"] {
+    background: #164e63;
+    border-color: #67e8f9;
+}
+button:disabled {
+    opacity: 0.45;
+}
+button.primary:enabled {
+    background: #67e8f9;
+    color: #083344;
+    font-weight: 600;
+}
+button.primary:enabled:hover {
+    background: #a5f3fc;
+}
+[role="alert"] {
+    color: #fecdd3;
+}
+@media (max-width: 740px) {
+    :host {
+        height: auto;
+        min-height: 70dvh;
+        padding: 0.5rem;
+    }
+    .workspace {
+        flex-direction: column;
+        min-height: 36rem;
+    }
+    aside {
+        width: 100%;
+        max-height: 12rem;
+    }
+    concept-matrix-view {
+        max-height: 60dvh;
+    }
+}

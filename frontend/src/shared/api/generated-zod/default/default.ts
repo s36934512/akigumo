@@ -200,6 +200,36 @@ export const PostApiV1ArchiveConceptResponse = zod.object({
 })
 
 /**
+ * @summary 批次變更 Archive 的直接 Concept 關聯
+ */
+export const patchApiV1ArchiveConceptBatchBodyChangeListMin = 1;
+
+
+
+export const PatchApiV1ArchiveConceptBatchBody = zod.object({
+  "changeList": zod.array(zod.object({
+  "archiveId": zod.uuid(),
+  "addConceptIdList": zod.array(zod.uuid()),
+  "removeConceptIdList": zod.array(zod.uuid())
+})).min(patchApiV1ArchiveConceptBatchBodyChangeListMin)
+})
+
+export const PatchApiV1ArchiveConceptBatchResponse = zod.object({
+  "workflowId": zod.uuid()
+})
+
+/**
+ * @summary 查詢關聯變更結果
+ */
+export const GetApiV1ArchiveConceptBatchWorkflowIdParams = zod.object({
+  "workflowId": zod.uuid()
+})
+
+export const GetApiV1ArchiveConceptBatchWorkflowIdResponse = zod.object({
+  "status": zod.enum(['PENDING', 'SUCCESS', 'FAILED'])
+})
+
+/**
  * 提交 Concept 配對關聯建立請求，並回傳流程追蹤 ID。
  * @summary 建立 Concept 配對關聯
  */

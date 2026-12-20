@@ -1,0 +1,69 @@
+:host {
+    display: grid;
+    grid-template-columns: minmax(18rem, 42%) minmax(0, 1fr);
+    gap: 1.25rem;
+    flex: 1;
+    min-height: 0;
+    padding: 0.75rem 0;
+}
+button {
+    border-radius: 6px;
+    padding: 0.4rem 0.7rem;
+    border: 1px solid #52525b;
+}
+button:enabled:hover,
+button[aria-pressed="true"] {
+    background: #164e63;
+    border-color: #67e8f9;
+}
+button:disabled {
+    opacity: 0.5;
+}
+svg {
+    border-radius: 10px;
+}
+g[role] {
+    cursor: pointer;
+}
+text {
+    fill: white;
+    pointer-events: none;
+    user-select: none;
+}
+.area {
+    fill: #fff;
+    fill-opacity: 0;
+}
+g[role]:hover .area,
+g[aria-pressed="true"] .area {
+    fill-opacity: 0.14;
+}
+g[role]:focus-visible .area,
+g.target .area {
+    fill: #67e8f9;
+    fill-opacity: 0.42;
+}
+g.target.blocked .area {
+    fill: #fb7185;
+}
+.archive-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+    gap: 0.5rem;
+}
+.card {
+    min-width: 0;
+    padding: 0 0 0.5rem;
+    cursor: grab;
+}
+.cdk-drag-dragging {
+    opacity: 0.45;
+    pointer-events: none;
+}
+@media (max-width: 740px) {
+    :host {
+        grid-template-columns: 1fr;
+        grid-template-rows: 24rem 22rem;
+        overflow: auto;
+    }
+}
