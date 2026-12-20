@@ -5,6 +5,8 @@
 **/dist
 **/coverage
 **/.angular
+backend/src/generated
+.data
 
 # Version control
 .git
@@ -27,5 +29,5 @@
 **/*.log
 
 # Environment files
-.env
-.env.*
+**/.env
+**/.env.*

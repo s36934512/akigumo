@@ -3,23 +3,17 @@ FROM node:22-bookworm-slim AS builder
 
 WORKDIR /app
 
-# Workspace root
+# Workspace manifests
 COPY package.json package-lock.json ./
-
-# Workspace package manifests
 COPY frontend/package.json ./frontend/package.json
-COPY backend/package.json ./backend/package.json
-COPY packages/contracts/package.json ./packages/contracts/package.json
 
 # Install workspace dependencies
-RUN npm ci
+RUN npm ci --workspace frontend
 
 # Copy required workspace source
 COPY frontend/ ./frontend/
-COPY packages/contracts/ ./packages/contracts/
 
-# Build shared contracts first, then frontend
-RUN npm run build:contracts
+# Build frontend
 RUN npm run build --workspace frontend
 
 # Production runtime stage

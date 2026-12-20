@@ -4,8 +4,7 @@
     "private": true,
     "workspaces": [
         "frontend",
-        "backend",
-        "packages/*"
+        "backend"
     ],
     "description": "",
     "scripts": {
@@ -13,7 +12,6 @@
         "test:watch": "concurrently -k -n backend,frontend \"npm run test:watch --workspace backend\" \"npm run test:watch --workspace frontend\"",
         "test:ui": "concurrently -k -n backend,frontend \"npm run test:ui --workspace backend\" \"npm run test:ui --workspace frontend\"",
         "test:coverage": "npm run test:coverage --workspace backend --workspace frontend",
-        "build:contracts": "npm run build --workspace @akigumo/contracts",
         "dev": "sh scripts/dev.sh",
         "dev:backend": "node backend/entrypoint.js npm run dev --prefix backend",
         "dev:frontend": "npm run start --prefix frontend",
