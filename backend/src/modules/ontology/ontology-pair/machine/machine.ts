@@ -35,7 +35,9 @@ export const machine = setup({
             return {
                 nextIntent: createSyncIntentOutbox("concept-pair", {
                     conceptPool: context.conceptPool,
-                    pairAssociationList: context.pairAssociationList,
+                    pairAssociationList: context.pairAssociationList.map(
+                        (task) => ({ ...task, targetType: "CONCEPT" }),
+                    ),
                 }),
             };
         }),

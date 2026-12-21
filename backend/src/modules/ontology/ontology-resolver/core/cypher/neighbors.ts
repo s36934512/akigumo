@@ -17,7 +17,7 @@ export const getNeighborsCypher = `
     }
 
     WITH DISTINCT s
-    WHERE ($showDeleted = true OR NOT s:Delete)
+    WHERE s.validTo IS NULL AND ($showDeleted = true OR NOT s:Delete)
 
     WITH
         s,
@@ -56,6 +56,7 @@ export const getNeighborsCypher = `
 export const getStatementParticipantCypher = `
     MATCH (s:Statement)
     WHERE s.id IN $statementIdList
+        AND s.validTo IS NULL
         AND ($showDeleted = true OR NOT s:Delete)
 
     CALL (s) {

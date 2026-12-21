@@ -1,7 +1,5 @@
 import {
     Component,
-    computed,
-    inject,
     input,
     type OnChanges,
     output,
@@ -11,13 +9,11 @@ import {
 import { FormsModule } from "@angular/forms";
 import { ButtonModule } from "@openng/optimus-ui/button";
 import { InputTextModule } from "@openng/optimus-ui/inputtext";
-import { injectInfiniteQuery } from "@tanstack/angular-query";
-
-import { ConceptQuery, createConceptSearch } from "#app/entities/concept";
-import type {
-    PostApiV1ArchiveConceptPairBodyItemPairListItemStatement,
-    PostApiV1OntologyQuery200ConceptListItem,
-} from "#app/shared/api/model";
+import {
+    type ConceptDisplayItem,
+    ConceptSelectorComponent,
+} from "#app/entities/concept";
+import type { PostApiV1ArchiveConceptPairBodyItemPairListItemStatement } from "#app/shared/api/model";
 
 type AddMode = "existing" | "create";
 
@@ -28,54 +24,24 @@ export interface StatementSelection {
 
 @Component({
     selector: "feature-select-statement-concept",
-    imports: [FormsModule, ButtonModule, InputTextModule],
+    imports: [
+        FormsModule,
+        ButtonModule,
+        InputTextModule,
+        ConceptSelectorComponent,
+    ],
     templateUrl: "./select-statement-concept.component.html",
-    styleUrl: "./select-statement-concept.component.scss",
+    host: { class: "block min-w-0" },
 })
 export class SelectStatementConceptComponent implements OnChanges {
-    private readonly conceptQuery = inject(ConceptQuery);
-
     readonly disabled = input(false);
     readonly resetKey = input(0);
 
     readonly selectionChange = output<StatementSelection | null>();
 
     readonly mode = signal<AddMode>("existing");
-    readonly searchKeyword = signal("");
-    readonly selectedConcept =
-        signal<PostApiV1OntologyQuery200ConceptListItem | null>(null);
+    readonly selectedConcept = signal<ConceptDisplayItem | null>(null);
     readonly newStatementName = signal("");
-
-    private readonly search = createConceptSearch(this.searchKeyword);
-    readonly conceptListQuery = injectInfiniteQuery(() => ({
-        ...this.conceptQuery.infiniteList({
-            showDeleted: false,
-            search: this.search(),
-            pageSize: 30,
-        }),
-        enabled: this.mode() === "existing",
-    }));
-
-    readonly conceptList = computed(
-        () =>
-            this.conceptListQuery
-                .data()
-                ?.pages.flatMap((page) => page.conceptList) ?? [],
-    );
-
-    readonly displayConceptList = computed(() => {
-        const conceptList = this.conceptList();
-        const selectedConcept = this.selectedConcept();
-
-        if (
-            !selectedConcept ||
-            conceptList.some((concept) => concept.id === selectedConcept.id)
-        ) {
-            return conceptList;
-        }
-
-        return [selectedConcept, ...conceptList];
-    });
 
     ngOnChanges(changes: SimpleChanges): void {
         if (changes["resetKey"] && !changes["resetKey"].firstChange) {
@@ -95,30 +61,14 @@ export class SelectStatementConceptComponent implements OnChanges {
         this.emitSelection(null);
     }
 
-    setSearchKeyword(keyword: string): void {
-        this.searchKeyword.set(keyword);
-    }
-
-    selectConcept(conceptId: string): void {
-        if (this.disabled()) {
-            return;
-        }
-
-        const concept =
-            this.displayConceptList().find((item) => item.id === conceptId) ??
-            null;
-
-        if (!concept) {
-            this.selectedConcept.set(null);
-            this.emitSelection(null);
-            return;
-        }
-
+    selectConcept(concept: ConceptDisplayItem | null): void {
+        if (this.disabled()) return;
         this.selectedConcept.set(concept);
-        this.emitSelection({
-            payload: { id: concept.id },
-            label: concept.name,
-        });
+        this.emitSelection(
+            concept
+                ? { payload: { id: concept.id }, label: concept.name }
+                : null,
+        );
     }
 
     setNewStatementName(name: string): void {
@@ -140,17 +90,8 @@ export class SelectStatementConceptComponent implements OnChanges {
         );
     }
 
-    loadNextPage(): void {
-        const query = this.conceptListQuery;
-
-        if (query.hasNextPage() && !query.isFetching()) {
-            query.fetchNextPage();
-        }
-    }
-
     private reset(): void {
         this.mode.set("existing");
-        this.searchKeyword.set("");
         this.selectedConcept.set(null);
         this.newStatementName.set("");
         this.emitSelection(null);

@@ -150,7 +150,7 @@ it("retains the draft on rejection and emits the accepted workflow id without se
     const { fixture, dialog, statement, value, concept, submit, submitted } =
         await renderPairDialog();
     submit.mockRejectedValueOnce(new Error("offline"));
-    statement.selectConcept(concept.id);
+    statement.selectConcept(concept);
     value.setNewValueName("New");
     value.metadataText.set("false");
     value.addNewValue();

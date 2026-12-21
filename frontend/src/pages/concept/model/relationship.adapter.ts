@@ -147,11 +147,16 @@ export function mapResolverToElements(
     }
     for (const statement of statementList) {
         const statementId = `STATEMENT:${statement.statementId}`;
+        const key = statement.participantList.find(
+            (item) => item.role === "KEY",
+        );
+        const keyNode = key && nodeMap.get(getNodeId("CONCEPT", key.conceptId));
         nodeMap.set(statementId, {
             data: {
                 id: statementId,
                 entityType: "STATEMENT",
-                name: statement.statementType,
+                name: keyNode?.data["name"] ?? statement.statementType,
+                keyConceptId: key?.conceptId,
             },
         });
         for (const participant of statement.participantList) {
@@ -161,8 +166,14 @@ export function mapResolverToElements(
             edgeMap.set(id, {
                 data: {
                     id,
-                    source: conceptId,
-                    target: statementId,
+                    source:
+                        participant.role === "SUBJECT"
+                            ? conceptId
+                            : statementId,
+                    target:
+                        participant.role === "SUBJECT"
+                            ? statementId
+                            : conceptId,
                     label: participant.role,
                     edgeType: "PARTICIPANT",
                 },

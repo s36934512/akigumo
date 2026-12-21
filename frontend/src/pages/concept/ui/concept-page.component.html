@@ -146,6 +146,7 @@
                 <page-concept-detail
                     (opened)="selectNode({ entityType: 'CONCEPT', id: $event })"
                     [selectedConcept]="selectedConcept()"
+                    [relationship]="relationshipQuery.data()"
                     [pending]="relationshipQuery.isPending()"
                     (closed)="selectedNode.set(null)"
                 />

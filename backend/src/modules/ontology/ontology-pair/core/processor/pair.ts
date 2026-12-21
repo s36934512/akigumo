@@ -21,7 +21,7 @@ export const ontologyPairProcessor = defineProcessor(
             input.payload,
         );
 
-        await createConceptBatch(conceptPool);
+        if (conceptPool.length) await createConceptBatch(conceptPool);
 
         return { conceptPool, pairAssociationList };
     },

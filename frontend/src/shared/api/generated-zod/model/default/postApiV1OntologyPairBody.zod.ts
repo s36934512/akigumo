@@ -6,6 +6,9 @@
  */
 import * as zod from 'zod';
 
+export const postApiV1OntologyPairBodyItemRetireStatementIdRegExp = new RegExp('^\\d+(?:-\\d+){0,2}$');
+export const postApiV1OntologyPairBodyItemRemoveValueIdListMin = 1;
+
 export const postApiV1OntologyPairBodyItemPairListItemStatementTwoNameMin = 1;
 
 export const postApiV1OntologyPairBodyItemPairListItemValueItemTwoNameRegExp = new RegExp('\\S');
@@ -14,6 +17,8 @@ export const postApiV1OntologyPairBodyItemPairListItemValueMin = 1;
 
 export const PostApiV1OntologyPairBody = zod.array(zod.object({
   "targetId": zod.uuid().describe('目標 Concept'),
+  "retireStatementId": zod.string().regex(postApiV1OntologyPairBodyItemRetireStatementIdRegExp).optional().describe('編輯或移除時指定原 SUBJECT 的有效 Statement 版本。'),
+  "removeValueIdList": zod.array(zod.uuid()).min(postApiV1OntologyPairBodyItemRemoveValueIdListMin).optional().describe('從指定版本移除的 VALUE ID。多值關聯必須明確指定，僅移除時 pairList 傳空陣列。'),
   "pairList": zod.array(zod.object({
   "statement": zod.union([zod.object({
   "id": zod.uuid()

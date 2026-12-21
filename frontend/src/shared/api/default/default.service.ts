@@ -566,7 +566,11 @@ export class DefaultService {
       this.http,
       );
     }
-   postApiV1OntologyPair<TData = PostApiV1OntologyPair202>(
+  /**
+ * 同一 SUBJECT 與 KEY 的 VALUE 會合併去重。編輯時在同一批次移除指定 VALUE 並加入新關聯。
+ * @summary 建立、更新或移除 Concept Statement
+ */
+ postApiV1OntologyPair<TData = PostApiV1OntologyPair202>(
     postApiV1OntologyPairBodyItem?: PostApiV1OntologyPairBodyItem[],
     ) {
       return angularHttp<TData>(

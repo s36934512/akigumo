@@ -764,6 +764,13 @@ export const PostApiV1OntologyEditorBatchResponse = zod.object({
   "workflowId": zod.uuid()
 })
 
+/**
+ * 同一 SUBJECT 與 KEY 的 VALUE 會合併去重。編輯時在同一批次移除指定 VALUE 並加入新關聯。
+ * @summary 建立、更新或移除 Concept Statement
+ */
+export const postApiV1OntologyPairBodyRetireStatementIdRegExp = new RegExp('^\\d+(?:-\\d+){0,2}$');
+export const postApiV1OntologyPairBodyRemoveValueIdListMin = 1;
+
 export const postApiV1OntologyPairBodyPairListItemStatementTwoNameMin = 1;
 
 export const postApiV1OntologyPairBodyPairListItemValueItemTwoNameRegExp = new RegExp('\\S');
@@ -773,6 +780,8 @@ export const postApiV1OntologyPairBodyPairListItemValueMin = 1;
 
 export const PostApiV1OntologyPairBodyItem = zod.object({
   "targetId": zod.uuid().describe('目標 Concept'),
+  "retireStatementId": zod.string().regex(postApiV1OntologyPairBodyRetireStatementIdRegExp).optional().describe('編輯或移除時指定原 SUBJECT 的有效 Statement 版本。'),
+  "removeValueIdList": zod.array(zod.uuid()).min(postApiV1OntologyPairBodyRemoveValueIdListMin).optional().describe('從指定版本移除的 VALUE ID。多值關聯必須明確指定，僅移除時 pairList 傳空陣列。'),
   "pairList": zod.array(zod.object({
   "statement": zod.union([zod.object({
   "id": zod.uuid()

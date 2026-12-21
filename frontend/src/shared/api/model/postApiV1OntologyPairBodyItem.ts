@@ -9,5 +9,15 @@ import type { PostApiV1OntologyPairBodyItemPairListItem } from './postApiV1Ontol
 export type PostApiV1OntologyPairBodyItem = {
   /** 目標 Concept */
   targetId: string;
+  /**
+     * 編輯或移除時指定原 SUBJECT 的有效 Statement 版本。
+     * @pattern ^\d+(?:-\d+){0,2}$
+     */
+  retireStatementId?: string;
+  /**
+     * 從指定版本移除的 VALUE ID。多值關聯必須明確指定，僅移除時 pairList 傳空陣列。
+     * @minItems 1
+     */
+  removeValueIdList?: string[];
   pairList: PostApiV1OntologyPairBodyItemPairListItem[];
 };

@@ -21,6 +21,14 @@
             </p>
         </section>
 
+        @if (relationship(); as data) {
+            <feature-edit-concept-statement
+                [concept]="concept"
+                [relationship]="data"
+                (opened)="opened.emit($event)"
+            />
+        }
+
         <section class="mb-6">
             <h3 class="mb-2 text-sm font-semibold">驗證狀態</h3>
             <p class="m-0 text-sm">

@@ -18,6 +18,8 @@ type IdObject = { id: string };
 function normalizeInput(input: OntologyPair[]) {
     return input.map((item) => ({
         targetId: item.targetId,
+        retireStatementId: item.retireStatementId,
+        removeValueIdList: item.removeValueIdList,
         pairList: item.pairList.map(({ statement, value }) => {
             let normalizedStatement: ConceptRegistryWithTemporaryId | IdObject;
 
@@ -155,6 +157,8 @@ function assembleOutput(
 
         return {
             targetId: item.targetId,
+            retireStatementId: item.retireStatementId,
+            removeValueIdList: item.removeValueIdList,
             conceptPairList: pairList,
         };
     });

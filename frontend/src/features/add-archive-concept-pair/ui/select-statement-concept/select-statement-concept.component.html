@@ -20,61 +20,13 @@
     </div>
 
     @if (mode() === "existing") {
-        <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-medium">搜尋 Statement</span>
-
-            <input
-                pInputText
-                class="w-full box-border"
-                type="search"
-                [ngModel]="searchKeyword()"
-                (ngModelChange)="setSearchKeyword($event)"
-                [disabled]="disabled()"
-                placeholder="輸入 Concept 名稱"
-            />
-        </label>
-
-        @if (conceptListQuery.isPending()) {
-            <p class="select-statement-concept__message">正在載入 Concept…</p>
-        } @else if (conceptListQuery.isError()) {
-            <p class="select-statement-concept__message">載入 Concept 失敗，請稍後再試。</p>
-        } @else {
-            <label class="flex flex-col gap-1.5">
-                <span class="text-sm font-medium">選擇 Statement</span>
-
-                <select
-                    class="w-full box-border rounded-md border p-2"
-                    [ngModel]="selectedConcept()?.id ?? ''"
-                    (ngModelChange)="selectConcept($event)"
-                    [disabled]="disabled()"
-                >
-                    <option value="">請選擇 Statement</option>
-
-                    @for (concept of displayConceptList(); track concept.id) {
-                        <option [value]="concept.id">
-                            {{ concept.name }}
-                        </option>
-                    }
-                </select>
-            </label>
-
-            @if (conceptList().length === 0) {
-                <p class="select-statement-concept__message">沒有符合條件的 Statement。</p>
-            }
-
-            @if (conceptListQuery.hasNextPage()) {
-                <div class="flex justify-center">
-                    <p-button
-                        label="載入更多"
-                        severity="secondary"
-                        [outlined]="true"
-                        [disabled]="disabled() || conceptListQuery.isFetching()"
-                        [loading]="conceptListQuery.isFetching()"
-                        (onClick)="loadNextPage()"
-                    />
-                </div>
-            }
-        }
+        <entity-concept-selector
+            label="Statement"
+            [selectedConcept]="selectedConcept()"
+            [disabled]="disabled()"
+            [resetKey]="resetKey()"
+            (selectedConceptChange)="selectConcept($event)"
+        />
     } @else {
         <label class="flex flex-col gap-1.5">
             <span class="text-sm font-medium">Statement 名稱 *</span>

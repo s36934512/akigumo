@@ -15,6 +15,41 @@ const targetList = [
     { kind: "Concept", schema: conceptRequest, prepare: prepareConceptPair },
 ];
 
+test("Concept removal requires explicit value IDs and a statement version for targeted changes", () => {
+    const targetId = randomUUID();
+    const removeValueIdList = [randomUUID(), randomUUID()];
+    const retireStatementId = "12-0-0";
+    const task = {
+        targetId,
+        pairList: [],
+        retireStatementId,
+        removeValueIdList,
+    };
+    for (const change of [
+        { retireStatementId: undefined },
+        { removeValueIdList: [] },
+        { removeValueIdList: ["invalid"] },
+    ]) {
+        expect(conceptRequest.safeParse([{ ...task, ...change }]).success).toBe(
+            false,
+        );
+    }
+    expect(prepareConceptPair(conceptRequest.parse([task]))).toEqual({
+        conceptPool: [],
+        pairAssociationList: [
+            {
+                targetId,
+                retireStatementId,
+                removeValueIdList,
+                conceptPairList: [],
+            },
+        ],
+    });
+    expect(archiveRequest.parse([task])[0]).not.toHaveProperty(
+        "removeValueIdList",
+    );
+});
+
 test.each(targetList)(
     "$kind pairs reuse a key and value across targets and preserve existing identities",
     ({ schema, prepare }) => {

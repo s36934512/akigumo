@@ -1,21 +1,33 @@
 import { JsonPipe } from "@angular/common";
 import { Component, inject, input, output } from "@angular/core";
 import { DialogService } from "@openng/optimus-ui/dynamicdialog";
-import type { Concept } from "#app/entities/concept";
+import type {
+    Concept,
+    ConceptRelationshipResponse,
+} from "#app/entities/concept";
 import { DeleteConceptDialogComponent } from "#app/features/delete-concept";
 import { EditConceptDialogComponent } from "#app/features/edit-concept";
+import { EditConceptStatementComponent } from "#app/features/edit-concept-statement";
 import { EditEquivalenceComponent } from "#app/features/edit-equivalence";
 import { ViewConceptArchiveComponent } from "#app/features/view-concept-archive";
 
 @Component({
     selector: "page-concept-detail",
-    imports: [EditEquivalenceComponent, JsonPipe, ViewConceptArchiveComponent],
+    imports: [
+        EditConceptStatementComponent,
+        EditEquivalenceComponent,
+        JsonPipe,
+        ViewConceptArchiveComponent,
+    ],
     templateUrl: "./concept-detail.component.html",
     host: { class: "flex min-h-64 flex-1 flex-col overflow-hidden" },
 })
 export class ConceptDetailComponent {
     private readonly dialogService = inject(DialogService);
     readonly selectedConcept = input.required<Concept | null>();
+    readonly relationship = input.required<
+        ConceptRelationshipResponse | undefined
+    >();
     readonly pending = input.required<boolean>();
     readonly opened = output<string>();
     readonly closed = output<void>();

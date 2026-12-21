@@ -33,8 +33,8 @@ export const conceptGraphStyle: CytoscapeOptions["style"] = [
         },
     },
     {
-        selector: 'edge[edgeType = "PARTICIPANT"]',
-        style: { "target-arrow-shape": "none" },
+        selector: 'edge[edgeType = "PARTICIPANT"][label = "KEY"]',
+        style: { "line-style": "dashed" },
     },
     {
         selector: 'edge[edgeType = "EQUIVALENT"]',

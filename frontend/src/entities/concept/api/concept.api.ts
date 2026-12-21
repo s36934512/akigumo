@@ -53,7 +53,7 @@ export class ConceptApi {
     }
 
     private async resolveConcept(query: PostApiV1OntologyResolverBody) {
-        // The handler currently returns the branch data directly.
+        // Older servers return the branch data directly.
         const response: unknown =
             await this.defaultService.postApiV1OntologyResolver(query);
         return PostApiV1OntologyResolver200.parse(

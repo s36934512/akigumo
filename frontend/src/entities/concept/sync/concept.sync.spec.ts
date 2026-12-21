@@ -6,6 +6,11 @@ import {
     SseBrokerService,
     type SseHandler,
 } from "#app/shared/services/sse-broker.service";
+import {
+    conceptNeighborsQueryKey,
+    conceptRelationshipQueryKey,
+    conceptRootQueryKey,
+} from "../query/concept.key";
 import { ConceptSync } from "./concept.sync";
 
 it("refreshes concept and search queries on graph events without clearing unrelated data", () => {
@@ -40,7 +45,19 @@ it("refreshes concept and search queries on graph events without clearing unrela
     expect(client.getQueryState(["concept", "test"])?.isInvalidated).toBe(
         false,
     );
+    const statementKeyList = [
+        conceptRootQueryKey,
+        ...["subject", "key", "value", "former-value"].flatMap((id) => [
+            conceptRelationshipQueryKey(id),
+            conceptNeighborsQueryKey(id),
+        ]),
+        [...conceptRelationshipQueryKey("equivalent"), true],
+        [...conceptNeighborsQueryKey("equivalent"), true],
+    ];
+    for (const key of statementKeyList) client.setQueryData(key, 1);
     handlerMap.get("GRAPH_CHANGED")?.({}, metadata);
+    for (const key of statementKeyList)
+        expect(client.getQueryState(key)?.isInvalidated).toBe(true);
     expect(client.getQueryState(["concept", "test"])?.isInvalidated).toBe(true);
     expect(client.getQueryState(["search", "test"])?.isInvalidated).toBe(true);
     expect(client.getQueryState(["statistics", "test"])?.isInvalidated).toBe(

@@ -6,3 +6,4 @@ export * from "./model/concept.schema";
 export * from "./sync/concept.sync";
 export * from "./model/concept-metadata";
 export * from "./ui/concept-chip.component";
+export * from "./ui/concept-selector/concept-selector.component";

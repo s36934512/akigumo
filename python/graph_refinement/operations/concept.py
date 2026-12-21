@@ -231,6 +231,11 @@ class ConceptPairOperation(BaseOperation):
             if target_task.get("conceptPairList") is None:
                 raise ValueError("Missing conceptPairList")
 
+            if "removeValueIdList" in target_task and (
+                not target_task.get("retireStatementId") or not target_task["removeValueIdList"]
+            ):
+                raise ValueError("Missing Statement version or VALUE list")
+
             for pair in target_task["conceptPairList"]:
                 required_fields = (
                     "keyConceptId",
@@ -246,6 +251,56 @@ class ConceptPairOperation(BaseOperation):
                         f"Missing ConceptPair fields: {missing_field_list}"
                     )
 
+    async def prepare_concept_pairs(
+        self, tx: AsyncManagedTransaction, task: dict[str, Any]
+    ) -> list[dict[str, Any]]:
+        # Pipeline holds the root revision lock until all changes commit. Always
+        # merge against the current graph, including earlier tasks in this batch.
+        add_map: dict[str, set[str]] = {}
+        for pair in task["conceptPairList"]:
+            add_map.setdefault(pair["keyConceptId"], set()).update(pair["valueConceptIdList"])
+
+        previous_id = task.get("retireStatementId")
+        result = await tx.run(
+            """
+            MATCH (subject:Concept {id: $targetId})-[:WITH]->(s:Statement)-[:ABOUT_KEY]->(k:Concept)
+            WHERE NOT subject:Delete AND NOT s:Delete AND s.validTo IS NULL
+                AND (k.id IN $keyIdList OR s.id = $previousId)
+            MATCH (s)-[:WITH]->(v:Concept)
+            RETURN s.id AS statementId, k.id AS keyId, collect(DISTINCT v.id) AS valueIdList
+            """,
+            targetId=task["targetId"],
+            keyIdList=list(add_map),
+            previousId=previous_id,
+        )
+        current_map: dict[str, set[str]] = {}
+        remove_key = None
+        remove_set: set[str] = set()
+        for row in await result.data():
+            key_id = row["keyId"]
+            value_set = set(row["valueIdList"])
+            current_map.setdefault(key_id, set()).update(value_set)
+            if previous_id is not None and row["statementId"] == previous_id:
+                remove_key = key_id
+                # Older clients only supplied a version for a single VALUE.
+                if "removeValueIdList" not in task and len(value_set) != 1:
+                    raise ValueError("Specify which Statement values to remove")
+                remove_set = set(task.get("removeValueIdList", value_set))
+                if not remove_set <= value_set:
+                    raise ValueError("VALUE not in selected Statement")
+                add_map.setdefault(key_id, set())
+        if previous_id is not None and remove_key is None:
+            raise ValueError("Statement unavailable or already superseded")
+
+        pair_list = []
+        for key_id, add_set in add_map.items():
+            current_set = current_map.get(key_id, set())
+            retained_set = current_set - remove_set if key_id == remove_key else current_set
+            next_set = retained_set | add_set
+            if next_set != current_set:
+                pair_list.append({"keyConceptId": key_id, "valueConceptIdList": sorted(next_set)})
+        return pair_list
+
     async def execute(
         self,
         context: ExecutionContext,
@@ -253,6 +308,24 @@ class ConceptPairOperation(BaseOperation):
     ) -> OperationResult:
         payload = context.request.payload
         intent_outbox_id = context.request.intent_outbox_id
+
+        # A retry must not reapply a delta to a newer version or reuse its IDs.
+        concept_id_list = [
+            task["targetId"] for task in payload["taskList"] if task.get("targetType") == "CONCEPT"
+        ]
+        if concept_id_list:
+            result = await tx.run(
+                """
+                MATCH (c:Concept)-[:WITH]->(s:Statement)
+                WHERE c.id IN $conceptIdList AND
+                    (s.createdByOperationId = $operationId OR s.supersededByOperationId = $operationId)
+                RETURN s.id AS statementId LIMIT 1
+                """,
+                conceptIdList=concept_id_list,
+                operationId=intent_outbox_id,
+            )
+            if record := await result.single():
+                return OperationResult(records=[record.data()])
 
         # Create or update Concepts
         concept_query = f"""
@@ -268,13 +341,15 @@ class ConceptPairOperation(BaseOperation):
 
         statement_query = """
         MATCH (target)
-        WHERE (target:Archive OR target:Concept)
+        WHERE ((target:Archive AND $targetType IS NULL)
+                OR (target:Concept AND $targetType = 'CONCEPT' AND NOT target:Delete))
             AND target.id = $targetId
 
         MATCH (keyConcept:Concept {id: $keyConceptId})
+        WHERE NOT keyConcept:Delete
 
         OPTIONAL MATCH (valueConcept:Concept)
-        WHERE valueConcept.id IN $valueConceptIdList
+        WHERE valueConcept.id IN $valueConceptIdList AND NOT valueConcept:Delete
 
         WITH
             target,
@@ -289,6 +364,8 @@ class ConceptPairOperation(BaseOperation):
 
         WHERE previous.id <> $statementId
             AND previous.validTo IS NULL
+            AND NOT previous:Delete
+            AND NOT EXISTS { (:Statement {id: $statementId}) }
 
         WITH
             target,
@@ -302,34 +379,40 @@ class ConceptPairOperation(BaseOperation):
                 previous.supersededByOperationId = $intentOutboxId
         )
 
-        MERGE (statement:Statement {id: $statementId})
-        ON CREATE SET
-            statement.createdTime = datetime(),
-            statement.validFrom = datetime(),
-            statement.createdByOperationId = $intentOutboxId,
-            statement.type = keyConcept.name
+        // Removing the last VALUE only expires the prior version.
+        FOREACH (_ IN CASE WHEN size(valueList) > 0 THEN [1] ELSE [] END |
+            MERGE (statement:Statement {id: $statementId})
+            ON CREATE SET
+                statement.createdTime = datetime(),
+                statement.validFrom = datetime(),
+                statement.createdByOperationId = $intentOutboxId,
+                statement.type = keyConcept.name
 
-        MERGE (target)-[:WITH]->(statement)
-        MERGE (statement)-[:ABOUT_KEY]->(keyConcept)
-
-        FOREACH (value IN valueList |
-            MERGE (statement)-[:WITH]->(value)
+            MERGE (target)-[:WITH]->(statement)
+            MERGE (statement)-[:ABOUT_KEY]->(keyConcept)
+            FOREACH (value IN valueList |
+                MERGE (statement)-[:WITH]->(value)
+            )
         )
 
-        RETURN statement.id AS statementId
+        RETURN CASE WHEN size(valueList) > 0 THEN $statementId ELSE previousList[0].id END AS statementId
         """
 
         records: list[dict[str, Any]] = []
 
         for target_index, target_task in enumerate(payload["taskList"]):
             target_id = target_task["targetId"]
+            pair_list = target_task["conceptPairList"]
+            if target_task.get("targetType") == "CONCEPT":
+                pair_list = await self.prepare_concept_pairs(tx, target_task)
 
-            for pair_index, pair in enumerate(target_task["conceptPairList"]):
+            for pair_index, pair in enumerate(pair_list):
                 statement_id = f"{intent_outbox_id}-{target_index}-{pair_index}"
 
                 result = await tx.run(
                     statement_query,
                     targetId=target_id,
+                    targetType=target_task.get("targetType"),
                     keyConceptId=pair["keyConceptId"],
                     valueConceptIdList=list(dict.fromkeys(pair["valueConceptIdList"])),
                     statementId=statement_id,

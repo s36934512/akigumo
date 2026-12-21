@@ -7,11 +7,15 @@ import {
     provideRouter,
     Router,
 } from "@angular/router";
+import { DialogService } from "@openng/optimus-ui/dynamicdialog";
 import { provideTanStackQuery, QueryClient } from "@tanstack/angular-query";
 import { BehaviorSubject } from "rxjs";
 import { vi } from "vitest";
 
-import type { RelationshipEntityReference } from "#app/entities/concept";
+import {
+    conceptRelationshipQueryKey,
+    type RelationshipEntityReference,
+} from "#app/entities/concept";
 import { DefaultService } from "#app/shared/api";
 import { ArchiveDetailPanelComponent } from "#app/widgets/archive-detail";
 import { ConceptExplorerComponent } from "#app/widgets/concept-explorer";
@@ -249,6 +253,123 @@ it("keeps both graphs and their data when switching between same-id Archive and 
         conceptId: "a",
         cursor: "next",
     });
+});
+
+it("shows each Concept statement once with its actual roles and follows the selected KEY", async () => {
+    const { fixture, host, waitForTitle, getRelationship } = renderPage();
+    await waitForTitle("Alpha");
+    const response = await getRelationship.mock.results[0].value;
+    const ref = (id: string) => ({ id, entityType: "CONCEPT" });
+    const pair = (
+        id: string,
+        subject: string,
+        keyConceptId: string,
+        value: string,
+    ) => ({
+        id,
+        subject: ref(subject),
+        type: "old key",
+        keyConceptId,
+        valueList: [ref(value)],
+    });
+    TestBed.inject(QueryClient).setQueryData(conceptRelationshipQueryKey("a"), {
+        ...response,
+        conceptList: [
+            ...response.conceptList,
+            { id: "b", name: "Beta" },
+            { id: "k", name: "Key" },
+            { id: "c", name: "Gamma" },
+            { id: "d", name: "Delta" },
+        ],
+        statementList: [
+            {
+                ...pair("1", "a", "k", "b"),
+                valueList: [ref("b"), ref("c"), ref("d")],
+            },
+            pair("2", "b", "k", "a"),
+            pair("3", "b", "a", "k"),
+            pair("4", "b", "k", "k"),
+            {
+                ...pair("5", "a", "k", "b"),
+                subject: { id: "a", entityType: "ARCHIVE" },
+            },
+        ],
+    });
+    const rowList = () =>
+        host.querySelectorAll("feature-edit-concept-statement li");
+    await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(rowList()).toHaveLength(4);
+    });
+    expect(
+        Array.from(rowList(), (row) => row.textContent?.replace(/\s/g, "")),
+    ).toEqual([
+        expect.stringMatching(/^SUBJECT.*Alpha→Key→Beta/),
+        expect.stringMatching(/^VALUE.*Beta→Key→Alpha/),
+        expect.stringMatching(/^KEY.*Beta→Alpha→Key/),
+        expect.stringMatching(/^等價Concept的關聯Beta→Key→Key/),
+    ]);
+    expect(getRelationship).toHaveBeenCalledOnce();
+    const group = rowList()[0];
+    expect(group.querySelectorAll("input")).toHaveLength(3);
+    const open = vi
+        .spyOn(fixture.debugElement.injector.get(DialogService), "open")
+        .mockReturnValue(null);
+    group.querySelector<HTMLButtonElement>("button")?.click();
+    expect(open).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+            inputValues: expect.objectContaining({
+                appendTo: expect.objectContaining({
+                    id: "1",
+                    key: { id: "k", name: "Key" },
+                }),
+            }),
+        }),
+    );
+    group
+        .querySelector<HTMLButtonElement>('[aria-label="編輯關聯 Gamma"]')
+        ?.click();
+    expect(open).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+            inputValues: expect.objectContaining({
+                statement: expect.objectContaining({
+                    id: "1",
+                    valueList: [{ id: "c", name: "Gamma" }],
+                }),
+            }),
+        }),
+    );
+    group.querySelectorAll("input")[0].click();
+    group.querySelectorAll("input")[2].click();
+    fixture.detectChanges();
+    Array.from(group.querySelectorAll("button"))
+        .find((item) => item.textContent?.includes("移除所選"))
+        ?.click();
+    expect(open).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+            inputValues: expect.objectContaining({
+                remove: true,
+                statement: expect.objectContaining({
+                    id: "1",
+                    valueList: [
+                        { id: "b", name: "Beta" },
+                        { id: "d", name: "Delta" },
+                    ],
+                }),
+            }),
+        }),
+    );
+    open.mockRestore();
+    const keyButton = Array.from(rowList()[0].querySelectorAll("button")).find(
+        (button) => button.textContent?.trim() === "Key",
+    );
+    keyButton?.click();
+    await vi.waitFor(() =>
+        expect(getRelationship).toHaveBeenLastCalledWith({ conceptId: "k" }),
+    );
 });
 
 it("routes Archive double clicks and opens middle clicks in a new tab without changing selection", async () => {

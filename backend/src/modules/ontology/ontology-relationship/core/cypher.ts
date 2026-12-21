@@ -24,7 +24,7 @@ export const cypherQuery = `
         UNWIND statementList AS statement
 
         WITH DISTINCT statement
-        WHERE statement IS NOT NULL
+        WHERE statement IS NOT NULL AND statement.validTo IS NULL AND NOT statement:Delete
 
         OPTIONAL MATCH (subjectEntity)-[:WITH]->(statement)
         WHERE subjectEntity:Concept OR subjectEntity:Archive
@@ -70,7 +70,7 @@ export const cypherQuery = `
             collect(DISTINCT keyConcept.id) AS keyConceptIdList
 
         RETURN collect({
-            id: elementId(statement),
+            id: coalesce(statement.id, elementId(statement)),
             type: coalesce(statement.type, ""),
             keyConceptId: head(keyConceptIdList),
             subject: head(subjectEntityList),

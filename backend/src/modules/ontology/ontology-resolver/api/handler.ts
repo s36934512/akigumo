@@ -11,5 +11,5 @@ export const handleOntologyResolver = app.openapi(route, async (c) => {
 
     const result = await ontologyResolverProcessor(body);
 
-    return c.json(result, 200);
+    return c.json({ operation: body.operation, data: result }, 200);
 });

@@ -48,6 +48,56 @@ it("keeps entity namespaces, direct orientation, properties and statement values
     ]);
 });
 
+it("keeps a directed edge for every VALUE of the same key in both graph views", () => {
+    const conceptList = ["a", "k", "b", "c", "d"].map((id) => ({
+        id,
+        name: id,
+    }));
+    const valueList = ["b", "c", "d"].map((id) => ({
+        id,
+        entityType: "CONCEPT" as const,
+    }));
+    const compact = toRelationshipElements({
+        conceptList,
+        archiveList: [],
+        relationshipList: [],
+        statementList: [
+            {
+                id: "s",
+                type: "old",
+                subject: { id: "a", entityType: "CONCEPT" },
+                keyConceptId: "k",
+                valueList,
+            },
+        ],
+    });
+    const graph = mapResolverToElements(conceptList, [
+        {
+            statementId: "s",
+            statementType: "old",
+            participantList: [
+                { conceptId: "a", role: "SUBJECT" },
+                { conceptId: "k", role: "KEY" },
+                ...valueList.map(({ id }) => ({
+                    conceptId: id,
+                    role: "VALUE" as const,
+                })),
+            ],
+        },
+    ]);
+    expect(compact.edges).toHaveLength(3);
+    expect(graph.edges).toHaveLength(5);
+    for (const { id } of valueList) {
+        const target = `CONCEPT:${id}`;
+        expect(
+            compact.edges.find((edge) => edge.data.target === target)?.data,
+        ).toMatchObject({ source: "CONCEPT:a", label: "k", keyConceptId: "k" });
+        expect(
+            graph.edges.find((edge) => edge.data.target === target)?.data,
+        ).toMatchObject({ source: "STATEMENT:s", label: "VALUE" });
+    }
+});
+
 it("deduplicates resolver pages without collapsing distinct participant roles", () => {
     const concept = { id: "1", name: "concept" };
     const graph = mapResolverToElements(
@@ -65,6 +115,17 @@ it("deduplicates resolver pages without collapsing distinct participant roles", 
         ],
     );
     expect(graph.nodes).toHaveLength(2);
+    expect(graph.nodes[1].data).toMatchObject({
+        name: "concept",
+        keyConceptId: "1",
+    });
+    expect(
+        graph.edges.map((edge) => [edge.data.source, edge.data.target]),
+    ).toEqual([
+        ["CONCEPT:1", "STATEMENT:1"],
+        ["STATEMENT:1", "CONCEPT:1"],
+        ["STATEMENT:1", "CONCEPT:1"],
+    ]);
     expect(graph.edges.map((edge) => edge.data["label"])).toEqual([
         "SUBJECT",
         "VALUE",

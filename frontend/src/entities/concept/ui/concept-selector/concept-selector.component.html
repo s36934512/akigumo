@@ -1,0 +1,81 @@
+<label class="flex flex-col gap-1.5">
+    <span class="text-sm font-medium">搜尋 {{ label() }}</span>
+    <input
+        #searchInput
+        pInputText
+        class="w-full box-border"
+        type="search"
+        [value]="searchKeyword()"
+        (input)="searchKeyword.set(searchInput.value)"
+        [disabled]="disabled()"
+        placeholder="輸入 Concept 名稱"
+    />
+</label>
+@if (multiple() && selectedList().length) {
+    <div class="flex flex-wrap gap-2">
+        @for (item of selectedList(); track item.id) {
+            <button
+                type="button"
+                class="rounded-md border px-2 py-1 text-sm break-all"
+                [disabled]="disabled()"
+                [attr.aria-label]="'取消選取 ' + item.name"
+                (click)="toggleConcept(item)"
+            >
+                {{ item.name }} ×
+            </button>
+        }
+    </div>
+}
+@if (conceptListQuery.isPending()) {
+    <p role="status" class="m-0 text-sm">正在載入 Concept…</p>
+} @else if (conceptListQuery.isError()) {
+    <p role="alert" class="m-0 text-sm">載入 Concept 失敗，請稍後再試。</p>
+} @else {
+    @if (multiple()) {
+        <fieldset class="m-0 min-w-0 rounded-md border p-2" [disabled]="disabled()">
+            <legend class="px-1 text-sm font-medium">選擇 {{ label() }}（可複選）</legend>
+            <div class="max-h-36 overflow-y-auto">
+                @for (item of displayConceptList(); track item.id) {
+                    <label class="flex cursor-pointer items-center gap-2 break-all px-2 py-1">
+                        <input
+                            type="checkbox"
+                            [value]="item.id"
+                            [checked]="selectedIdSet().has(item.id)"
+                            (change)="toggleConcept(item)"
+                        />
+                        {{ item.name }}
+                    </label>
+                }
+            </div>
+        </fieldset>
+    } @else {
+        <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-medium">選擇 {{ label() }}</span>
+            <select
+                #choice
+                class="w-full box-border rounded-md border p-2"
+                [disabled]="disabled()"
+                (change)="selectConcept(choice.value)"
+            >
+                <option value="" [selected]="!selectedConcept()">請選擇 {{ label() }}</option>
+                @for (concept of displayConceptList(); track concept.id) {
+                    <option [value]="concept.id" [selected]="concept.id === selectedConcept()?.id">
+                        {{ concept.name }}
+                    </option>
+                }
+            </select>
+        </label>
+    }
+    @if (!displayConceptList().length) {
+        <p role="status" class="m-0 text-sm">沒有符合條件的 {{ label() }}。</p>
+    }
+    @if (conceptListQuery.hasNextPage()) {
+        <button
+            type="button"
+            [disabled]="disabled() || conceptListQuery.isFetching()"
+            (click)="conceptListQuery.fetchNextPage()"
+        >
+            載入更多
+        </button>
+    }
+}

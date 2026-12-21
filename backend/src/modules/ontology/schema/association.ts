@@ -26,5 +26,8 @@ export const ConceptPairItemSchema = z.object({
 
 export const ConceptPairAssociationSchema = z.object({
     targetId: z.uuid(),
+    targetType: z.literal("CONCEPT").optional(),
+    retireStatementId: z.string().optional(),
+    removeValueIdList: z.uuid().array().min(1).optional(),
     conceptPairList: ConceptPairItemSchema.array(),
 });
