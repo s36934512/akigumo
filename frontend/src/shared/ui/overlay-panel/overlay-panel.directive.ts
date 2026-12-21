@@ -58,6 +58,8 @@ export class OverlayPanelDirective {
         alias: "sharedOverlayPanelDirectiveDisabled",
     });
 
+    readonly paused = input(false, { alias: "sharedOverlayPanelPaused" });
+
     readonly opened = output<void>();
     readonly closed = output<void>();
 
@@ -82,10 +84,15 @@ export class OverlayPanelDirective {
     constructor() {
         this.overlayActor.start();
 
+        let wasPaused = false;
         effect(() => {
-            if (this.disabled()) {
+            const paused = this.paused();
+            if (this.disabled() || paused) {
                 this.overlayActor.send({ type: "FORCE_CLOSE" });
+            } else if (wasPaused && this.elementRef.nativeElement.matches(":hover")) {
+                this.onMouseEnter();
             }
+            wasPaused = paused;
         });
 
         this.destroyRef.onDestroy(() => {
@@ -96,7 +103,7 @@ export class OverlayPanelDirective {
     }
 
     onMouseEnter(): void {
-        if (this.disabled()) {
+        if (this.disabled() || this.paused()) {
             return;
         }
 

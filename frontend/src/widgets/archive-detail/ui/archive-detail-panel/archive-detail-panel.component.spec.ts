@@ -209,7 +209,7 @@ it("recovers from a detail failure, permits removing only direct associations an
     click("重試");
     await vi.waitFor(() => {
         fixture.detectChanges();
-        expect(host.querySelector("h2")?.textContent?.trim()).toBe("Book a");
+        expect(host.querySelector("h2[sharedOverflowText]")?.textContent?.trim()).toBe("Book a");
     });
     expect(request.mock.calls).toEqual([
         [{ archiveId: "a" }],

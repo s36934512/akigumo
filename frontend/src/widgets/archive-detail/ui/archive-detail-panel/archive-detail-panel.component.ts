@@ -10,12 +10,14 @@ import { ArchiveQuery, getArchiveIconPath } from "#app/entities/archive";
 import { DeleteArchiveDialogComponent } from "#app/features/delete-archive";
 import type { DeleteApiV1ArchiveBody } from "#app/shared/api/model";
 
+import { OverflowTextDirective } from "#app/shared/ui/overflow-text";
 import { injectArchiveConceptDialogs } from "../../lib/archive-concept-dialogs";
 import { ArchiveInfoComponent } from "../archive-info/archive-info.component";
 
 @Component({
     selector: "widget-archive-detail-panel",
     imports: [
+        OverflowTextDirective,
         ArchiveInfoComponent,
         ButtonModule,
         ProgressSpinnerModule,

@@ -12,7 +12,7 @@
 
         <div class="min-w-0 flex-1">
             @if (archive(); as currentArchive) {
-                <h1 class="m-0 truncate text-lg font-semibold">
+                <h1 sharedOverflowText="marquee" class="m-0 text-lg font-semibold">
                     {{ currentArchive.name }}
                 </h1>
 

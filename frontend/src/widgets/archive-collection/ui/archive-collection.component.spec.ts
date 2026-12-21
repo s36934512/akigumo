@@ -11,6 +11,8 @@ import { ReorderArchiveComponent } from "#app/features/reorder-archive";
 import { UploadDropDirective } from "#app/features/upload-file";
 import { DefaultService } from "#app/shared/api";
 import type { PostApiV1ArchiveQueryBody } from "#app/shared/api/model";
+import { OverflowTextDirective } from "#app/shared/ui/overflow-text";
+import { OverlayPanelDirective } from "#app/shared/ui/overlay-panel";
 import { ArchiveCollectionComponent } from "./archive-collection.component";
 import { ArchiveCollectionToolbarComponent } from "./archive-collection-toolbar/archive-collection-toolbar.component";
 
@@ -114,6 +116,56 @@ async function renderCollection() {
     }
     return { fixture, host, reorder, drop, order, query, save, status, clickButton };
 }
+
+it("keeps grid cards cover-only and preserves clicks on the list name", async () => {
+    const { fixture } = await renderCollection();
+    const toolbar = fixture.debugElement.query(By.directive(ArchiveCollectionToolbarComponent));
+    expect(fixture.debugElement.query(By.directive(OverflowTextDirective))).toBeNull();
+    toolbar.componentInstance.viewMode.set("list");
+    fixture.detectChanges();
+    const name: HTMLElement = fixture.debugElement.query(
+        By.directive(OverflowTextDirective),
+    ).nativeElement;
+    expect(name.textContent?.trim()).toBe(firstId);
+    const collection = fixture.componentInstance;
+    const click = vi.fn();
+    const doubleClick = vi.fn();
+    const middleClick = vi.fn();
+    collection.archiveClick.subscribe(click);
+    collection.archiveDoubleClick.subscribe(doubleClick);
+    collection.archiveMiddleClick.subscribe(middleClick);
+    name.click();
+    name.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    name.dispatchEvent(new MouseEvent("auxclick", { bubbles: true, button: 1 }));
+    expect(click).toHaveBeenCalledExactlyOnceWith(firstId);
+    expect(doubleClick).toHaveBeenCalledExactlyOnceWith(firstId);
+    expect(middleClick).toHaveBeenCalledExactlyOnceWith(firstId);
+});
+
+it("only pauses the list preview while hovering an overflowing name", async () => {
+    const { fixture } = await renderCollection();
+    const toolbar = fixture.debugElement.query(By.directive(ArchiveCollectionToolbarComponent));
+    toolbar.componentInstance.viewMode.set("list");
+    fixture.detectChanges();
+    const label = fixture.debugElement.query(By.directive(OverflowTextDirective));
+    const panel = fixture.debugElement.query(By.directive(OverlayPanelDirective))
+        .injector.get(OverlayPanelDirective);
+    const name: HTMLElement = label.nativeElement;
+    name.dispatchEvent(new Event("mouseenter"));
+    fixture.detectChanges();
+    expect(panel.paused()).toBe(false);
+    Object.defineProperty(name, "clientWidth", { value: 100 });
+    Object.defineProperty(name.firstElementChild, "scrollWidth", { value: 200 });
+    name.textContent = "Long archive name";
+    await Promise.resolve();
+    fixture.detectChanges();
+    expect(panel.paused()).toBe(true);
+    expect(document.querySelector('[role="tooltip"]')?.textContent).toContain("Long archive name");
+    name.dispatchEvent(new Event("mouseleave"));
+    fixture.detectChanges();
+    expect(panel.paused()).toBe(false);
+    expect(document.querySelector('[role="tooltip"]')).toBeNull();
+});
 
 it("applies a reordered draft once, resets pagination and only permits manual position ASC", async () => {
     const { fixture, host, reorder, query, order, save, clickButton } =

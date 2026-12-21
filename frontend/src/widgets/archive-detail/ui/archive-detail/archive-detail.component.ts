@@ -17,6 +17,7 @@ import { ArchiveQuery } from "#app/entities/archive";
 import { EditArchiveCoverComponent } from "#app/features/edit-archive-cover";
 import { ViewArchiveFileComponent } from "#app/features/view-archive-file";
 
+import { OverflowTextDirective } from "#app/shared/ui/overflow-text";
 import { injectArchiveConceptDialogs } from "../../lib/archive-concept-dialogs";
 import { ArchiveInfoComponent } from "../archive-info/archive-info.component";
 
@@ -25,6 +26,7 @@ type ArchiveDetailSection = "info" | "content" | "children";
 @Component({
     selector: "widget-archive-detail",
     imports: [
+        OverflowTextDirective,
         Button,
         ProgressSpinner,
         Tabs,

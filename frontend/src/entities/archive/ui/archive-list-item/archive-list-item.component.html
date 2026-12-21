@@ -3,6 +3,7 @@
     (wheel)="onPreviewWheel($event)"
     sharedOverlayPanelDirective
     [sharedOverlayPanel]="previewContent"
+    [sharedOverlayPanelPaused]="nameText()?.hoveringOverflow() ?? false"
     [sharedOverlayPanelDirectiveDisabled]="overlayDisabled()"
     (opened)="preview.open()"
     (closed)="preview.close()"
@@ -25,7 +26,7 @@
     </div>
 
     <div class="min-w-0 flex-1">
-        <p class="archive-list-item__name">
+        <p class="archive-list-item__name" sharedOverflowText="marquee">
             {{ archive().name }}
         </p>
 
@@ -60,7 +61,7 @@
 
 <ng-template #previewContent>
     <entity-archive-preview
-        [name]="preview.name()"
+        [name]="preview.name() ?? archive().name"
         [url]="preview.url()"
         (click)="archiveClick.emit(archive().id)"
         (dblclick)="archiveDoubleClick.emit(archive().id)"

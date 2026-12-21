@@ -1,6 +1,7 @@
 import { DatePipe } from "@angular/common";
 import { Component, computed, input, output } from "@angular/core";
 
+import { OverflowTextDirective } from "#app/shared/ui/overflow-text";
 import type { PostApiV1ArchiveTrashQuery200Output } from "#app/shared/api/generated-zod/model";
 
 type ArchiveDeletion = Extract<
@@ -10,7 +11,7 @@ type ArchiveDeletion = Extract<
 
 @Component({
     selector: "widget-archive-deletion-card",
-    imports: [DatePipe],
+    imports: [OverflowTextDirective, DatePipe],
     templateUrl: "./archive-deletion-card.component.html",
     styleUrl: "./archive-deletion-card.component.scss",
 })
