@@ -108,8 +108,14 @@ export function toRelationshipElements(
                 id,
                 source,
                 target,
-                label: relationship.type,
-                edgeType: "DIRECT",
+                label:
+                    relationship.type === "EQUIVALENT_TO"
+                        ? "≡"
+                        : relationship.type,
+                edgeType:
+                    relationship.type === "EQUIVALENT_TO"
+                        ? "EQUIVALENT"
+                        : "DIRECT",
                 relationshipId: relationship.id,
                 properties: relationship.propertyMap,
             },

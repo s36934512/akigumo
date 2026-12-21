@@ -1,5 +1,5 @@
 export const query = `
-    MATCH (c:Concept { id: $conceptId })
+    MATCH (c:Concept) WHERE c.id IN $conceptIdList
 
     OPTIONAL MATCH (a1:Archive)-[:WITH]->(s1)-[:WITH]->(c)
     WHERE NOT s1:Delete
@@ -29,5 +29,6 @@ export const query = `
             AND ($showDeleted OR r.deletedAt IS NULL)
     }
 
+    WITH archive ORDER BY archive.id
     RETURN collect(archive.id) AS archiveList
 `;

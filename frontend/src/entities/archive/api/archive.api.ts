@@ -30,13 +30,20 @@ export class ArchiveApi {
     private readonly defaultService = inject(DefaultService);
 
     public async getCover(archiveId: string, includeCandidates: boolean) {
-        const result = await this.defaultService.postApiV1ArchiveCover({archiveId, includeCandidates});
+        const result = await this.defaultService.postApiV1ArchiveCover({
+            archiveId,
+            includeCandidates,
+        });
         return PostApiV1ArchiveCover200.parse(result);
     }
 
-    public async getReferenceByConcept(conceptId: string) {
+    public async getReferenceByConcept(
+        conceptId: string,
+        includeEquivalent = false,
+    ) {
         const response = await this.defaultService.postApiV1ArchiveReference({
             conceptId,
+            ...(includeEquivalent ? { includeEquivalent } : {}),
         });
 
         return PostApiV1ArchiveReference200Item.array().parse(response);

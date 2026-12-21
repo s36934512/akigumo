@@ -75,6 +75,7 @@ export const PostApiV1ArchiveAttachResponse = zod.object({
 export const postApiV1ArchiveReferenceBodyShowDeletedDefault = false;
 
 export const PostApiV1ArchiveReferenceBody = zod.object({
+  "includeEquivalent": zod.boolean().optional(),
   "conceptId": zod.uuid(),
   "showDeleted": zod.boolean().default(postApiV1ArchiveReferenceBodyShowDeletedDefault)
 })
@@ -412,6 +413,12 @@ export const PostApiV1ArchiveQueryBody = zod.object({
   "showDeleted": zod.boolean().default(postApiV1ArchiveQueryBodyQueryOneShowDeletedDefault),
   "archiveType": zod.array(zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER'])).default(postApiV1ArchiveQueryBodyQueryOneArchiveTypeDefault),
   "type": zod.enum(['LIST_ARCHIVE']),
+  "includeEquivalent": zod.boolean().optional(),
+  "conceptFilter": zod.object({
+  "and": zod.array(zod.uuid()).optional(),
+  "or": zod.array(zod.uuid()).optional(),
+  "not": zod.array(zod.uuid()).optional()
+}).optional(),
   "search": zod.string().default(postApiV1ArchiveQueryBodyQueryOneSearchDefault),
   "sort": zod.array(zod.object({
   "field": zod.enum(['position', 'name', 'createdAt', 'updatedAt']),
@@ -666,6 +673,43 @@ export const PostApiV1ArchiveIntentResponse = zod.object({
 })
 
 /**
+ * @summary 新增或解除直接等價關係
+ */
+export const postApiV1OntologyEquivalenceBodyItemListMin = 1;
+export const postApiV1OntologyEquivalenceBodyItemListMax = 1000;
+
+
+
+export const PostApiV1OntologyEquivalenceBody = zod.object({
+  "action": zod.enum(['add', 'remove']),
+  "itemList": zod.array(zod.object({
+  "sourceId": zod.uuid(),
+  "targetId": zod.uuid()
+})).min(postApiV1OntologyEquivalenceBodyItemListMin).max(postApiV1OntologyEquivalenceBodyItemListMax)
+})
+
+export const PostApiV1OntologyEquivalenceResponse = zod.object({
+  "workflowId": zod.uuid()
+})
+
+/**
+ * @summary 取得直接及間接等價概念
+ */
+export const GetApiV1OntologyEquivalenceQueryParams = zod.object({
+  "conceptId": zod.uuid()
+})
+
+export const GetApiV1OntologyEquivalenceResponse = zod.object({
+  "conceptId": zod.uuid(),
+  "groupId": zod.uuid().nullable(),
+  "memberList": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "direct": zod.boolean()
+}))
+})
+
+/**
  * 提交指定實體的刪除請求。
  * @summary 刪除實體
  */
@@ -768,6 +812,7 @@ export const postApiV1OntologyQueryBodyPageSizeMax = 100;
 
 
 export const PostApiV1OntologyQueryBody = zod.object({
+  "includeEquivalent": zod.boolean().optional(),
   "showDeleted": zod.boolean().default(postApiV1OntologyQueryBodyShowDeletedDefault),
   "search": zod.string().default(postApiV1OntologyQueryBodySearchDefault),
   "sort": zod.array(zod.object({
@@ -825,6 +870,7 @@ export const PostApiV1OntologyRegistryResponse = zod.object({
  * @summary 取得 Concept 關聯結構
  */
 export const PostApiV1OntologyRelationshipBody = zod.object({
+  "includeEquivalent": zod.boolean().optional(),
   "conceptId": zod.string()
 })
 
@@ -903,6 +949,7 @@ export const PostApiV1OntologyResolverBody = zod.union([zod.object({
 }),zod.object({
   "operation": zod.enum(['NEIGHBORS']),
   "conceptId": zod.string(),
+  "includeEquivalent": zod.boolean().optional(),
   "limit": zod.int().gt(postApiV1OntologyResolverBodyTwoLimitExclusiveMin).max(postApiV1OntologyResolverBodyTwoLimitMax).default(postApiV1OntologyResolverBodyTwoLimitDefault),
   "cursor": zod.string().optional(),
   "showDeleted": zod.boolean().default(postApiV1OntologyResolverBodyTwoShowDeletedDefault)

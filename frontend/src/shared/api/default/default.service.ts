@@ -20,6 +20,8 @@ import type {
   DeleteApiV1OntologyBody,
   GetApiV1ArchiveConceptBatchWorkflowId200,
   GetApiV1ArchiveReorderWorkflowId200,
+  GetApiV1OntologyEquivalence200,
+  GetApiV1OntologyEquivalenceParams,
   GetApiV1Search200,
   GetApiV1SearchParams,
   GetApiV1StatisticsOverview200,
@@ -65,6 +67,8 @@ import type {
   PostApiV1OntologyEditorBatch202,
   PostApiV1OntologyEditorBatchBodyItem,
   PostApiV1OntologyEditorBody,
+  PostApiV1OntologyEquivalence202,
+  PostApiV1OntologyEquivalenceBody,
   PostApiV1OntologyPair202,
   PostApiV1OntologyPairBodyItem,
   PostApiV1OntologyQuery200,
@@ -493,6 +497,33 @@ export class DefaultService {
       );
     }
   /**
+ * @summary 新增或解除直接等價關係
+ */
+ postApiV1OntologyEquivalence<TData = PostApiV1OntologyEquivalence202>(
+    postApiV1OntologyEquivalenceBody: PostApiV1OntologyEquivalenceBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/ontology/equivalence`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1OntologyEquivalenceBody
+    },
+      this.http,
+      );
+    }
+  /**
+ * @summary 取得直接及間接等價概念
+ */
+ getApiV1OntologyEquivalence<TData = GetApiV1OntologyEquivalence200>(
+    params: GetApiV1OntologyEquivalenceParams,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/ontology/equivalence`, method: 'GET',
+        params: filterParams(params ?? {}, new Set<string>([]))
+    },
+      this.http,
+      );
+    }
+  /**
  * 提交指定實體的刪除請求。
  * @summary 刪除實體
  */
@@ -681,6 +712,8 @@ export type GetApiV1ArchiveReorderWorkflowIdClientResult = NonNullable<GetApiV1A
 export type PostApiV1ArchiveRestoreClientResult = NonNullable<PostApiV1ArchiveRestore202>
 export type PostApiV1ArchiveTrashQueryClientResult = NonNullable<PostApiV1ArchiveTrashQuery200>
 export type PostApiV1ArchiveIntentClientResult = NonNullable<PostApiV1ArchiveIntent200>
+export type PostApiV1OntologyEquivalenceClientResult = NonNullable<PostApiV1OntologyEquivalence202>
+export type GetApiV1OntologyEquivalenceClientResult = NonNullable<GetApiV1OntologyEquivalence200>
 export type DeleteApiV1OntologyClientResult = NonNullable<DeleteApiV1Ontology202>
 export type PostApiV1OntologyEditorClientResult = NonNullable<PostApiV1OntologyEditor202>
 export type PostApiV1OntologyEditorBatchClientResult = NonNullable<PostApiV1OntologyEditorBatch202>

@@ -37,6 +37,15 @@ export const conceptGraphStyle: CytoscapeOptions["style"] = [
         style: { "target-arrow-shape": "none" },
     },
     {
+        selector: 'edge[edgeType = "EQUIVALENT"]',
+        style: {
+            "line-style": "dashed",
+            "line-color": "#6550ae",
+            "target-arrow-shape": "none",
+            "font-size": 18,
+        },
+    },
+    {
         selector: "node:selected",
         style: {
             "background-color": "#4CAF50",

@@ -7,6 +7,7 @@
 import type { PostApiV1OntologyQueryBodySortItem } from './postApiV1OntologyQueryBodySortItem';
 
 export type PostApiV1OntologyQueryBody = {
+  includeEquivalent?: boolean;
   showDeleted?: boolean;
   search?: string;
   sort?: PostApiV1OntologyQueryBodySortItem[];

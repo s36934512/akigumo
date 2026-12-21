@@ -1,7 +1,7 @@
 import { z } from "zod";
-
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
+import { resolveEquivalentConceptIdList } from "#app/modules/ontology/ontology-equivalence/core/service.js";
 
 import {
     type EntityReference,
@@ -35,7 +35,11 @@ export async function getConceptStructure(
 
     const { records: recordList } = await driver.executeQuery(
         cypherQuery,
-        { conceptId },
+        {
+            conceptIdList: input.includeEquivalent
+                ? await resolveEquivalentConceptIdList([conceptId])
+                : [conceptId],
+        },
         { database: "neo4j" },
     );
 
@@ -48,18 +52,35 @@ export async function getConceptStructure(
         };
     }
 
-    if (recordList.length !== 1) {
+    if (!input.includeEquivalent && recordList.length !== 1) {
         throw new Error(
             `Expected one Concept structure record, received ${recordList.length}.`,
         );
     }
 
-    return ConceptStructureSchema.parse({
-        conceptId: recordList[0].get("conceptId"),
-        statementList: recordList[0].get("statementList"),
-        relationshipList: recordList[0].get("relationshipList"),
-        archiveIdList: recordList[0].get("archiveIdList"),
-    });
+    const structureList = recordList.map((record) =>
+        ConceptStructureSchema.parse({
+            conceptId: record.get("conceptId"),
+            statementList: record.get("statementList"),
+            relationshipList: record.get("relationshipList"),
+            archiveIdList: record.get("archiveIdList"),
+        }),
+    );
+    function uniqueById<T extends { id: string }>(list: T[]) {
+        return [...new Map(list.map((item) => [item.id, item])).values()];
+    }
+    return {
+        conceptId,
+        statementList: uniqueById(
+            structureList.flatMap((item) => item.statementList),
+        ),
+        relationshipList: uniqueById(
+            structureList.flatMap((item) => item.relationshipList),
+        ),
+        archiveIdList: [
+            ...new Set(structureList.flatMap((item) => item.archiveIdList)),
+        ],
+    };
 }
 
 /**

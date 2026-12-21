@@ -15,6 +15,12 @@ export type PostApiV1ArchiveQueryBodyQuery = {
   showDeleted?: boolean;
   archiveType?: ('WORK' | 'SERIES' | 'COLLECTION' | 'FILE_CONTAINER')[];
   type: 'LIST_ARCHIVE';
+  includeEquivalent?: boolean;
+  conceptFilter?: {
+  and?: string[];
+  or?: string[];
+  not?: string[];
+};
   search?: string;
   sort?: ({
   field: 'position' | 'name' | 'createdAt' | 'updatedAt';

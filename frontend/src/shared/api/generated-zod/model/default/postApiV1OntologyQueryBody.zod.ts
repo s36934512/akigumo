@@ -17,6 +17,7 @@ export const postApiV1OntologyQueryBodyPageSizeMax = 100;
 
 
 export const PostApiV1OntologyQueryBody = zod.object({
+  "includeEquivalent": zod.boolean().optional(),
   "showDeleted": zod.boolean().default(postApiV1OntologyQueryBodyShowDeletedDefault),
   "search": zod.string().default(postApiV1OntologyQueryBodySearchDefault),
   "sort": zod.array(zod.object({

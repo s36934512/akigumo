@@ -7,6 +7,7 @@
 import * as zod from 'zod';
 
 export const PostApiV1OntologyRelationshipBody = zod.object({
+  "includeEquivalent": zod.boolean().optional(),
   "conceptId": zod.string()
 })
 

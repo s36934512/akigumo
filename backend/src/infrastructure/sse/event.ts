@@ -33,7 +33,10 @@ export const AssociationChangeSchema = z.object({
 export const GraphChangedEventSchema = SseEventBaseSchema.extend({
     type: z.literal("GRAPH_CHANGED"),
     payload: z.object({
-        association: AssociationChangeSchema.extend({ workflowId: z.uuid() }).optional(),
+        equivalence: z.uuid().array().optional(),
+        association: AssociationChangeSchema.extend({
+            workflowId: z.uuid(),
+        }).optional(),
     }),
 });
 

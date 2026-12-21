@@ -15,6 +15,10 @@ import type {
 export class ConceptApi {
     private readonly defaultService = inject(DefaultService);
 
+    public async getEquivalence(conceptId: string) {
+        return this.defaultService.getApiV1OntologyEquivalence({ conceptId });
+    }
+
     public async getList(query: PostApiV1OntologyQueryBody) {
         const response =
             await this.defaultService.postApiV1OntologyQuery(query);
@@ -32,11 +36,16 @@ export class ConceptApi {
         return response.data;
     }
 
-    public async getNeighbors(conceptId: string, cursor: string) {
+    public async getNeighbors(
+        conceptId: string,
+        cursor: string,
+        includeEquivalent = false,
+    ) {
         const response = await this.resolveConcept({
             operation: "NEIGHBORS",
             conceptId,
             cursor: cursor || undefined,
+            ...(includeEquivalent ? { includeEquivalent } : {}),
         });
         if (response.operation !== "NEIGHBORS")
             throw new Error("NEIGHBORS 回應類型不符");
@@ -54,10 +63,11 @@ export class ConceptApi {
         );
     }
 
-    public async getRelationship(conceptId: string) {
+    public async getRelationship(conceptId: string, includeEquivalent = false) {
         const response =
             await this.defaultService.postApiV1OntologyRelationship({
                 conceptId,
+                ...(includeEquivalent ? { includeEquivalent } : {}),
             });
 
         return PostApiV1OntologyRelationship200.parse(response);

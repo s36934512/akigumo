@@ -1,7 +1,7 @@
 import { z } from "zod";
-
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
+import { resolveEquivalentConceptIdList } from "#app/modules/ontology/ontology-equivalence/core/service.js";
 
 import type { ArchiveByConcept } from "../api/schema.js";
 import { query } from "./cypher.js";
@@ -10,7 +10,9 @@ export async function getArchiveByConcept(payload: ArchiveByConcept) {
     const { records } = await driver.executeQuery(
         query,
         {
-            conceptId: payload.conceptId,
+            conceptIdList: payload.includeEquivalent
+                ? await resolveEquivalentConceptIdList([payload.conceptId])
+                : [payload.conceptId],
             showDeleted: payload.showDeleted,
         },
         { database: "neo4j" },

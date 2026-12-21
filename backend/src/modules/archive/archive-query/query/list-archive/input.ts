@@ -8,6 +8,7 @@ export type ArchiveStructureQuery = Omit<
     ListArchiveQuery,
     "type" | "cursor"
 > & {
+    conditionMap?: Record<"and" | "or" | "not", string[][]>;
     direction: ArchiveCursorDirection;
     cursorPosition: ArchiveCursorPosition | null;
     includeTotal: boolean;

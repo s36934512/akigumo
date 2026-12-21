@@ -69,6 +69,7 @@ export async function findArchiveStructure(input: ArchiveStructureQuery) {
             toArchiveLabel(archiveType),
         ),
 
+        conditionMap: input.conditionMap ?? { and: [], or: [], not: [] },
         search: input.search,
 
         fetchLimit: neo4j.int(input.pageSize + 1),

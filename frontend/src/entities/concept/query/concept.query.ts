@@ -15,6 +15,13 @@ import {
 export class ConceptQuery {
     private readonly conceptApi = inject(ConceptApi);
 
+    public equivalence(conceptId: string) {
+        return queryOptions({
+            queryKey: ["concept", "equivalence", conceptId],
+            queryFn: () => this.conceptApi.getEquivalence(conceptId),
+        });
+    }
+
     public list(query: PostApiV1OntologyQueryBody) {
         return queryOptions({
             queryKey: conceptListQueryKey(query),
@@ -51,21 +58,30 @@ export class ConceptQuery {
         });
     }
 
-    public neighbors(conceptId: string) {
+    public neighbors(conceptId: string, includeEquivalent = false) {
         return infiniteQueryOptions({
-            queryKey: conceptNeighborsQueryKey(conceptId),
+            queryKey: includeEquivalent
+                ? [...conceptNeighborsQueryKey(conceptId), true]
+                : conceptNeighborsQueryKey(conceptId),
             initialPageParam: "",
             queryFn: ({ pageParam }) =>
-                this.conceptApi.getNeighbors(conceptId, pageParam),
+                this.conceptApi.getNeighbors(
+                    conceptId,
+                    pageParam,
+                    includeEquivalent,
+                ),
             getNextPageParam: ({ pagination }) =>
                 pagination.hasNextPage ? pagination.nextCursor : undefined,
         });
     }
 
-    public relationship(conceptId: string) {
+    public relationship(conceptId: string, includeEquivalent = false) {
         return queryOptions({
-            queryKey: conceptRelationshipQueryKey(conceptId),
-            queryFn: () => this.conceptApi.getRelationship(conceptId),
+            queryKey: includeEquivalent
+                ? [...conceptRelationshipQueryKey(conceptId), true]
+                : conceptRelationshipQueryKey(conceptId),
+            queryFn: () =>
+                this.conceptApi.getRelationship(conceptId, includeEquivalent),
         });
     }
 }

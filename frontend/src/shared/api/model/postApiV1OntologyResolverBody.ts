@@ -29,6 +29,7 @@ export type PostApiV1OntologyResolverBody = {
 } | {
   operation: 'NEIGHBORS';
   conceptId: string;
+  includeEquivalent?: boolean;
   /**
      * @maximum 100
      * @exclusiveMinimum 0

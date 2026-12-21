@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from "@angular/core";
+import { Component, computed, inject, input, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { injectQuery } from "@tanstack/angular-query";
 
@@ -14,8 +14,12 @@ export class ViewConceptArchiveComponent {
 
     readonly conceptId = input.required<string>();
 
+    readonly includeEquivalent = signal(false);
     readonly referenceQuery = injectQuery(() =>
-        this.archiveQuery.referenceByConcept(this.conceptId()),
+        this.archiveQuery.referenceByConcept(
+            this.conceptId(),
+            this.includeEquivalent(),
+        ),
     );
 
     readonly availableList = computed(() => this.referenceQuery.data() ?? []);

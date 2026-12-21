@@ -1,4 +1,12 @@
 <section class="flex min-h-0 flex-col gap-3">
+    <label
+        ><input
+            type="checkbox"
+            [checked]="includeEquivalent()"
+            (change)="includeEquivalent.set(!includeEquivalent())"
+        />
+        包含等價 Concept</label
+    >
     <header class="flex items-center justify-between">
         <h3 class="m-0 text-sm font-semibold">引用此 Concept 的 Archive</h3>
 

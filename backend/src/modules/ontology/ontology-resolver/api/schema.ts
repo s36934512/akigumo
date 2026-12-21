@@ -51,6 +51,7 @@ const rootQuerySchema = z.object({
 const neighborsQuerySchema = z.object({
     operation: z.literal("NEIGHBORS"),
     conceptId: z.string(),
+    includeEquivalent: z.boolean().optional(),
     limit: z.number().int().positive().max(100).default(30),
     cursor: z.string().optional(),
     showDeleted: z.boolean().default(false),

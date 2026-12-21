@@ -6,6 +6,7 @@
  */
 
 export type PostApiV1ArchiveReferenceBody = {
+  includeEquivalent?: boolean;
   conceptId: string;
   showDeleted?: boolean;
 };

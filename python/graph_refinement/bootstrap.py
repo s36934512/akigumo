@@ -1,3 +1,4 @@
+from graph_refinement.operations.equivalence import ConceptEquivalenceOperation
 from infrastructure.database.neo4j import Neo4jClient
 
 from graph_refinement.core.pipeline import Pipeline
@@ -20,6 +21,17 @@ from graph_refinement.operations import (
 
 
 async def initialize_root(client: Neo4jClient) -> None:
+    for pattern, field in [
+        ("(n:Concept)", "id"),
+        ("(n:EquivalenceGroup)", "id"),
+        ("(n:EquivalenceGate)", "id"),
+        ("(n:EquivalenceOperation)", "id"),
+        ("()-[n:EQUIVALENT_TO]-()", "pair"),
+        ("()-[n:MEMBER_OF]-()", "conceptId"),
+    ]:
+        await client.execute_write_query(
+            f"CREATE CONSTRAINT IF NOT EXISTS FOR {pattern} REQUIRE n.{field} IS UNIQUE"
+        )
     await client.execute_write_query(
         """
         CREATE CONSTRAINT root_singleton_key IF NOT EXISTS
@@ -53,6 +65,7 @@ def create_pipeline(
             ConceptAssociationRemoveOperation(),
             ConceptCreateOperation(),
             ConceptDeleteOperation(),
+            ConceptEquivalenceOperation(),
             ConceptPairOperation(),
             ContainsPositionOperation(),
             FileCreateDerivedOperation(),

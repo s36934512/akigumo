@@ -1,9 +1,10 @@
 import { prisma } from "#app/infrastructure/database/prisma.js";
+import { resolveEquivalentConceptIdList } from "#app/modules/ontology/ontology-equivalence/core/service.js";
 
 import type { ListConceptQuery } from "./schema.js";
 
 export async function findConceptList(query: ListConceptQuery) {
-    const where = {
+    const filter = {
         ...(query.showDeleted
             ? {}
             : {
@@ -17,6 +18,22 @@ export async function findConceptList(query: ListConceptQuery) {
         }),
     };
 
+    const where =
+        query.includeEquivalent && query.search
+            ? {
+                  ...(query.showDeleted ? {} : { deletedAt: null }),
+                  id: {
+                      in: await resolveEquivalentConceptIdList(
+                          (
+                              await prisma.concept.findMany({
+                                  where: filter,
+                                  select: { id: true },
+                              })
+                          ).map((item) => item.id),
+                      ),
+                  },
+              }
+            : filter;
     const orderBy = query.sort.map((item) => ({
         [item.field]: item.direction,
     }));

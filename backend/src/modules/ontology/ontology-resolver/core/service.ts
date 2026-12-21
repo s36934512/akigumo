@@ -1,7 +1,9 @@
+import { createHash } from "node:crypto";
+import { HTTPException } from "hono/http-exception";
 import neo4j from "neo4j-driver";
-
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
+import { resolveEquivalentConceptIdList } from "#app/modules/ontology/ontology-equivalence/core/service.js";
 import type { PaginationQuery } from "#app/shared/schema/index.js";
 import { uniqueArray } from "#app/utils/array.js";
 
@@ -128,12 +130,25 @@ export async function getRootStructure(input: RootInput) {
 export async function getNeighborsStructure(input: NeighborsInput) {
     const { conceptId, limit, cursor, showDeleted } = input;
 
-    const cursorParams = parseStatementCursor(cursor);
+    const conceptIdList = input.includeEquivalent
+        ? await resolveEquivalentConceptIdList([conceptId])
+        : [conceptId];
+    const prefix = input.includeEquivalent
+        ? `${createHash("sha256")
+              .update(JSON.stringify([conceptId, showDeleted, conceptIdList]))
+              .digest("hex")}.`
+        : "";
+    if (
+        cursor &&
+        (!cursor.startsWith(prefix) || (!prefix && cursor.includes(".")))
+    )
+        throw new HTTPException(409, { message: "CURSOR_STALE" });
+    const cursorParams = parseStatementCursor(cursor?.slice(prefix.length));
 
     const { records: statementRecordList } = await driver.executeQuery(
         getNeighborsCypher,
         {
-            conceptId,
+            conceptIdList,
             showDeleted,
             limitPlusOne: neo4j.int(limit + 1),
             ...cursorParams,
@@ -151,7 +166,7 @@ export async function getNeighborsStructure(input: NeighborsInput) {
     const currentStatementIdList = statementIdList.slice(0, limit);
 
     const nextCursor = hasNextPage
-        ? (currentStatementIdList.at(-1) ?? null)
+        ? prefix + currentStatementIdList.at(-1)
         : null;
 
     let statementList: StatementRecord[] = [];

@@ -1,6 +1,5 @@
 export const getNeighborsCypher = `
-    MATCH (c:Concept { id: $conceptId })
-    WHERE $showDeleted = true OR NOT c:Delete
+    MATCH (c:Concept) WHERE c.id IN $conceptIdList AND ($showDeleted OR NOT c:Delete)
 
     CALL (c) {
         MATCH (c)-[:WITH]->(s:Statement)

@@ -5,8 +5,10 @@ import { capability as ontologyQueryCapability } from "#app/modules/ontology/ont
 import { capability as ontologyRegistryCapability } from "#app/modules/ontology/ontology-registry/index.js";
 import { capability as ontologyRelationshipCapability } from "#app/modules/ontology/ontology-relationship/index.js";
 import { capability as ontologyResolverCapability } from "#app/modules/ontology/ontology-resolver/index.js";
+import { capability as equivalenceCapability } from "./ontology-equivalence/index.js";
 
 export const capabilityList = [
+    equivalenceCapability,
     ontologyDeleteCapability,
     ontologyEditorCapability,
     ontologyPairCapability,

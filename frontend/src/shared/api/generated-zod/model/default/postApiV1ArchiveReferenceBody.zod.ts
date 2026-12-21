@@ -8,6 +8,7 @@ import * as zod from 'zod';
 
 export const postApiV1ArchiveReferenceBodyShowDeletedDefault = false;
 export const PostApiV1ArchiveReferenceBody = zod.object({
+  "includeEquivalent": zod.boolean().optional(),
   "conceptId": zod.uuid(),
   "showDeleted": zod.boolean().default(postApiV1ArchiveReferenceBodyShowDeletedDefault)
 })

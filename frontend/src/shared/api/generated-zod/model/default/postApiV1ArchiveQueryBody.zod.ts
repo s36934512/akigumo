@@ -29,6 +29,12 @@ export const PostApiV1ArchiveQueryBody = zod.object({
   "showDeleted": zod.boolean().default(postApiV1ArchiveQueryBodyQueryOneShowDeletedDefault),
   "archiveType": zod.array(zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER'])).default(postApiV1ArchiveQueryBodyQueryOneArchiveTypeDefault),
   "type": zod.enum(['LIST_ARCHIVE']),
+  "includeEquivalent": zod.boolean().optional(),
+  "conceptFilter": zod.object({
+  "and": zod.array(zod.uuid()).optional(),
+  "or": zod.array(zod.uuid()).optional(),
+  "not": zod.array(zod.uuid()).optional()
+}).optional(),
   "search": zod.string().default(postApiV1ArchiveQueryBodyQueryOneSearchDefault),
   "sort": zod.array(zod.object({
   "field": zod.enum(['position', 'name', 'createdAt', 'updatedAt']),

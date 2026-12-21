@@ -23,17 +23,24 @@ export class ArchiveQuery {
         });
     }
 
-    public referenceByConcept(conceptId: string) {
+    public referenceByConcept(conceptId: string, includeEquivalent = false) {
         return queryOptions({
-            queryKey: archiveReferenceQueryKey(conceptId),
-            queryFn: () => this.archiveApi.getReferenceByConcept(conceptId),
+            queryKey: includeEquivalent
+                ? [...archiveReferenceQueryKey(conceptId), true]
+                : archiveReferenceQueryKey(conceptId),
+            queryFn: () =>
+                this.archiveApi.getReferenceByConcept(
+                    conceptId,
+                    includeEquivalent,
+                ),
         });
     }
 
     public cover(archiveId: string, includeCandidates = false) {
         return queryOptions({
             queryKey: archiveCoverQueryKey(archiveId, includeCandidates),
-            queryFn: () => this.archiveApi.getCover(archiveId, includeCandidates),
+            queryFn: () =>
+                this.archiveApi.getCover(archiveId, includeCandidates),
             staleTime: includeCandidates ? 0 : 60_000,
         });
     }

@@ -6,5 +6,6 @@
  */
 
 export type PostApiV1OntologyRelationshipBody = {
+  includeEquivalent?: boolean;
   conceptId: string;
 };

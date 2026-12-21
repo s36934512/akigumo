@@ -1,0 +1,64 @@
+@if (conceptId()) {
+    <h3 class="mb-2 font-semibold">等價概念（{{ memberList().length }}）</h3>
+    @if (equivalent.isPending()) {
+        <p>載入中…</p>
+    }
+    @if (equivalent.isError()) {
+        <p role="alert">無法載入等價概念。</p>
+    }
+    @for (member of memberList(); track member.id) {
+        <div class="flex items-center gap-2 py-1">
+            <button type="button" class="text-blue-700 underline" (click)="opened.emit(member.id)">
+                {{ member.name }}
+            </button>
+            @if (member.direct) {
+                <span>直接</span>
+                <button
+                    type="button"
+                    class="ml-auto text-red-700"
+                    [disabled]="busy()"
+                    (click)="apply(member.id)"
+                    [attr.aria-label]="'解除與 ' + member.name + ' 的直接等價關係'"
+                >
+                    解除
+                </button>
+            } @else {
+                <span>間接，由其他直接關係推導，無法直接解除</span>
+            }
+        </div>
+    }
+    <input
+        #termInput
+        type="search"
+        class="mt-2 w-full rounded border p-2"
+        aria-label="搜尋等價概念"
+        placeholder="搜尋要指定的概念"
+        [value]="keyword()"
+        (input)="keyword.set(termInput.value)"
+    />
+    @if (search.isError()) {
+        <p role="alert">搜尋失敗。</p>
+    }
+    <div class="max-h-40 overflow-auto">
+        @for (candidate of candidateList(); track candidate.id) {
+            <label class="block py-1"
+                ><input
+                    type="checkbox"
+                    [checked]="selectedMap().has(candidate.id)"
+                    (change)="toggle(candidate.id, candidate.name)"
+                />
+                {{ candidate.name }}</label
+            >
+        }
+    </div>
+}
+@if (selectedMap().size) {
+    <p class="break-words">{{ selectedMap().size }} 個已選取 · {{ selectedNameList() }}</p>
+    <p-button
+        size="small"
+        label="指定為等價"
+        [disabled]="busy() || (!conceptId() && selectedMap().size < 2)"
+        (onClick)="apply()"
+    />
+}
+<span role="status">{{ message() }}</span>

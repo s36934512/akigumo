@@ -48,6 +48,17 @@ it.each(["ARCHIVE_CHANGED", "ARCHIVE_DELETED"])(
         for (const key of [detail, parentsKey, trash, unrelated])
             client.setQueryData(key, {});
         const metadata = { notifyId: "1", timestamp: 1 };
+        const changedId = "00000000-0000-4000-8000-000000000002";
+        const changedKey = ["archive", "reference", changedId, true];
+        const otherKey = ["archive", "reference", changedId];
+        client.setQueryData(changedKey, 1);
+        client.setQueryData(otherKey, 1);
+        handlerMap.get("GRAPH_CHANGED")?.(
+            { equivalence: [changedId] },
+            metadata,
+        );
+        expect(client.getQueryState(changedKey)?.isInvalidated).toBe(true);
+        expect(client.getQueryState(otherKey)?.isInvalidated).toBe(false);
         handlerMap.get(type)?.({ id: "invalid" }, metadata);
         expect(client.getQueryState(detail)?.isInvalidated).toBe(false);
         expect(client.getQueryState(parentsKey)?.isInvalidated).toBe(false);

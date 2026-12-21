@@ -33,6 +33,7 @@ const EntitySchema = z
     .catchall(z.unknown());
 
 export const OntologyRelationshipSchema = z.object({
+    includeEquivalent: z.boolean().optional(),
     conceptId: z.string(),
 });
 

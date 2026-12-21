@@ -20,9 +20,19 @@ function getScopeNodeCypher(scope: ArchiveStructureQuery["scope"]) {
 }
 
 function getWhereCypher() {
+    const matches = `(EXISTS {
+        MATCH (i)-[:HAS_CONCEPT]->(c:Concept)
+        WHERE c.id IN ids AND ($showDeleted OR NOT c:Delete)
+    } OR EXISTS {
+        MATCH (i)-[:WITH]->(s:Statement)-[:WITH|ABOUT_KEY]->(c:Concept)
+        WHERE c.id IN ids AND ($showDeleted OR (NOT s:Delete AND NOT c:Delete))
+    })`;
     return `
         WHERE
             ($showDeleted OR r.deletedAt IS NULL)
+            AND all(ids IN $conditionMap.and WHERE ${matches})
+            AND (size($conditionMap.or)=0 OR any(ids IN $conditionMap.or WHERE ${matches}))
+            AND none(ids IN $conditionMap.not WHERE ${matches})
             AND (
                 size($archiveType) = 0
                 OR any(label IN labels(i) WHERE label IN $archiveType)

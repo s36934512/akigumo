@@ -1,5 +1,6 @@
 import { HTTPException } from "hono/http-exception";
 import { ArchiveModelSchema } from "#app/generated/zod/schemas/index.js";
+import { resolveEquivalentConceptMap } from "#app/modules/ontology/ontology-equivalence/core/service.js";
 
 import type { ListArchiveQuery } from "../../contracts/query/list-archive.js";
 import {
@@ -11,9 +12,30 @@ import { findArchiveStructure } from "./graph-repository.js";
 import { findArchiveByIdList } from "./repository.js";
 import { assertArchiveQueryRevision } from "./revision.js";
 
+export async function expandConceptFilter({
+    conceptFilter,
+    includeEquivalent,
+}: Pick<ListArchiveQuery, "conceptFilter" | "includeEquivalent">) {
+    const seedList = Object.values(conceptFilter ?? {}).flat();
+    const memberMap =
+        includeEquivalent && seedList.length
+            ? await resolveEquivalentConceptMap(seedList)
+            : null;
+    const expand = (id: string) => [...(memberMap?.get(id) ?? [id])].sort();
+    return {
+        and: (conceptFilter?.and ?? []).map(expand),
+        or: (conceptFilter?.or ?? []).map(expand),
+        not: (conceptFilter?.not ?? []).map(expand),
+    };
+}
+
 export async function listArchive(query: ListArchiveQuery) {
+    const conditionMap = await expandConceptFilter(query);
     // Query Hash
-    const queryHash = createArchiveQueryHash(query);
+    const queryHash = createArchiveQueryHash(
+        query,
+        query.includeEquivalent ? conditionMap : undefined,
+    );
 
     // Decode Cursor
     const cursorPayload =
@@ -23,6 +45,7 @@ export async function listArchive(query: ListArchiveQuery) {
 
     // Neo4j Query
     const structure = await findArchiveStructure({
+        conditionMap,
         scope: query.scope,
         showDeleted: query.showDeleted,
         archiveType: query.archiveType,

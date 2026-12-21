@@ -18,6 +18,7 @@ export const SortSchema = z.object({
 });
 
 export const ConceptQuerySchema = z.object({
+    includeEquivalent: z.boolean().optional(),
     showDeleted: z.boolean().default(false),
     search: z.string().trim().default(""),
     sort: z

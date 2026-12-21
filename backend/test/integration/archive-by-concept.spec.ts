@@ -23,12 +23,21 @@ test("lists distinct concept references from root and nested archives", async ()
     );
 
     async function listReferenceIds(id: string, showDeleted: boolean) {
-        const result = await driver.executeQuery(query, { conceptId: id, showDeleted });
+        const result = await driver.executeQuery(query, {
+            conceptIdList: [id],
+            showDeleted,
+        });
         return result.records[0].get("archiveList").sort();
     }
 
     const activeIdList = [directId, keyId, valueId];
-    assert.deepEqual(await listReferenceIds(conceptId, false), activeIdList.sort());
-    assert.deepEqual(await listReferenceIds(conceptId, true), [...activeIdList, deletedId].sort());
+    assert.deepEqual(
+        await listReferenceIds(conceptId, false),
+        activeIdList.sort(),
+    );
+    assert.deepEqual(
+        await listReferenceIds(conceptId, true),
+        [...activeIdList, deletedId].sort(),
+    );
     assert.deepEqual(await listReferenceIds(randomUUID(), false), []);
 });

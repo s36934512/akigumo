@@ -1,5 +1,5 @@
 export const cypherQuery = `
-    MATCH (concept:Concept { id: $conceptId })
+    MATCH (concept:Concept) WHERE concept.id IN $conceptIdList
 
     CALL (concept) {
         OPTIONAL MATCH (concept)-[:WITH]->(subjectStatement:Statement)

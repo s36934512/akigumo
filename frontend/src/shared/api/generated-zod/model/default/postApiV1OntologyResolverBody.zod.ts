@@ -40,6 +40,7 @@ export const PostApiV1OntologyResolverBody = zod.union([zod.object({
 }),zod.object({
   "operation": zod.enum(['NEIGHBORS']),
   "conceptId": zod.string(),
+  "includeEquivalent": zod.boolean().optional(),
   "limit": zod.int().gt(postApiV1OntologyResolverBodyTwoLimitExclusiveMin).max(postApiV1OntologyResolverBodyTwoLimitMax).default(postApiV1OntologyResolverBodyTwoLimitDefault),
   "cursor": zod.string().optional(),
   "showDeleted": zod.boolean().default(postApiV1OntologyResolverBodyTwoShowDeletedDefault)

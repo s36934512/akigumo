@@ -1,3 +1,5 @@
+import asyncio
+from graph_refinement.operations.equivalence import ScopeChanged
 import structlog
 from neo4j import AsyncManagedTransaction
 from infrastructure.database.neo4j import Neo4jClient
@@ -38,7 +40,7 @@ class Pipeline:
             # Placement-only mutations version their actual parents in Cypher.
             # Archive, file and concept projections can affect multiple scopes.
             if request.operation not in {
-                "CONTAINS_POSITION", "ARCHIVE_DELETE", "ARCHIVE_RESTORE"
+                "CONCEPT_EQUIVALENCE", "CONTAINS_POSITION", "ARCHIVE_DELETE", "ARCHIVE_RESTORE"
             }:
                 result = await tx.run(
                     """
@@ -51,4 +53,11 @@ class Pipeline:
                 await result.single(strict=True)
             return await operation.execute(context, tx)
 
-        return await self.neo4j_client.execute_write_transaction(execute_operation)
+        for attempt in range(6):
+            try:
+                return await self.neo4j_client.execute_write_transaction(execute_operation)
+            except ScopeChanged:
+                if attempt == 5:
+                    raise
+                await asyncio.sleep(0.01 * 2**attempt)
+        raise AssertionError("unreachable")

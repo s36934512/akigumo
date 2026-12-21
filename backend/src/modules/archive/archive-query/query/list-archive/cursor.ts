@@ -74,8 +74,14 @@ function createStaleCursorError(): HTTPException {
  *
  * 所有會影響查詢結果或排序的參數都必須包含。
  */
-export function createArchiveQueryHash(query: ListArchiveQuery): string {
+export function createArchiveQueryHash(
+    query: ListArchiveQuery,
+    expansion?: unknown,
+): string {
     const queryFingerprint = {
+        conceptFilter: query.conceptFilter,
+        includeEquivalent: query.includeEquivalent,
+        expansion,
         scope: query.scope,
 
         showDeleted: query.showDeleted,

@@ -2,6 +2,14 @@
     <section class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <header class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b p-4">
             <h1 class="m-0 text-lg font-semibold">Concepts</h1>
+            <label
+                ><input
+                    type="checkbox"
+                    [checked]="includeEquivalent()"
+                    (change)="includeEquivalent.set(!includeEquivalent())"
+                />
+                包含等價 Concept</label
+            >
 
             <div class="flex items-center gap-2">
                 <div class="flex items-center gap-1">
@@ -28,6 +36,12 @@
 
         @if (viewMode() === "list") {
             <div class="shrink-0 p-4">
+                @if (selection().size) {
+                    <feature-edit-equivalence
+                        [selection]="selection()"
+                        (submitted)="clearSelection()"
+                    /><button type="button" (click)="clearSelection()">清除選取</button>
+                }
                 <input
                     #searchInput
                     type="search"
@@ -51,7 +65,13 @@
                 } @else {
                     <ul class="m-0 list-none space-y-1 p-0">
                         @for (concept of conceptList(); track concept.id) {
-                            <li>
+                            <li class="flex items-center gap-2">
+                                <input
+                                    type="checkbox"
+                                    [attr.aria-label]="'選取 ' + concept.name"
+                                    [checked]="selection().has(concept.id)"
+                                    (change)="toggleSelection(concept.id, concept.name)"
+                                />
                                 <button
                                     type="button"
                                     class="w-full rounded-md border p-3 text-left transition-colors"
@@ -86,6 +106,8 @@
             </div>
         } @else {
             <page-concept-graph
+                [includeEquivalent]="includeEquivalent()"
+                [relationships]="relationshipElements()"
                 [conceptId]="graphConceptId()"
                 [selectedNode]="selectedNode()"
                 (nodeSelect)="selectNode($event)"
@@ -122,6 +144,7 @@
         @if (selectedNode(); as node) {
             @if (node.entityType === "CONCEPT") {
                 <page-concept-detail
+                    (opened)="selectNode({ entityType: 'CONCEPT', id: $event })"
                     [selectedConcept]="selectedConcept()"
                     [pending]="relationshipQuery.isPending()"
                     (closed)="selectedNode.set(null)"

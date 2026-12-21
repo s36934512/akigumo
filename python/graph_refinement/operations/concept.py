@@ -1,3 +1,4 @@
+from graph_refinement.operations.equivalence import delete_equivalence
 from typing import Any, ClassVar
 
 from neo4j import AsyncManagedTransaction
@@ -50,6 +51,7 @@ class ConceptDeleteOperation(BaseOperation):
         context: ExecutionContext,
         tx: AsyncManagedTransaction,
     ) -> OperationResult:
+        await delete_equivalence(tx, [row["conceptId"] for row in context.request.payload["itemList"]])
         query = """
         UNWIND $itemList AS data
 

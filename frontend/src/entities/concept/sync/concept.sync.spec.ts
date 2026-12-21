@@ -28,6 +28,14 @@ it("refreshes concept and search queries on graph events without clearing unrela
     for (const key of ["concept", "search", "statistics"])
         client.setQueryData([key, "test"], 1);
     const metadata = { notifyId: "1", timestamp: 1 };
+    const changedId = "00000000-0000-4000-8000-000000000002";
+    const changedKey = ["concept", "equivalence", changedId];
+    const otherKey = ["concept", "equivalence", "other"];
+    client.setQueryData(changedKey, 1);
+    client.setQueryData(otherKey, 1);
+    handlerMap.get("GRAPH_CHANGED")?.({ equivalence: [changedId] }, metadata);
+    expect(client.getQueryState(changedKey)?.isInvalidated).toBe(true);
+    expect(client.getQueryState(otherKey)?.isInvalidated).toBe(false);
     handlerMap.get("CONCEPT_DELETED")?.({ id: "invalid" }, metadata);
     expect(client.getQueryState(["concept", "test"])?.isInvalidated).toBe(
         false,

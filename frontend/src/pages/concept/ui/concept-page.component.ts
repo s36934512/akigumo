@@ -13,7 +13,6 @@ import { MessageService } from "@openng/optimus-ui/api";
 import { DialogService } from "@openng/optimus-ui/dynamicdialog";
 import { injectInfiniteQuery, injectQuery } from "@tanstack/angular-query";
 import { map } from "rxjs";
-
 import {
     ConceptQuery,
     ConceptSchema,
@@ -21,6 +20,7 @@ import {
     type RelationshipEntityReference,
 } from "#app/entities/concept";
 import { CreateConceptDialogComponent } from "#app/features/create-concept";
+import { EditEquivalenceComponent } from "#app/features/edit-equivalence";
 import { ArchiveDetailPanelComponent } from "#app/widgets/archive-detail";
 import { ConceptExplorerComponent } from "#app/widgets/concept-explorer";
 
@@ -31,6 +31,7 @@ import { ConceptGraphComponent } from "./concept-graph/concept-graph.component";
 @Component({
     selector: "page-concept",
     imports: [
+        EditEquivalenceComponent,
         ConceptGraphComponent,
         ConceptExplorerComponent,
         ConceptDetailComponent,
@@ -63,12 +64,24 @@ export class ConceptPageComponent {
         return node?.entityType === "CONCEPT" ? node.id : null;
     });
 
+    protected readonly includeEquivalent = signal(false);
+    protected readonly selection = signal(new Map<string, string>());
+    protected toggleSelection(id: string, name: string) {
+        const next = new Map(this.selection());
+        if (next.has(id)) next.delete(id);
+        else next.set(id, name);
+        this.selection.set(next);
+    }
+    protected clearSelection() {
+        this.selection.set(new Map());
+    }
     protected readonly searchTerm = signal("");
     protected readonly viewMode = signal<"list" | "graph">("list");
     private readonly search = createConceptSearch(this.searchTerm);
     protected readonly conceptListQuery = injectInfiniteQuery(() => ({
         ...this.conceptQuery.infiniteList({
             search: this.search(),
+            ...(this.includeEquivalent() ? { includeEquivalent: true } : {}),
             showDeleted: false,
             pageSize: 30,
         }),
@@ -82,7 +95,10 @@ export class ConceptPageComponent {
     );
 
     protected readonly relationshipQuery = injectQuery(() => ({
-        ...this.conceptQuery.relationship(this.graphConceptId() ?? ""),
+        ...this.conceptQuery.relationship(
+            this.graphConceptId() ?? "",
+            this.includeEquivalent(),
+        ),
         enabled: !!this.graphConceptId(),
     }));
     protected readonly relationshipElements = computed(() => {

@@ -43,6 +43,14 @@ export const ArchiveListIncludeSchema = z.object({
 export const ListArchiveQuerySchema = ArchiveStructureFilterSchema.extend({
     type: z.literal("LIST_ARCHIVE"),
 
+    includeEquivalent: z.boolean().optional(),
+    conceptFilter: z
+        .object({
+            and: z.uuid().array().optional(),
+            or: z.uuid().array().optional(),
+            not: z.uuid().array().optional(),
+        })
+        .optional(),
     search: z.string().trim().default(""),
 
     sort: ArchiveListSortSchema,

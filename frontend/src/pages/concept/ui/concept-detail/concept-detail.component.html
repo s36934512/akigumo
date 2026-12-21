@@ -49,6 +49,7 @@
                 >{{ concept.metadata | json }}</pre>
         </section>
 
+        <feature-edit-equivalence [conceptId]="concept.id" (opened)="opened.emit($event)" />
         <feature-view-concept-archive [conceptId]="concept.id" />
     </div>
 } @else {

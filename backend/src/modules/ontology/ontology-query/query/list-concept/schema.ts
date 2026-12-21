@@ -3,6 +3,7 @@ import { z } from "zod";
 import { SortSchema } from "../../api/schema.js";
 
 export const ConceptStructureQuerySchema = z.object({
+    includeEquivalent: z.boolean().optional(),
     showDeleted: z.boolean().default(false),
 });
 
