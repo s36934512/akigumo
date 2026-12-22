@@ -12,7 +12,7 @@ import { toErrorDetail } from "#app/kernel/execution/error-detail.js";
 import { machine } from "#app/modules/archive/archive-attach/machine/machine.js";
 
 const data = {
-    parent: { type: "ROOT" as const },
+    parentList: [{ type: "ROOT" as const }],
     childArchiveIdList: [randomUUID()],
 };
 

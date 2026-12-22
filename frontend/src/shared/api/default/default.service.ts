@@ -18,6 +18,7 @@ import type {
   DeleteApiV1ArchiveBody,
   DeleteApiV1Ontology202,
   DeleteApiV1OntologyBody,
+  GetApiV1ArchiveAttachWorkflowId200,
   GetApiV1ArchiveConceptBatchWorkflowId200,
   GetApiV1ArchiveReorderWorkflowId200,
   GetApiV1OntologyEquivalence200,
@@ -29,6 +30,8 @@ import type {
   PatchApiV1ArchiveConceptBatchBody,
   PostApiV1ArchiveAttach202,
   PostApiV1ArchiveAttachBody,
+  PostApiV1ArchiveAttachCandidates200,
+  PostApiV1ArchiveAttachCandidatesBody,
   PostApiV1ArchiveConcept202,
   PostApiV1ArchiveConceptBodyItem,
   PostApiV1ArchiveConceptPair202,
@@ -205,7 +208,7 @@ export class DefaultService {
       );
     }
   /**
- * 建立 Parent 與指定 Archive 之間的包含關係，不建立新的 Archive，也不變更 Archive 本身。
+ * 將所有子項目加入每個 Parent，保留原有位置。單一 parent 欄位僅供舊版使用。
  * @summary 將既有 Archive 附加至 Parent
  */
  postApiV1ArchiveAttach<TData = PostApiV1ArchiveAttach202>(
@@ -215,6 +218,32 @@ export class DefaultService {
       {url: `/api/v1/archive/attach`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: postApiV1ArchiveAttachBody
+    },
+      this.http,
+      );
+    }
+  /**
+ * @summary 查詢 Archive 加入結果
+ */
+ getApiV1ArchiveAttachWorkflowId<TData = GetApiV1ArchiveAttachWorkflowId200>(
+    workflowId: string,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/attach/${workflowId}`, method: 'GET'
+    },
+      this.http,
+      );
+    }
+  /**
+ * @summary 檢查可加入的位置與既有關係
+ */
+ postApiV1ArchiveAttachCandidates<TData = PostApiV1ArchiveAttachCandidates200>(
+    postApiV1ArchiveAttachCandidatesBody?: PostApiV1ArchiveAttachCandidatesBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/attach/candidates`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ArchiveAttachCandidatesBody
     },
       this.http,
       );
@@ -697,6 +726,8 @@ export type GetApiV1StreamClientResult = NonNullable<string>
 export type PostApiV1ArchiveCoverClientResult = NonNullable<PostApiV1ArchiveCover200>
 export type PostApiV1ArchiveCoverUpdateClientResult = NonNullable<PostApiV1ArchiveCoverUpdate202>
 export type PostApiV1ArchiveAttachClientResult = NonNullable<PostApiV1ArchiveAttach202>
+export type GetApiV1ArchiveAttachWorkflowIdClientResult = NonNullable<GetApiV1ArchiveAttachWorkflowId200>
+export type PostApiV1ArchiveAttachCandidatesClientResult = NonNullable<PostApiV1ArchiveAttachCandidates200>
 export type PostApiV1ArchiveReferenceClientResult = NonNullable<PostApiV1ArchiveReference200Item[]>
 export type PostApiV1ArchiveIdClientResult = NonNullable<PostApiV1ArchiveId200Item[]>
 export type PostApiV1ArchiveIdBatchClientResult = NonNullable<PostApiV1ArchiveIdBatch200Item[]>

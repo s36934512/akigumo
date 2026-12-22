@@ -97,6 +97,7 @@ export class ArchiveCollectionComponent {
     });
 
     readonly scope = input.required<ArchiveScope>();
+    readonly canAttachChildren = input(true);
 
     readonly prefetchPageCount = input(archivePrefetchConfig.pageCount);
     readonly selectionMode = input(false);
@@ -428,7 +429,7 @@ export class ArchiveCollectionComponent {
 
     protected onCreateArchive(): void {
         this.dialogService.open(CreateArchiveDialogComponent, {
-            header: "新增 Archive",
+            header: "建立 Archive",
             width: "40rem",
             modal: true,
         });
@@ -472,14 +473,25 @@ export class ArchiveCollectionComponent {
             });
     }
 
-    protected onAttachArchive(): void {
+    protected onAddTo(): void {
+        const childArchiveIdList = this.selection.selectedIdList();
+        if (!childArchiveIdList.length) return;
         this.dialogService.open(AttachArchiveDialogComponent, {
-            header: "加入既有 Archive",
+            header: "加入至…",
             width: "40rem",
             modal: true,
-            data: {
-                scope: this.scope(),
-            },
+            inputValues: { target: { childArchiveIdList } },
+        });
+    }
+
+    protected onAttachArchive(): void {
+        const scope = this.scope();
+        const parent = scope.type === "ROOT" ? scope : {type:"ARCHIVE",archiveId:scope.parentId};
+        this.dialogService.open(AttachArchiveDialogComponent, {
+            header: "加入既有子項目",
+            width: "40rem",
+            modal: true,
+            inputValues: { target: { parent } },
         });
     }
 }

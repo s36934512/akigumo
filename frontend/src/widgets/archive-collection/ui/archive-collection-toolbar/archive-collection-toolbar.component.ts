@@ -32,6 +32,7 @@ export class ArchiveCollectionToolbarComponent {
     readonly viewMode = model.required<ArchiveViewMode>();
     readonly columnCount = model.required<number>();
     readonly loadMode = model.required<ArchiveLoadMode>();
+    readonly canAttachChildren = input(true);
     readonly canReorder = input.required<boolean>();
 
     readonly enterReorder = output<void>();

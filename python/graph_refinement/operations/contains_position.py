@@ -11,7 +11,8 @@ from graph_refinement.core.operation import BaseOperation
 from graph_refinement.position.fractional_index import generate_positions
 from graph_refinement.services.contains_position import (
     append_contains,
-    append_contains_batch,
+    append_locked_batch,
+    lock_parent,
 )
 
 
@@ -21,6 +22,7 @@ class ContainsPositionOperation(BaseOperation):
     ACTIONS: ClassVar[tuple[str, ...]] = (
         "APPEND",
         "APPEND_BATCH",
+        "ATTACH",
         "REMOVE",
         "REORDER",
         "REORDER_BATCH",
@@ -38,6 +40,23 @@ class ContainsPositionOperation(BaseOperation):
         if action not in self.ACTIONS:
             raise ValueError(f"Unsupported action: {action}")
 
+        if action == "ATTACH":
+            parent_list = payload.get("parentList")
+            if not isinstance(parent_list, list) or not parent_list:
+                raise ValueError("parentList must be a non-empty list")
+            parent_set = set()
+            for parent in parent_list:
+                if not isinstance(parent, dict) or parent.get("type") not in self.PARENT_TYPES:
+                    raise ValueError("Invalid parent")
+                key = "ROOT" if parent["type"] == "ROOT" else parent.get("archiveId")
+                if not isinstance(key, str) or not key or key in parent_set:
+                    raise ValueError("Invalid or duplicate parent")
+                parent_set.add(key)
+            self._validate_child_list(payload.get("childArchiveIdList"))
+            if parent_set.intersection(payload["childArchiveIdList"]):
+                raise ValueError("Cannot contain self")
+            return
+
         parent_type = payload.get("parentType")
         if parent_type not in self.PARENT_TYPES:
             raise ValueError(f"Unsupported parentType: {parent_type}")
@@ -49,22 +68,22 @@ class ContainsPositionOperation(BaseOperation):
             raise ValueError("childId is required")
 
         if action == "APPEND_BATCH":
-            child_id_list = payload.get("childIdList")
-
-            if not isinstance(child_id_list, list) or not child_id_list:
-                raise ValueError("childIdList must be a non-empty list")
-
-            if any(not isinstance(item, str) or not item for item in child_id_list):
-                raise ValueError("childIdList contains invalid IDs")
-
-            if len(child_id_list) != len(set(child_id_list)):
-                raise ValueError("childIdList contains duplicate IDs")
+            self._validate_child_list(payload.get("childIdList"))
 
         if action == "REORDER":
             self._validate_reorder(payload)
 
         if action == "REORDER_BATCH":
             self._validate_reorder_batch(payload)
+
+    @staticmethod
+    def _validate_child_list(child_id_list: Any) -> None:
+        if not isinstance(child_id_list, list) or not child_id_list:
+            raise ValueError("Expected a non-empty child list")
+        if any(not isinstance(item, str) or not item for item in child_id_list):
+            raise ValueError("Invalid child ID")
+        if len(child_id_list) != len(set(child_id_list)):
+            raise ValueError("Duplicate child ID")
 
     @staticmethod
     def _validate_reorder(payload: dict[str, Any]) -> None:
@@ -104,7 +123,15 @@ class ContainsPositionOperation(BaseOperation):
             return await self._append(tx, context.request.payload)
 
         if action == "APPEND_BATCH":
-            return await self._append_batch(tx, context.request.payload)
+            payload = context.request.payload
+            return await self._attach(
+                tx, [{"type": payload["parentType"], "archiveId": payload.get("parentId")}],
+                payload["childIdList"],
+            )
+
+        if action == "ATTACH":
+            payload = context.request.payload
+            return await self._attach(tx, payload["parentList"], payload["childArchiveIdList"])
 
         if action == "REMOVE":
             return await self._remove(tx, context.request.payload)
@@ -116,39 +143,6 @@ class ContainsPositionOperation(BaseOperation):
             return await self._reorder_batch(tx, context.request.payload)
 
         raise NotImplementedError(f"Action is not implemented: {action}")
-
-    async def _lock_parent(
-        self,
-        tx: AsyncManagedTransaction,
-        payload: dict[str, Any],
-    ) -> dict[str, Any]:
-        parent_type = payload["parentType"]
-
-        if parent_type == "ROOT":
-            query = """
-            MATCH (parent:Root {singletonKey: $singletonKey})
-            SET parent._positionLock =
-                coalesce(parent._positionLock, 0) + 1
-            RETURN parent
-            """
-            parameters = {"singletonKey": "ROOT"}
-
-        else:
-            query = """
-            MATCH (parent:Archive {id: $parentId})
-            SET parent._positionLock =
-                coalesce(parent._positionLock, 0) + 1
-            RETURN parent
-            """
-            parameters = {"parentId": payload["parentId"]}
-
-        result = await tx.run(query, parameters)
-        record = await result.single()
-
-        if record is None:
-            raise ValueError(f"Parent not found: {parent_type}")
-
-        return record["parent"]
 
     async def _get_children(
         self,
@@ -212,23 +206,58 @@ class ContainsPositionOperation(BaseOperation):
             metadata={"created": result["created"]},
         )
 
-    async def _append_batch(
+    async def _attach(
         self,
         tx: AsyncManagedTransaction,
-        payload: dict[str, Any],
+        parent_list: list[dict[str, Any]],
+        child_id_list: list[str],
     ) -> OperationResult:
-        result_list = await append_contains_batch(
-            tx=tx,
-            parent_type=payload["parentType"],
-            parent_id=payload.get("parentId"),
-            child_id_list=payload["childIdList"],
-        )
+        for parent in sorted(parent_list, key=lambda item: item.get("archiveId") or ""):
+            await lock_parent(tx, parent["type"], parent.get("archiveId"))
 
+        # For a complete parent × child product, every cycle containing a
+        # new edge has an old (possibly zero-length) child -> parent segment.
+        # The reverse of that segment is itself in this batch. Include deleted
+        # paths too, since Restore can reactivate them later.
+        result = await tx.run(
+            """
+            UNWIND $parentList AS entry
+            CALL (entry) {
+                MATCH (p:Root {singletonKey:"ROOT"}) WHERE entry.type = "ROOT"
+                RETURN p
+                UNION
+                MATCH (p:Archive {id:entry.archiveId}) WHERE entry.type = "ARCHIVE"
+                RETURN p
+            }
+            UNWIND $childIdList AS childId
+            MATCH (c:Archive {id:childId})
+            WHERE (c:Work OR c:Series OR c:Collection)
+              AND (p:Root OR p:Collection OR (p:Series AND c:Work))
+              AND all(n IN [p,c] WHERE
+                  NOT EXISTS { MATCH ()-[:CONTAINS]->(n) }
+                  OR EXISTS { MATCH ()-[r:CONTAINS]->(n) WHERE r.deletedAt IS NULL })
+              AND NOT EXISTS { MATCH (c)-[:CONTAINS*0..]->(p) }
+              AND NOT EXISTS { MATCH (p)-[d:CONTAINS]->(c) WHERE d.deletedAt IS NOT NULL }
+            RETURN count(*) AS validCount
+            """,
+            parentList=parent_list,
+            childIdList=child_id_list,
+        )
+        record = await result.single(strict=True)
+        if record["validCount"] != len(parent_list) * len(child_id_list):
+            raise ValueError("Invalid, deleted or cyclic Archive placement")
+
+        result_list = []
+        for parent in parent_list:
+            item_list = await append_locked_batch(
+                tx, parent["type"], parent.get("archiveId"), child_id_list
+            )
+            result_list.extend({"parent": parent, **item} for item in item_list)
         return OperationResult(
             records=result_list,
             metadata={
-                "createdCount": sum(1 for item in result_list if item["created"]),
-                "existingCount": sum(1 for item in result_list if not item["created"]),
+                "createdCount": sum(item["created"] for item in result_list),
+                "existingCount": sum(not item["created"] for item in result_list),
             },
         )
 
@@ -237,7 +266,7 @@ class ContainsPositionOperation(BaseOperation):
         tx: AsyncManagedTransaction,
         payload: dict[str, Any],
     ) -> OperationResult:
-        await self._lock_parent(tx, payload)
+        await lock_parent(tx, payload["parentType"], payload.get("parentId"))
 
         if payload["parentType"] == "ROOT":
             query = """
@@ -285,7 +314,7 @@ class ContainsPositionOperation(BaseOperation):
         tx: AsyncManagedTransaction,
         payload: dict[str, Any],
     ) -> OperationResult:
-        await self._lock_parent(tx, payload)
+        await lock_parent(tx, payload["parentType"], payload.get("parentId"))
 
         children = await self._get_children(tx, payload)
 
@@ -412,7 +441,7 @@ class ContainsPositionOperation(BaseOperation):
         tx: AsyncManagedTransaction,
         payload: dict[str, Any],
     ) -> OperationResult:
-        parent = await self._lock_parent(tx, payload)
+        parent = await lock_parent(tx, payload["parentType"], payload.get("parentId"))
         expected_revision = payload.get("expectedCollectionRevision")
         if expected_revision is not None and expected_revision != str(
             parent.get("_collectionRevision", 1)

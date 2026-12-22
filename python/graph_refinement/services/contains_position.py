@@ -4,11 +4,11 @@ from fractional_indexing import generate_key_between
 from neo4j import AsyncManagedTransaction
 
 
-async def _lock_parent(
+async def lock_parent(
     tx: AsyncManagedTransaction,
     parent_type: str,
     parent_id: str | None,
-) -> None:
+) -> dict[str, Any]:
     if parent_type == "ROOT":
         query = """
         MATCH (parent:Root {singletonKey: $singletonKey})
@@ -32,6 +32,8 @@ async def _lock_parent(
 
     if record is None:
         raise ValueError(f"Parent not found: {parent_type}")
+
+    return record["parent"]
 
 
 async def _get_children(
@@ -78,69 +80,8 @@ async def append_contains(
     parent_id: str | None,
     child_id: str,
 ) -> dict[str, Any]:
-    await _lock_parent(tx, parent_type, parent_id)
-
-    children = await _get_children(tx, parent_type, parent_id)
-
-    existing = next(
-        (item for item in children if item["childId"] == child_id),
-        None,
-    )
-
-    if existing is not None:
-        return {
-            **existing,
-            "created": False,
-        }
-
-    lower = children[-1]["position"] if children else None
-    position = generate_key_between(lower, None)
-
-    if parent_type == "ROOT":
-        query = """
-        MATCH (parent:Root {singletonKey: $singletonKey})
-        MATCH (child:Archive {id: $childId})
-        MERGE (parent)-[relationship:CONTAINS]->(child)
-        ON CREATE SET relationship.position = $position,
-                parent._collectionRevision = coalesce(parent._collectionRevision, 1) + 1
-        RETURN
-            child.id AS childId,
-            relationship.position AS position
-        """
-        parameters = {
-            "singletonKey": "ROOT",
-            "childId": child_id,
-            "position": position,
-        }
-
-    else:
-        query = """
-        MATCH (parent:Archive {id: $parentId})
-        MATCH (child:Archive {id: $childId})
-        MERGE (parent)-[relationship:CONTAINS]->(child)
-        ON CREATE SET relationship.position = $position,
-                parent._collectionRevision = coalesce(parent._collectionRevision, 1) + 1
-        RETURN
-            child.id AS childId,
-            relationship.position AS position
-        """
-        parameters = {
-            "parentId": parent_id,
-            "childId": child_id,
-            "position": position,
-        }
-
-    result = await tx.run(query, parameters)
-    record = await result.single()
-
-    if record is None:
-        raise ValueError(f"Child Archive not found: {child_id}")
-
-    return {
-        "childId": record["childId"],
-        "position": record["position"],
-        "created": True,
-    }
+    result_list = await append_contains_batch(tx, parent_type, parent_id, [child_id])
+    return result_list[0]
 
 
 async def append_contains_batch(
@@ -151,79 +92,56 @@ async def append_contains_batch(
 ) -> list[dict[str, Any]]:
     if not child_id_list:
         return []
+    await lock_parent(tx, parent_type, parent_id)
+    return await append_locked_batch(tx, parent_type, parent_id, child_id_list)
 
-    await _lock_parent(tx, parent_type, parent_id)
 
+async def append_locked_batch(
+    tx: AsyncManagedTransaction,
+    parent_type: str,
+    parent_id: str | None,
+    child_id_list: list[str],
+) -> list[dict[str, Any]]:
     children = await _get_children(tx, parent_type, parent_id)
 
     position_map = {item["childId"]: item["position"] for item in children}
 
     result_list = []
-    lower = children[-1]["position"] if children else None
-
+    new_list = []
+    lower = next(
+        (item["position"] for item in reversed(children) if item["position"]), None
+    )
     for child_id in child_id_list:
-        existing_position = position_map.get(child_id)
-
-        if existing_position is not None:
-            result_list.append(
-                {
-                    "childId": child_id,
-                    "position": existing_position,
-                    "created": False,
-                }
-            )
-            continue
-
-        position = generate_key_between(lower, None)
-
-        if parent_type == "ROOT":
-            query = """
-            MATCH (parent:Root {singletonKey: $singletonKey})
-            MATCH (child:Archive {id: $childId})
-            MERGE (parent)-[relationship:CONTAINS]->(child)
-            ON CREATE SET relationship.position = $position,
-                parent._collectionRevision = coalesce(parent._collectionRevision, 1) + 1
-            RETURN
-                child.id AS childId,
-                relationship.position AS position
-            """
-            parameters = {
-                "singletonKey": "ROOT",
-                "childId": child_id,
-                "position": position,
-            }
-
-        else:
-            query = """
-            MATCH (parent:Archive {id: $parentId})
-            MATCH (child:Archive {id: $childId})
-            MERGE (parent)-[relationship:CONTAINS]->(child)
-            ON CREATE SET relationship.position = $position,
-                parent._collectionRevision = coalesce(parent._collectionRevision, 1) + 1
-            RETURN
-                child.id AS childId,
-                relationship.position AS position
-            """
-            parameters = {
-                "parentId": parent_id,
-                "childId": child_id,
-                "position": position,
-            }
-
-        result = await tx.run(query, parameters)
-        record = await result.single()
-
-        if record is None:
-            raise ValueError(f"Child Archive not found: {child_id}")
-
-        item = {
-            "childId": record["childId"],
-            "position": record["position"],
-            "created": True,
-        }
-
+        created = child_id not in position_map
+        if created:
+            lower = generate_key_between(lower, None)
+            position_map[child_id] = lower
+        item = {"childId": child_id, "position": position_map[child_id], "created": created}
         result_list.append(item)
-        position_map[child_id] = record["position"]
-        lower = record["position"]
+        if created:
+            new_list.append(item)
+
+    if new_list:
+        # Allocate keys in request order, then write once per locked parent.
+        parent_match = (
+            'MATCH (parent:Root {singletonKey: "ROOT"})'
+            if parent_type == "ROOT"
+            else "MATCH (parent:Archive {id: $parentId})"
+        )
+        result = await tx.run(
+            parent_match + """
+            UNWIND $newList AS item
+            MATCH (child:Archive {id: item.childId})
+            MERGE (parent)-[relationship:CONTAINS]->(child)
+            ON CREATE SET relationship.position = item.position,
+                parent._collectionRevision = coalesce(parent._collectionRevision, 1) + 1
+            RETURN count(relationship) AS matchedCount
+            """,
+            parentId=parent_id,
+            newList=new_list,
+        )
+        record = await result.single(strict=True)
+        if record["matchedCount"] != len(new_list):
+            raise ValueError("Missing or ambiguous child Archive")
 
     return result_list

@@ -100,3 +100,26 @@ test.each([null, -1, 1.2, "-1", "3.0", Number.MAX_SAFE_INTEGER + 1])(
         ).toThrow("Invalid revision: collectionRevision");
     },
 );
+
+test("attach normalizes one legacy parent and rejects ambiguous, duplicate and cyclic inputs", async () => {
+    const { AttachInputSchema } = await import("#app/modules/archive/archive-attach/api/schema.js");
+    const childArchiveIdList = [randomUUID(), randomUUID()];
+    expect(AttachInputSchema.parse({ parent, childArchiveIdList })).toEqual({
+        parentList: [parent],
+        childArchiveIdList,
+    });
+    expect(
+        attach.parse({ parentList: [root, parent], childArchiveIdList }).childArchiveIdList,
+    ).toEqual(childArchiveIdList);
+    for (const parentList of [
+        [],
+        [root, root],
+        [parent, parent],
+        [{ ...parent, archiveId: childArchiveIdList[1] }],
+    ]) {
+        expect(attach.safeParse({ parentList, childArchiveIdList }).success).toBe(false);
+    }
+    expect(attach.safeParse({ parentList: [root], parent, childArchiveIdList }).success).toBe(
+        false,
+    );
+});

@@ -10,7 +10,7 @@ import { MachineContextSchema } from "#app/workflow/index.js";
 import { ArchiveAttachEvent } from "../core/processor/workflow-input.js";
 
 const ContextSchema = MachineContextSchema.extend({
-    parent: ArchiveParentSchema.nullable(),
+    parentList: ArchiveParentSchema.array().nullable(),
     childArchiveIdList: z.uuid().array().nullable(),
 });
 

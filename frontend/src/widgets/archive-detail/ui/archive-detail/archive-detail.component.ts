@@ -55,5 +55,9 @@ export class ArchiveDetailComponent {
         this.archiveQuery.detail(this.archiveId()),
     );
     protected readonly archiveDetail = this.detailQuery.data;
+    readonly canAttachChildren = computed(() => {
+        const type = this.archive()?.type;
+        return type === "COLLECTION" || type === "SERIES";
+    });
     protected readonly archive = computed(() => this.archiveDetail()?.archive);
 }

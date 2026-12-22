@@ -10,7 +10,7 @@ export const machineActions = {
         assertEvent(event, ArchiveAttachEvent.SUCCEEDED);
 
         return {
-            parent: event.data.parent,
+            parentList: event.data.parentList,
             childArchiveIdList: event.data.childArchiveIdList,
         };
     },

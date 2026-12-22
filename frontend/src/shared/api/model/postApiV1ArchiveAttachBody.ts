@@ -4,10 +4,24 @@
  * My API
  * OpenAPI spec version: 1.0.0
  */
-import type { PostApiV1ArchiveAttachBodyParent } from './postApiV1ArchiveAttachBodyParent';
 
 export type PostApiV1ArchiveAttachBody = {
-  parent: PostApiV1ArchiveAttachBodyParent;
+  /** @minItems 1 */
+  parentList: ({
+  type: 'ROOT';
+} | {
+  type: 'ARCHIVE';
+  archiveId: string;
+})[];
+  /** @minItems 1 */
+  childArchiveIdList: string[];
+} | {
+  parent: {
+  type: 'ROOT';
+} | {
+  type: 'ARCHIVE';
+  archiveId: string;
+};
   /** @minItems 1 */
   childArchiveIdList: string[];
 };

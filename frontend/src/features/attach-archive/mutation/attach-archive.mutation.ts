@@ -10,9 +10,20 @@ export function injectAttachArchiveMutation() {
     const client = inject(QueryClient);
 
     return injectMutation(() => ({
-        mutationFn: (input: PostApiV1ArchiveAttachBody) =>
-            api.postApiV1ArchiveAttach(input),
-        onSuccess: () =>
-            client.invalidateQueries({ queryKey: archiveQueryKey }),
+        retry: false,
+        mutationFn: async (input: PostApiV1ArchiveAttachBody) => {
+            const receipt = await api.postApiV1ArchiveAttach(input);
+            for (let attempt = 0; attempt < 60; attempt++) {
+                const { status } = await api.getApiV1ArchiveAttachWorkflowId(receipt.workflowId);
+                if (status === "SUCCESS") return receipt;
+                if (status === "FAILED")
+                    throw new Error("加入失敗，請確認項目類型、階層和回收站狀態。");
+                await new Promise((resolve) =>
+                    setTimeout(resolve, Math.min(1000, 200 * (attempt + 1))),
+                );
+            }
+            throw new Error("尚未確認結果，請稍後查看上層位置。");
+        },
+        onSuccess: () => client.invalidateQueries({ queryKey: archiveQueryKey }),
     }));
 }

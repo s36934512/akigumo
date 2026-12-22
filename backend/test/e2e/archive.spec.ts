@@ -461,3 +461,135 @@ test("cover update persists the selected order and clearing restores placement o
         coverList: [{ containerId: a }],
     });
 });
+
+test("attach previews and commits the complete product once with independent positions", async () => {
+    const a = await seedArchive("A", "COLLECTION");
+    const b = await seedArchive("B", "SERIES");
+    const x = await seedArchive("X");
+    const y = await seedArchive("Y");
+    for (const [i, id] of [a, b, x, y].entries()) await seedPlacement(null, id, "a" + i);
+    await seedPlacement(a, x, "a5");
+    const childArchiveIdList = [x, y];
+    const parentList = [archiveParent(a), archiveParent(b)];
+    const preview = await send("/archive/attach/candidates", {
+        target: { childArchiveIdList },
+        candidateIdList: [a, b, x],
+    });
+    expect(preview.status).toBe(200);
+    expect(await preview.json()).toMatchObject({
+        candidateList: expect.arrayContaining([
+            { id: "ROOT", existingCount: 2 },
+            { id: a, existingCount: 1 },
+            { id: b, existingCount: 0 },
+        ]),
+    });
+    const children = await send("/archive/attach/candidates", {
+        target: { parent: archiveParent(b) },
+        candidateIdList: [a, b, x, y],
+    });
+    expect(await children.json()).toEqual({
+        targetNameList: ["B"],
+        candidateList: expect.arrayContaining([
+            { id: x, existingCount: 0 },
+            { id: y, existingCount: 0 },
+        ]),
+    });
+    for (let i = 0; i < 2; i++) {
+        const state = await submit("/archive/attach", { parentList, childArchiveIdList });
+        expect(state.status).toBe("SUCCESS");
+        expect(await (await get("/archive/attach/" + state.id)).json()).toEqual({
+            status: "SUCCESS",
+        });
+    }
+    const { records } = await driver.executeQuery(
+        `
+        MATCH (p:Archive)-[r:CONTAINS]->(c) WHERE p.id IN [$a,$b]
+        RETURN p.name AS name,c.name AS child,r.position AS pos,toFloat(p._collectionRevision) AS rev
+        ORDER BY name,pos`,
+        { a, b },
+    );
+    expect(records.map((r) => [...r.values()])).toEqual([
+        ["A", "X", "a5", 2],
+        ["A", "Y", "a6", 2],
+        ["B", "X", "a0", 3],
+        ["B", "Y", "a1", 3],
+    ]);
+});
+
+test("attach rejects a mixed invalid batch and keeps Trash markers and revisions intact", async () => {
+    const a = await seedArchive("A", "COLLECTION");
+    const b = await seedArchive("B", "COLLECTION");
+    const c = await seedArchive("C", "COLLECTION");
+    const d = await seedArchive("D", "COLLECTION");
+    const work = await seedArchive("Work");
+    const series = await seedArchive("Series", "SERIES");
+    const file = await seedArchive("File", "FILE_CONTAINER");
+    const deletionId = randomUUID();
+    await seedPlacement(a, b, "a0");
+    await seedPlacement(b, c, "a0");
+    await seedPlacement(d, work, "a4", deletionId);
+    await seedPlacement(null, work, "a0");
+    for (const [parentId, childId] of [
+        [c, a],
+        [series, b],
+        [work, b],
+        [d, work],
+        [d, file],
+        [d, randomUUID()],
+    ]) {
+        const state = await submit("/archive/attach", {
+            parentList: [root, archiveParent(parentId)],
+            childArchiveIdList: [series === parentId ? work : series, childId],
+        });
+        expect(state.status).toBe("FAILED");
+    }
+    const { records } = await driver.executeQuery(`MATCH (p)-[r:CONTAINS]->(c:Archive)
+        RETURN count(r) AS total, collect(r.deletionId) AS markerList, max(p._collectionRevision) AS rev`);
+    expect(records[0].get("markerList")).toEqual([deletionId]);
+    expect(Number(records[0].get("total"))).toBe(4);
+    expect(Number(records[0].get("rev"))).toBe(1);
+});
+
+test("attach serializes opposite concurrent edges and rejects a cycle across disjoint writes", async () => {
+    const [a, b, c, d] = await Promise.all(
+        ["A", "B", "C", "D"].map((name) => seedArchive(name, "COLLECTION")),
+    );
+    await seedPlacement(a, b, "a0");
+    await seedPlacement(c, d, "a0");
+    const resultList = await Promise.all(
+        [
+            [b, c],
+            [d, a],
+        ].map(([parentId, childId]) =>
+            submit("/archive/attach", {
+                parentList: [archiveParent(parentId)],
+                childArchiveIdList: [childId],
+            }),
+        ),
+    );
+    expect(resultList.map((result) => result.status).sort()).toEqual(["FAILED", "SUCCESS"]);
+});
+
+test("attach handles one child with multiple parents and one parent with multiple children", async () => {
+    const a = await seedArchive("A", "COLLECTION");
+    const b = await seedArchive("B", "SERIES");
+    const x = await seedArchive("X");
+    const y = await seedArchive("Y");
+    const parent = archiveParent(a);
+    expect(
+        (
+            await submit("/archive/attach", {
+                parentList: [root, parent, archiveParent(b)],
+                childArchiveIdList: [x],
+            })
+        ).status,
+    ).toBe("SUCCESS");
+    expect(
+        (await submit("/archive/attach", { parentList: [parent], childArchiveIdList: [x, y] }))
+            .status,
+    ).toBe("SUCCESS");
+    const response = await send("/archive/parents", { archiveId: x });
+    expect(parentResponse.parse(await response.json()).parentList).toHaveLength(3);
+    const order = await send("/archive/order-list", { parent });
+    expect(orderResponse.parse(await order.json()).orderedChildIdList).toEqual([x, y]);
+});

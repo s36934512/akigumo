@@ -1077,3 +1077,28 @@ it("moves a marquee group in collection order and saves the complete draft", asy
         }),
     );
 });
+
+it("adds existing children without selection and uses selected IDs for Add to", async () => {
+    const { fixture, host, clickButton } = await renderCollection();
+    const open = vi
+        .spyOn(fixture.debugElement.injector.get(DialogService), "open")
+        .mockReturnValue(new DynamicDialogRef());
+    expect(host.textContent).not.toContain("加入至…");
+    host.querySelector("summary")!.click();
+    clickButton("加入既有子項目");
+    expect(open).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+            inputValues: { target: { parent: { type: "ARCHIVE", archiveId: parentId } } },
+        }),
+    );
+    fixture.componentInstance.selection.setSelected([firstId, lastId]);
+    fixture.detectChanges();
+    clickButton("加入至…");
+    expect(open).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+            inputValues: { target: { childArchiveIdList: [firstId, lastId] } },
+        }),
+    );
+});

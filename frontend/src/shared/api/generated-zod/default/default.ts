@@ -47,25 +47,77 @@ export const PostApiV1ArchiveCoverUpdateResponse = zod.object({
 })
 
 /**
- * 建立 Parent 與指定 Archive 之間的包含關係，不建立新的 Archive，也不變更 Archive 本身。
+ * 將所有子項目加入每個 Parent，保留原有位置。單一 parent 欄位僅供舊版使用。
  * @summary 將既有 Archive 附加至 Parent
  */
-export const postApiV1ArchiveAttachBodyChildArchiveIdListMin = 1;
+export const postApiV1ArchiveAttachBodyOneParentListMin = 1;
+
+export const postApiV1ArchiveAttachBodyOneChildArchiveIdListMin = 1;
+
+export const postApiV1ArchiveAttachBodyTwoChildArchiveIdListMin = 1;
 
 
 
-export const PostApiV1ArchiveAttachBody = zod.object({
+export const PostApiV1ArchiveAttachBody = zod.union([zod.object({
+  "parentList": zod.array(zod.union([zod.object({
+  "type": zod.enum(['ROOT'])
+}),zod.object({
+  "type": zod.enum(['ARCHIVE']),
+  "archiveId": zod.uuid()
+})])).min(postApiV1ArchiveAttachBodyOneParentListMin),
+  "childArchiveIdList": zod.array(zod.uuid()).min(postApiV1ArchiveAttachBodyOneChildArchiveIdListMin)
+}),zod.object({
   "parent": zod.union([zod.object({
   "type": zod.enum(['ROOT'])
 }),zod.object({
   "type": zod.enum(['ARCHIVE']),
   "archiveId": zod.uuid()
 })]),
-  "childArchiveIdList": zod.array(zod.uuid()).min(postApiV1ArchiveAttachBodyChildArchiveIdListMin)
-})
+  "childArchiveIdList": zod.array(zod.uuid()).min(postApiV1ArchiveAttachBodyTwoChildArchiveIdListMin)
+})])
 
 export const PostApiV1ArchiveAttachResponse = zod.object({
   "workflowId": zod.uuid()
+})
+
+/**
+ * @summary 查詢 Archive 加入結果
+ */
+export const GetApiV1ArchiveAttachWorkflowIdParams = zod.object({
+  "workflowId": zod.uuid()
+})
+
+export const GetApiV1ArchiveAttachWorkflowIdResponse = zod.object({
+  "status": zod.enum(['PENDING', 'SUCCESS', 'FAILED'])
+})
+
+/**
+ * @summary 檢查可加入的位置與既有關係
+ */
+export const postApiV1ArchiveAttachCandidatesBodyTargetOneChildArchiveIdListMin = 1;
+
+
+
+export const PostApiV1ArchiveAttachCandidatesBody = zod.object({
+  "target": zod.union([zod.object({
+  "childArchiveIdList": zod.array(zod.uuid()).min(postApiV1ArchiveAttachCandidatesBodyTargetOneChildArchiveIdListMin)
+}),zod.object({
+  "parent": zod.union([zod.object({
+  "type": zod.enum(['ROOT'])
+}),zod.object({
+  "type": zod.enum(['ARCHIVE']),
+  "archiveId": zod.uuid()
+})])
+})]),
+  "candidateIdList": zod.array(zod.uuid())
+})
+
+export const PostApiV1ArchiveAttachCandidatesResponse = zod.object({
+  "targetNameList": zod.array(zod.string()),
+  "candidateList": zod.array(zod.object({
+  "id": zod.string(),
+  "existingCount": zod.int()
+}))
 })
 
 /**

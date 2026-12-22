@@ -24,7 +24,7 @@ export const machine = setup({
 
         prepareGraphSyncIntent: assign(({ context }) => {
             if (
-                context.parent === null ||
+                context.parentList === null ||
                 !context.childArchiveIdList?.length
             ) {
                 return { nextIntent: null };
@@ -32,7 +32,7 @@ export const machine = setup({
 
             return {
                 nextIntent: createSyncIntentOutbox("archive-attach", {
-                    parent: context.parent,
+                    parentList: context.parentList,
                     childArchiveIdList: context.childArchiveIdList,
                 }),
             };
@@ -52,7 +52,7 @@ export const machine = setup({
         },
     },
     context: {
-        parent: null,
+        parentList: null,
         childArchiveIdList: null,
         error: null,
         nextIntent: null,

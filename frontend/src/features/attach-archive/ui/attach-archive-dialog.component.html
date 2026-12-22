@@ -1,54 +1,63 @@
-<section class="flex min-w-0 flex-col gap-4">
-    <section class="flex flex-col gap-2">
-        <div class="flex items-center justify-between">
-            <span class="text-sm font-medium">選擇要加入的 Archive</span>
-
+<section class="flex min-w-0 flex-col gap-3">
+    <p class="max-h-24 overflow-auto break-words">
+        {{ choosingParents() ? "選取的項目" : "加入位置" }} ·
+        {{ preview.data()?.targetNameList?.join("、") || "載入中…" }}
+    </p>
+    <p class="text-sm">原有位置會保留。取消勾選只會取消本次新增。</p>
+    <div class="flex items-center justify-between gap-2">
+        <strong>{{ choosingParents() ? "選擇上層位置" : "選擇既有子項目" }}</strong>
+        <span class="truncate">{{ pathList().at(-1)?.name ?? "根目錄" }}</span>
+        <button type="button" [disabled]="!pathList().length || isPending()" (click)="browse()">
+            返回上一層
+        </button>
+    </div>
+    <div class="max-h-64 min-h-24 overflow-auto rounded border">
+        @if (preview.isError() || (collectionQuery.isError() && !collectionQuery.data())) {
             <button
                 type="button"
-                class="text-sm text-zinc-400"
-                [disabled]="scopeStack().length === 0 || isPending()"
-                (click)="goBack()"
+                class="p-3"
+                (click)="preview.refetch(); collectionQuery.refetch()"
             >
-                返回上一層
+                載入失敗，重試
             </button>
-        </div>
-
-        <p class="text-xs text-zinc-400">已選擇 {{ selectedArchiveIdSet().size }} 個 Archive。</p>
-
-        <div class="max-h-72 min-h-24 overflow-y-auto rounded border">
-            @if (collectionQuery.isPending()) {
-                <p class="p-3 text-sm text-zinc-400">載入中…</p>
-            } @else if (collectionQuery.isError() && !collectionQuery.data()) {
-                <p class="p-3 text-sm text-red-500">載入 Archive 失敗</p>
-                <button type="button" (click)="collectionQuery.refetch()">重試</button>
-            } @else if (archiveList().length === 0) {
-                <p class="p-3 text-sm text-zinc-400">此處沒有 Archive</p>
-            } @else {
-                @for (item of archiveList(); track item.archive.id) {
-                    <div
-                        class="flex items-center justify-between gap-2 border-b p-2 last:border-b-0"
-                    >
-                        <label class="flex min-w-0 flex-1 items-center gap-2">
+        } @else if (preview.isPending() || collectionQuery.isPending()) {
+            <p role="status" class="p-3">載入中…</p>
+        } @else if (preview.data()?.targetNameList?.length !== fixedCount()) {
+            <p role="alert" class="p-3">選取範圍含不支援或已刪除的項目。</p>
+        } @else {
+            @for (item of optionList(); track item.id) {
+                <div class="flex items-center gap-2 border-b p-2 last:border-b-0">
+                    <label class="flex min-w-0 flex-1 items-center gap-2">
+                        @if (item.existing !== undefined) {
                             <input
                                 type="checkbox"
-                                [checked]="isSelected(item.archive.id)"
-                                [disabled]="isPending()"
-                                (change)="toggleSelection(item.archive.id)"
+                                [checked]="selectedMap().has(item.id)"
+                                [disabled]="isPending() || item.existing === fixedCount()"
+                                (change)="toggle(item.id, item.name)"
                             />
-
-                            <span class="truncate"> {{ item.archive.name }} </span>
-                        </label>
-
+                        }
+                        <span class="truncate">{{ item.name }}</span>
+                        @if (item.existing === undefined) {
+                            <small>僅供瀏覽</small>
+                        } @else if (item.existing) {
+                            <small class="shrink-0"
+                                >已加入 {{ item.existing }} / {{ fixedCount() }}</small
+                            >
+                        }
+                    </label>
+                    @if (item.browsable) {
                         <button
                             type="button"
-                            class="shrink-0 text-sm text-zinc-400"
                             [disabled]="isPending()"
-                            (click)="openArchive(item.archive.id)"
+                            [attr.aria-label]="'瀏覽 ' + item.name"
+                            (click)="browse(item)"
                         >
                             瀏覽
                         </button>
-                    </div>
-                }
+                    }
+                </div>
+            } @empty {
+                <p class="p-3">此處沒有可加入的項目</p>
             }
             @if (collectionQuery.hasNextPage()) {
                 <button
@@ -60,24 +69,41 @@
                     {{ collectionQuery.isFetchNextPageError() ? "重試" : "載入更多" }}
                 </button>
             }
-        </div>
-    </section>
-
-    @if (attachArchiveMutation.isError()) {
-        <p class="text-sm text-red-500">加入 Archive 失敗，請稍後再試。</p>
+        }
+    </div>
+    <div class="flex max-h-24 flex-wrap gap-2 overflow-auto">
+        @for (entry of selectedMap(); track entry[0]) {
+            <button
+                type="button"
+                class="rounded border px-2"
+                [disabled]="isPending()"
+                [attr.aria-label]="'取消選取 ' + entry[1]"
+                (click)="toggle(entry[0], entry[1])"
+            >
+                {{ entry[1] }} ×
+            </button>
+        }
+    </div>
+    <p aria-live="polite">
+        已選 {{ selectedMap().size }} 個{{ choosingParents() ? "位置" : "子項目" }}，預計新增
+        {{ newCount() }} 筆關係。
+    </p>
+    @if (unavailableSelection() && preview.isSuccess()) {
+        <p role="alert">部分選取項目已加入或無法加入，請取消這些選取後再試。</p>
     }
-
+    @if (mutation.isError()) {
+        <p role="alert">{{ mutation.error()?.message }}</p>
+    }
     <footer class="flex justify-end gap-2 border-t pt-3">
         <p-button
             label="取消"
             severity="secondary"
             [outlined]="true"
             [disabled]="isPending()"
-            (onClick)="onCancel()"
+            (onClick)="close()"
         />
-
         <p-button
-            [label]="isPending() ? '加入中…' : '加入'"
+            [label]="isPending() ? '加入中…' : '確認加入'"
             [disabled]="!canSubmit()"
             (onClick)="submit()"
         />

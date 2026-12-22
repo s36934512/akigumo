@@ -1,11 +1,13 @@
 <main class="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden">
     <widget-archive-detail
+        #detail
         class="block min-h-0 min-w-0 flex-1 overflow-hidden"
         [archiveId]="archiveId()"
         (back)="onBack()"
     >
         <widget-archive-collection
             class="block min-h-0 min-w-0 flex-1 overflow-y-auto"
+            [canAttachChildren]="detail.canAttachChildren()"
             [scope]="{
                 type: 'PARENT',
                 parentId: archiveId(),

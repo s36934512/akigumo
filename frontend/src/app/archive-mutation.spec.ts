@@ -46,7 +46,8 @@ it("refreshes the active collection after create, delete, restore, reorder and a
                 provide: DefaultService,
                 useValue: {
                     postApiV1ArchiveQuery: request,
-                    postApiV1ArchiveAttach: vi.fn().mockResolvedValue({}),
+                    postApiV1ArchiveAttach: vi.fn().mockResolvedValue({workflowId:"attach"}),
+                    getApiV1ArchiveAttachWorkflowId: vi.fn().mockResolvedValue({ status:"SUCCESS" }),
                     postApiV1ArchiveCreate: vi.fn().mockResolvedValue({}),
                     deleteApiV1Archive: vi.fn().mockResolvedValue({}),
                     postApiV1ArchiveRestore: vi.fn().mockResolvedValue({}),
@@ -96,7 +97,7 @@ it("refreshes the active collection after create, delete, restore, reorder and a
         await TestBed.runInInjectionContext(
             injectAttachArchiveMutation,
         ).mutateAsync({
-            parent: { type: "ROOT" },
+            parentList: [{ type: "ROOT" }],
             childArchiveIdList: [archiveId],
         });
         expect(request).toHaveBeenCalledTimes(6);
@@ -139,7 +140,8 @@ it("refreshes active parents after attach, graph completion, delete and restore"
                 provide: DefaultService,
                 useValue: {
                     postApiV1ArchiveParents: request,
-                    postApiV1ArchiveAttach: vi.fn().mockResolvedValue({}),
+                    postApiV1ArchiveAttach: vi.fn().mockResolvedValue({workflowId:"attach"}),
+                    getApiV1ArchiveAttachWorkflowId: vi.fn().mockResolvedValue({ status:"SUCCESS" }),
                     deleteApiV1Archive: vi.fn().mockResolvedValue({}),
                     postApiV1ArchiveRestore: vi.fn().mockResolvedValue({}),
                 },
@@ -158,7 +160,7 @@ it("refreshes active parents after attach, graph completion, delete and restore"
         await TestBed.runInInjectionContext(
             injectAttachArchiveMutation,
         ).mutateAsync({
-            parent,
+            parentList: [parent],
             childArchiveIdList: [archiveId],
         });
         expect(request).toHaveBeenCalledTimes(2);

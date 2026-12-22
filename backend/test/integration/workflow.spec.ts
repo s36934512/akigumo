@@ -35,7 +35,7 @@ beforeAll(() => {
     registerWorkflow({ workflowType: createType, machine: createMachine });
 });
 async function createInput() {
-    const payload = { parent: root, childArchiveIdList: [randomUUID()] };
+    const payload = { parentList: [root], childArchiveIdList: [randomUUID()] };
     const workflowId = await publishWorkflow({
         workflowType: WORKFLOW_TYPE,
         operation: "ARCHIVE_ATTACH",

@@ -16,14 +16,33 @@
             />
         </p-iconfield>
 
-        <p-button label="新增 Archive" icon="pi pi-plus" (onClick)="createArchive.emit()" />
-        <p-button
-            label="加入既有 Archive"
-            icon="pi pi-folder-plus"
-            severity="secondary"
-            [outlined]="true"
-            (onClick)="attachArchive.emit()"
-        />
+        <details #addMenu class="relative shrink-0">
+            <summary
+                class="flex h-10 cursor-pointer list-none items-center gap-2 rounded-md border px-3"
+            >
+                <i class="pi pi-plus" aria-hidden="true"></i>新增
+            </summary>
+            <div
+                class="absolute right-0 z-20 grid min-w-44 rounded-lg border bg-white p-2 shadow-lg"
+            >
+                <button
+                    type="button"
+                    class="p-2 text-left hover:bg-surface-100"
+                    (click)="addMenu.open = false; createArchive.emit()"
+                >
+                    建立 Archive
+                </button>
+                @if (canAttachChildren()) {
+                    <button
+                        type="button"
+                        class="p-2 text-left hover:bg-surface-100"
+                        (click)="addMenu.open = false; attachArchive.emit()"
+                    >
+                        加入既有子項目
+                    </button>
+                }
+            </div>
+        </details>
 
         <!-- Archive Type Filter -->
         <details class="relative shrink-0">

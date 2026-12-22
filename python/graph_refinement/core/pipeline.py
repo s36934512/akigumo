@@ -37,6 +37,20 @@ class Pipeline:
         operation.validate(request.payload)
 
         async def execute_operation(tx: AsyncManagedTransaction) -> OperationResult:
+            # Parent locks alone cannot serialize concurrent cycle checks on
+            # disjoint endpoints, or a Trash boundary scan against a new edge.
+            if request.operation in {"ARCHIVE_DELETE", "ARCHIVE_RESTORE"} or (
+                request.operation == "CONTAINS_POSITION"
+                and request.payload.get("action") in {"ATTACH", "APPEND_BATCH"}
+            ):
+                result = await tx.run(
+                    """
+                    MATCH (root:Root {singletonKey: "ROOT"})
+                    SET root._containmentLock = coalesce(root._containmentLock, 0) + 1
+                    RETURN root.singletonKey
+                    """
+                )
+                await result.single(strict=True)
             # Placement-only mutations version their actual parents in Cypher.
             # Archive, file and concept projections can affect multiple scopes.
             if request.operation not in {

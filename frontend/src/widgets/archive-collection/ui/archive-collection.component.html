@@ -20,12 +20,16 @@
                 [(columnCount)]="columnCount"
                 [(loadMode)]="loadMode"
                 [canReorder]="reorder.canStart()"
+                [canAttachChildren]="canAttachChildren()"
                 (enterReorder)="reorder.start()"
                 (createArchive)="onCreateArchive()"
                 (attachArchive)="onAttachArchive()"
             >
                 @if (toolbarSelectionCount() && !selectionMode()) {
                     <span role="status">已選取 {{ toolbarSelectionCount() }} 筆</span>
+                    <button type="button" [disabled]="marquee.active()" (click)="onAddTo()">
+                        加入至…
+                    </button>
                     <button type="button" [disabled]="marquee.active()" (click)="openConceptSetEditor()">
                         編輯概念集合
                     </button>
