@@ -12,6 +12,7 @@
                 <widget-archive-detail-panel
                     class="block h-full"
                     [archiveId]="opened.archiveId"
+                    [allowDeleted]="true"
                     (closed)="detail.set(null)"
                 />
             } @else {

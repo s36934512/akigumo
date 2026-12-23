@@ -61,6 +61,7 @@ it("shows one detail at a time, closes a restored deletion and opens the archive
         .query(By.directive(ArchiveDetailPanelComponent))
         .injector.get(ArchiveDetailPanelComponent);
     expect(archive.archiveId()).toBe("a");
+    expect(archive.allowDeleted()).toBe(true);
     trash.deletionOpen.emit("d");
     fixture.detectChanges();
     expect(host.querySelector("widget-archive-detail-panel")).toBeNull();
