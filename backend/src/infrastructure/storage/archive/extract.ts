@@ -15,6 +15,7 @@ const SCRIPT_PATH = resolve(
 export interface ExtractArchiveOptions {
     archivePath: string;
     outputDir: string;
+    maxBytes?: number;
 }
 
 export interface ExtractArchiveResult {
@@ -24,6 +25,7 @@ export interface ExtractArchiveResult {
 export async function extractArchiveWithPython({
     archivePath,
     outputDir,
+    maxBytes,
 }: ExtractArchiveOptions): Promise<ExtractArchiveResult> {
     const pythonCommand =
         process.env.PYTHON_BIN ||
@@ -34,7 +36,14 @@ export async function extractArchiveWithPython({
     try {
         ({ stdout } = await execFileAsync(
             pythonCommand,
-            [SCRIPT_PATH, archivePath, outputDir],
+            [
+                SCRIPT_PATH,
+                archivePath,
+                outputDir,
+                ...(maxBytes !== undefined
+                    ? ["--max-bytes", String(maxBytes)]
+                    : []),
+            ],
             {
                 timeout: EXECUTION_TIMEOUT_MS,
                 maxBuffer: MAX_BUFFER_BYTES,

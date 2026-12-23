@@ -1,10 +1,10 @@
 import { z } from "zod";
-
 import {
     GraphIntentCreatedEvent,
     GraphOperationResultEvent,
 } from "#app/contracts/index.js";
 import { MachineContextSchema } from "#app/workflow/index.js";
+import { UploadTargetSchema } from "../../schema/upload.js";
 
 import {
     ArchiveIntegrationEvent,
@@ -26,6 +26,7 @@ const ProcessingProgressSchema = z.object({
 
 export const ContextSchema = MachineContextSchema.extend({
     currentFileId: z.uuid().nullable(),
+    target: UploadTargetSchema.optional(),
     transcodedFileId: z.uuid().nullable(),
     parentWorkflowId: z.uuid().nullable(),
 

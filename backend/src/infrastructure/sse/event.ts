@@ -8,6 +8,9 @@ export const ArchiveChangedEventSchema = SseEventBaseSchema.extend({
     type: z.literal("ARCHIVE_CHANGED"),
     payload: z.object({
         id: z.uuid(),
+        upload: z
+            .object({ fileId: z.uuid(), succeeded: z.boolean() })
+            .optional(),
     }),
 });
 

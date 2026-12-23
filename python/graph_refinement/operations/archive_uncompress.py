@@ -2,6 +2,8 @@ from typing import ClassVar
 
 from neo4j import AsyncManagedTransaction
 
+from graph_refinement.services.upload import lock_upload_target
+from graph_refinement.services.contains_position import append_locked_batch
 from graph_refinement.core.context import ExecutionContext, OperationResult
 from graph_refinement.core.operation import BaseOperation
 from graph_refinement.cypher import (
@@ -25,6 +27,40 @@ class ArchiveUncompressOperation(BaseOperation):
         context: ExecutionContext,
         tx: AsyncManagedTransaction,
     ) -> OperationResult:
+        payload = context.request.payload
+        target = payload.get("target")
+        if target:
+            parent_id = await lock_upload_target(tx, target)
+            if target["operation"] == "IMPORT_WORK":
+                await tx.run(f"WITH $payload AS data {merge_work()}", payload=payload)
+                await append_locked_batch(tx, "ARCHIVE", parent_id, [payload["archiveId"]])
+            elif (target["operation"] != "APPEND_FILES" or target.get("compression") != "EXTRACT"
+                  or parent_id != payload["archiveId"]):
+                raise ValueError("Invalid extraction target")
+
+            result = await tx.run(f"""
+                WITH $payload AS data
+                MATCH (aw:Archive:Work {{id:data.archiveId}})
+                MERGE (source:Archive:FileContainer {{id:data.fileId}})
+                ON CREATE SET source.name=data.fileProps.name, source.createdAt=datetime()
+                {merge_file()}
+                MERGE (source)-[:CONTAINS]->(f)
+                MERGE (source)-[:DISPLAY_AS]->(f)
+                MERGE (aw)-[:SOURCE_OF]->(source)
+                WITH data, aw
+                UNWIND data.childrenArchiveList AS child
+                {merge_file_container("child")}
+                {merge_file("child")}
+                {merge_contains("af", "f")}
+                FOREACH (_ IN CASE WHEN EXISTS {{ (af)-[:DISPLAY_AS]->() }} THEN [] ELSE [1] END |
+                    MERGE (af)-[:DISPLAY_AS]->(f))
+                RETURN aw.id AS archiveId, data.fileId AS sourceFileId, count(*) AS childCount
+            """, payload=payload)
+            record = await result.single(strict=True)
+            await append_locked_batch(tx, "ARCHIVE", payload["archiveId"],
+                                      [child["archiveId"] for child in payload["childrenArchiveList"]])
+            return OperationResult(records=[record.data()])
+
         query = f"""
         WITH $payload AS data
 
@@ -48,6 +84,7 @@ class ArchiveUncompressOperation(BaseOperation):
             {merge_file_container("group")}
             {merge_file("group")}
             {merge_contains("af", "f")}
+            MERGE (af)-[:DISPLAY_AS]->(f)
             MERGE (aw)-[r:CONTAINS]->(af)
             ON CREATE SET r.position = group.position,
                 aw._collectionRevision = coalesce(aw._collectionRevision, 1) + 1

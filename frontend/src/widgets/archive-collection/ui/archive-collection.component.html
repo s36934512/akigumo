@@ -9,8 +9,10 @@
         class="relative min-h-0 flex-1 w-full min-w-0 flex flex-col"
         featuresUploadDrop
         [featuresUploadDropDisabled]="reorder.active()"
+        [featuresUploadDelegate]="scope().type === 'PARENT'"
         (draggingChange)="isDraggingFiles.set($event)"
     >
+        @if(scope().type==='ROOT'){<feature-upload-plan scope="ROOT" />}
         @if (!reorder.active()) {
             <widget-archive-collection-toolbar
                 [(searchQuery)]="searchQuery"

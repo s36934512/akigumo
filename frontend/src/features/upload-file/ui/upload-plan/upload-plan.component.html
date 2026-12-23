@@ -1,0 +1,227 @@
+@if (planId()) {
+    <p-dialog
+        header="上傳計畫"
+        [visible]="true"
+        [modal]="true"
+        [closable]="false"
+        [closeOnEscape]="false"
+        [draggable]="false"
+        [resizable]="false"
+        [style]="{ width: '48rem', maxWidth: '95vw' }"
+    >
+        @if (plan(); as data) {
+            <div class="flex flex-wrap justify-between gap-2" role="status">
+                <strong>{{ statusLabel[data.status] }}</strong>
+                @if (data.status === "PREPARING" || data.status === "READY") {
+                    <span>有效至 {{ data.expiresAt | date: "yyyy/MM/dd HH:mm" }}</span>
+                }
+            </div>
+            @if (data.status === "PREPARING") {
+                <p>已上傳 {{ data.uploaded }} / {{ data.total }}，已解析 {{ data.parsed }} 個項目</p>
+                <progress
+                    class="w-full"
+                    aria-label="上傳進度"
+                    max="100"
+                    [value]="service.progress() ?? (data.uploaded * 100) / data.total"
+                ></progress>
+                @if (service.transferError()) {
+                    <p role="alert">檔案傳輸失敗，請取消計畫後重新上傳。</p>
+                }
+            } @else if (data.itemList.length) {
+                @if (data.status === "EXECUTING") {
+                    <p>已處理 {{ progress() }} / {{ runTotal() }}</p>
+                    <progress
+                        class="w-full"
+                        aria-label="執行進度"
+                        [max]="runTotal()"
+                        [value]="progress()"
+                    ></progress>
+                }
+                @if (data.target?.compression; as mode) {
+                    <p>壓縮檔處理方式　{{ mode === "KEEP" ? "保留壓縮檔" : "解壓縮並追加" }}</p>
+                }
+                @if (data.current; as old) {
+                    @let next = data.itemList[0];
+                    <div class="my-3 rounded border p-3 break-all">
+                        <p>
+                            目前版本　{{ old.name }} · {{ old.size | number }} B ·
+                            {{ old.mimeType || "未知格式" }}
+                        </p>
+                        <p>
+                            新版本　{{ next.name }} · {{ next.size | number }} B ·
+                            {{ next.mimeType || "未知格式" }}
+                        </p>
+                        <p>
+                            大小差異 {{ next.size > old.size ? "+" : ""
+                            }}{{ next.size - old.size | number }} B ·
+                            {{
+                                !old.checksum
+                                    ? "無舊版雜湊"
+                                    : old.checksum === next.checksum
+                                      ? "雜湊相同"
+                                      : "雜湊不同"
+                            }}
+                        </p>
+                    </div>
+                }
+                <p class="my-3">
+                    新增 {{ stats().works }} 個作品、{{ stats().added }} 個檔案，更新
+                    {{ stats().versions }} 個版本，略過 {{ stats().skip }} 項
+                </p>
+                @let ready = data.status === "READY";
+                <fieldset [disabled]="mutation.isPending()">
+                    @if (ready && available().length > 1) {
+                        <label
+                            ><input
+                                type="checkbox"
+                                [checked]="selected().size === available().length"
+                                [indeterminate]="selected().size > 0 && selected().size < available().length"
+                                (change)="selectAll(selected().size !== available().length)"
+                            />
+                            全選</label
+                        >
+                    }
+                    <ol class="max-h-[43vh] overflow-auto" aria-label="檔案預覽">
+                        @for (item of visibleList(); track item.id; let i = $index) {
+                            @let index = page() * pageSize + i;
+                            <li class="flex items-center gap-3 border-b py-3">
+                                @if (ready) {
+                                    <input
+                                        type="checkbox"
+                                        [attr.aria-label]="'選擇 ' + item.path"
+                                        [checked]="selected().has(item.id)"
+                                        (change)="toggle(item.id)"
+                                    />
+                                }
+                                <div class="min-w-0 flex-1 break-all">
+                                    @if (
+                                        item.workName ||
+                                        (item.sourceId && itemMap().get(item.sourceId)?.workName)
+                                    ) {
+                                        <strong
+                                            >作品 ·
+                                            {{
+                                                item.workName ||
+                                                    (item.sourceId && itemMap().get(item.sourceId)?.workName)
+                                            }}</strong
+                                        >
+                                    }
+                                    <p>{{ index + 1 }}. {{ item.path }}</p>
+                                    <p class="text-sm">
+                                        {{ item.size | number }} B · {{ item.mimeType || "未知格式" }}
+                                        @if (item.result) {
+                                            · {{ resultLabel[item.result] }}
+                                        } @else if (!selected().has(item.id)) {
+                                            · 略過
+                                        } @else {
+                                            ·
+                                            {{
+                                                item.action === "APPEND_FILE_VERSION"
+                                                    ? "新增版本"
+                                                    : "新增檔案"
+                                            }}
+                                        }
+                                    </p>
+                                    @if (item.sameName || item.sameContent) {
+                                        <p class="text-sm font-semibold">
+                                            {{ item.sameName ? "有同名檔案 " : ""
+                                            }}{{ item.sameContent ? "有相同內容" : "" }}
+                                        </p>
+                                    }
+                                    @if (item.error) {
+                                        <p role="alert">{{ item.error }}</p>
+                                    }
+                                </div>
+                                @if (
+                                    ready &&
+                                    data.target?.operation === "APPEND_FILES" &&
+                                    available().length > 1
+                                ) {
+                                    <p-button
+                                        icon="pi pi-arrow-up"
+                                        [text]="true"
+                                        [ariaLabel]="'上移 ' + item.name"
+                                        [disabled]="index === 0"
+                                        (onClick)="move(item.id, -1)"
+                                    />
+                                    <p-button
+                                        icon="pi pi-arrow-down"
+                                        [text]="true"
+                                        [ariaLabel]="'下移 ' + item.name"
+                                        [disabled]="index === order().length - 1"
+                                        (onClick)="move(item.id, 1)"
+                                    />
+                                }
+                            </li>
+                        }
+                    </ol>
+                    @if (order().length > pageSize) {
+                        <div class="flex items-center justify-center gap-2">
+                            <p-button
+                                label="上一頁"
+                                [text]="true"
+                                [disabled]="!page()"
+                                (onClick)="page.set(page() - 1)"
+                            />
+                            第 {{ page() + 1 }} 頁
+                            <p-button
+                                label="下一頁"
+                                [text]="true"
+                                [disabled]="(page() + 1) * pageSize >= order().length"
+                                (onClick)="page.set(page() + 1)"
+                            />
+                        </div>
+                    }
+                </fieldset>
+            }
+            @if (query.isError()) {
+                <p role="alert">無法更新計畫狀態，請檢查連線。</p>
+                <p-button label="重新載入" (onClick)="query.refetch()" />
+            }
+            @if (data.error) {
+                <p role="alert">{{ data.error }}</p>
+            }
+            @if (mutation.isError()) {
+                <p role="alert">操作失敗。若目標或暫存檔已變更，請取消後重新上傳。</p>
+            }
+            <div class="mt-4 flex justify-end gap-2">
+                @if (data.status === "PREPARING" || data.status === "READY") {
+                    <p-button
+                        label="取消計畫"
+                        severity="secondary"
+                        [disabled]="mutation.isPending()"
+                        (onClick)="submit('CANCEL')"
+                    />
+                    @if (data.status === "READY") {
+                        <p-button
+                            label="確認執行"
+                            [loading]="mutation.isPending()"
+                            [disabled]="!selected().size"
+                            (onClick)="submit('CONFIRM')"
+                        />
+                    }
+                } @else if (data.status !== "EXECUTING") {
+                    <p-button
+                        label="關閉"
+                        severity="secondary"
+                        [disabled]="mutation.isPending()"
+                        (onClick)="close()"
+                    />
+                    @if (data.retryable) {
+                        <p-button
+                            label="重試失敗項目"
+                            [loading]="mutation.isPending()"
+                            (onClick)="submit('RETRY')"
+                        />
+                    }
+                }
+            </div>
+        } @else if (query.isError()) {
+            <p role="alert">無法取得上傳計畫。</p>
+            <p-button label="重試" (onClick)="query.refetch()" />
+            <p-button label="關閉" (onClick)="close()" />
+        } @else {
+            <p role="status">正在載入計畫…</p>
+        }
+    </p-dialog>
+}

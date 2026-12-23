@@ -13,6 +13,17 @@ export const actions = {
 
         return {
             parent: event.data.parent,
+            planId: event.data.planId,
+            ...(event.data.planId
+                ? {
+                      processingProgress: {
+                          uploadedIdList: event.data.fileIdList,
+                          pendingDispatchIdList: event.data.fileIdList,
+                          dispatchedIdList: [] as string[],
+                      },
+                  }
+                : {}),
+            target: event.data.target,
             fileList: Array.from(new Set(event.data.fileIdList)),
         };
     },

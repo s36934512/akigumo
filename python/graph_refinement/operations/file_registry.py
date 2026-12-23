@@ -7,9 +7,11 @@ from graph_refinement.core.operation import BaseOperation
 from graph_refinement.cypher import (
     merge_contains,
     merge_file,
-    merge_file_container,
+    merge_file_container, merge_work,
 )
-from graph_refinement.services.contains_position import append_contains_batch
+from graph_refinement.operations.file_create_derived import FileCreateDerivedOperation
+from graph_refinement.services.upload import lock_upload_target, lock_upload_layout, apply_upload_layout
+from graph_refinement.services.contains_position import append_contains_batch, append_locked_batch
 
 
 class FileRegistryOperation(BaseOperation):
@@ -45,6 +47,39 @@ class FileRegistryOperation(BaseOperation):
         context: ExecutionContext,
         tx: AsyncManagedTransaction,
     ) -> OperationResult:
+        payload = context.request.payload
+        target = payload.get("target")
+        layout = payload.get("layout")
+        first_id = payload["itemList"][0]["archiveId"]
+        if layout and not await lock_upload_layout(tx, layout, first_id):
+            return OperationResult(records=[{"archiveId": first_id}])
+        if target:
+            parent_id = await lock_upload_target(tx, target)
+            item, = payload["itemList"]
+            expected_id = parent_id if target["operation"] == "NEW_VERSION" else item["fileId"]
+            if item["archiveId"] != expected_id:
+                raise ValueError("Wrong container")
+            # A replay may arrive after a later version became current.
+            result = await tx.run(
+                """
+                MATCH (:Archive:FileContainer {id:$id})-[:CONTAINS]->(:File {id:$file})
+                RETURN true LIMIT 1
+                """,
+                id=expected_id, file=item["fileId"],
+            )
+            if await result.single():
+                return OperationResult(records=[{"archiveId": expected_id, "fileId": item["fileId"]}])
+
+            if "expectedDisplayId" in target:
+                result = await tx.run(
+                    """
+                    MATCH (a:Archive:FileContainer {id:$id})
+                    RETURN [(a)-[:DISPLAY_AS]->(f:File) | f.id][0] AS current
+                    """, id=parent_id,
+                )
+                if (await result.single(strict=True))["current"] != target["expectedDisplayId"]:
+                    raise ValueError("File version changed after confirmation")
+
         query = f"""
         UNWIND $itemList AS data
 
@@ -52,15 +87,21 @@ class FileRegistryOperation(BaseOperation):
         {merge_file_container()}
         {merge_contains("af", "f")}
 
+        // Older non-image extracted files may not have DISPLAY_AS.
+        WITH af, f, COLLECT {{
+            MATCH (af)-[:CONTAINS]->(previous:File)
+            WHERE previous <> f
+            RETURN previous ORDER BY previous.createdAt DESC LIMIT 1
+        }}[0] AS fallback
         OPTIONAL MATCH (af)-[r:DISPLAY_AS]->(n)
 
-        WITH f, af, r, n
+        WITH f, af, r, n, fallback
         ORDER BY n.createdAt DESC
 
         WITH
             f,
             af,
-            head(collect(n)) AS oldNode,
+            coalesce(head(collect(n)), head(collect(fallback))) AS oldNode,
             collect(r) AS oldRelationships
 
         FOREACH (r IN oldRelationships |
@@ -89,6 +130,23 @@ class FileRegistryOperation(BaseOperation):
             itemList=item_list,
         )
         records = await result.data()
+
+        if layout:
+            await apply_upload_layout(tx, layout, first_id)
+            return OperationResult(records=records)
+
+        if target:
+            derived = payload.get("derived")
+            if derived:
+                await FileCreateDerivedOperation().register_derived(tx, derived)
+            if target["operation"] == "IMPORT_WORK":
+                work = payload["work"]
+                await tx.run(f"WITH $work AS data {merge_work()}", work=work)
+                await append_locked_batch(tx, "ARCHIVE", parent_id, [work["archiveId"]])
+                await append_contains_batch(tx, "ARCHIVE", work["archiveId"], [item["archiveId"]])
+            elif target["operation"] == "APPEND_FILES":
+                await append_locked_batch(tx, "ARCHIVE", parent_id, [item["archiveId"]])
+            return OperationResult(records=records)
 
         await append_contains_batch(
             tx=tx,

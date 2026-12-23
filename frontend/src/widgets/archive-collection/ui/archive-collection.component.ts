@@ -43,7 +43,7 @@ import { AttachArchiveDialogComponent } from "#app/features/attach-archive";
 import { CreateArchiveDialogComponent } from "#app/features/create-archive";
 import { DeleteArchiveDialogComponent } from "#app/features/delete-archive";
 import { ReorderArchiveComponent } from "#app/features/reorder-archive";
-import { UploadDropDirective } from "#app/features/upload-file";
+import { UploadDropDirective, UploadPlanComponent } from "#app/features/upload-file";
 import { SelectionStore } from "#app/shared/model/selection-store";
 import { MarqueeSelectionDirective } from "#app/shared/ui/marquee-selection";
 import { OverlayCoordinatorService } from "#app/shared/ui/overlay-panel";
@@ -61,6 +61,7 @@ import { ArchiveCollectionToolbarComponent } from "./archive-collection-toolbar/
         ArchiveCardComponent,
         ArchiveListItemComponent,
         UploadDropDirective,
+        UploadPlanComponent,
         MarqueeSelectionDirective,
         ArchiveCollectionToolbarComponent,
         CdkDrag,

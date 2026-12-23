@@ -15,6 +15,14 @@ export type ArchiveById = z.infer<typeof ArchiveByIdSchema>;
 export const ArchiveByIdResponseSchema = z.object({
     archive: ArchiveModelSchema,
     currentFileId: z.uuid().nullable(),
+    versionList: z
+        .object({
+            fileId: z.uuid(),
+            name: z.string().nullable(),
+            current: z.boolean(),
+        })
+        .array()
+        .optional(),
     conceptList: z
         .object({
             concept: ConceptModelSchema,

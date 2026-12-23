@@ -20,8 +20,10 @@ class UploadHost {
 
 function renderDropTarget() {
     const createIntent = vi
-        .fn<(input: PostApiV1ArchiveIntentBody) => Promise<void>>()
-        .mockResolvedValue(undefined);
+        .fn<
+            (input: PostApiV1ArchiveIntentBody) => Promise<{ planId: string }>
+        >()
+        .mockResolvedValue({ planId: crypto.randomUUID() });
     const addFile = vi
         .spyOn(Uppy.prototype, "addFile")
         .mockReturnValue("queued");
@@ -86,7 +88,7 @@ it("ignores disabled drops and queues the file with its accepted intent id", asy
     expect(addFile).toHaveBeenCalledWith(
         expect.objectContaining({
             data: file,
-            meta: { fileId: fileList[0].id },
+            meta: { planId: expect.any(String), fileId: fileList[0].id },
         }),
     );
 });
@@ -141,4 +143,61 @@ it("keeps dragging active across nested targets and rejects disabled and non-fil
     expect(drag("dragover").dataTransfer.dropEffect).toBe("none");
     expect(dragging).toHaveBeenCalledTimes(4);
     expect(createIntent).not.toHaveBeenCalled();
+});
+
+@Component({
+    imports: [UploadDropDirective],
+    template: `<main featuresUploadDrop [featuresUploadTarget]="work">
+        <section featuresUploadDrop [featuresUploadDelegate]="true"></section>
+    </main>`,
+})
+class NestedUploadHost {
+    readonly work = { id: crypto.randomUUID(), type: "WORK" } as const;
+}
+
+it("delegates child drops to the detail once and keeps the archive choice scoped to the work", async () => {
+    const createIntent = vi
+        .fn()
+        .mockResolvedValue({ planId: crypto.randomUUID() });
+    vi.spyOn(Uppy.prototype, "addFile").mockReturnValue("queued");
+    TestBed.configureTestingModule({
+        providers: [
+            {
+                provide: DefaultService,
+                useValue: { postApiV1ArchiveIntent: createIntent },
+            },
+        ],
+    });
+    const fixture = TestBed.createComponent(NestedUploadHost);
+    fixture.detectChanges();
+    const detail = fixture.debugElement
+        .query(By.css("main"))
+        .injector.get(UploadDropDirective);
+    const entry = {
+        isFile: true,
+        fullPath: "/test.zip",
+        file: (resolve: FileCallback) => resolve(new File(["zip"], "test.zip")),
+    };
+    fixture.nativeElement.querySelector("section").dispatchEvent(
+        Object.assign(new Event("drop", { bubbles: true }), {
+            dataTransfer: {
+                types: ["Files"],
+                items: [{ webkitGetAsEntry: () => entry }],
+            },
+        }),
+    );
+    await vi.waitFor(() =>
+        expect(detail.service.pending()?.canExtract).toBe(true),
+    );
+    expect(createIntent).not.toHaveBeenCalled();
+    detail.confirmCompression("KEEP");
+    expect(createIntent).toHaveBeenCalledOnce();
+    expect(createIntent.mock.calls[0][0]).toMatchObject({
+        parent: {
+            type: "ARCHIVE",
+            archiveId: fixture.componentInstance.work.id,
+        },
+        operation: "APPEND_FILES",
+        compression: "KEEP",
+    });
 });

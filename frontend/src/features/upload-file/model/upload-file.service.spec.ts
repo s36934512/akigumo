@@ -9,8 +9,10 @@ import { UploadFileService } from "./upload-file.service";
 
 function createUploader() {
     const createIntent = vi
-        .fn<(input: PostApiV1ArchiveIntentBody) => Promise<void>>()
-        .mockResolvedValue(undefined);
+        .fn<
+            (input: PostApiV1ArchiveIntentBody) => Promise<{ planId: string }>
+        >()
+        .mockResolvedValue({ planId: crypto.randomUUID() });
     const enqueue = vi
         .spyOn(Uppy.prototype, "addFile")
         .mockReturnValue("queued");
@@ -76,7 +78,9 @@ describe("UploadFileService", () => {
         fileList.forEach((item, index) => {
             expect(enqueue).toHaveBeenNthCalledWith(
                 index + 1,
-                expect.objectContaining({ meta: { fileId: item.id } }),
+                expect.objectContaining({
+                    meta: { planId: expect.any(String), fileId: item.id },
+                }),
             );
         });
     });
@@ -115,3 +119,57 @@ describe("UploadFileService", () => {
         expect(enqueue).toHaveBeenCalledOnce();
     });
 });
+
+it.each(["KEEP", "EXTRACT"] as const)(
+    "waits for %s before submitting a mixed work batch",
+    async (compression) => {
+        const { service, createIntent } = createUploader();
+        const target = { id: crypto.randomUUID(), type: "WORK" } as const;
+        await service.addFilesFromFolderInput(
+            createFileList(
+                new File(["data"], "Book.ZIP"),
+                new File(["a"], "a.txt"),
+            ),
+            target,
+        );
+        expect(createIntent).not.toHaveBeenCalled();
+        expect(service.pending()?.canExtract).toBe(true);
+        await service.confirmCompression(compression);
+        expect(service.pending()).toBeNull();
+        expect(createIntent.mock.calls[0][0]).toMatchObject({
+            operation: "APPEND_FILES",
+            compression,
+            parent: { archiveId: target.id },
+            fileList: [{ name: "Book.ZIP" }, { name: "a.txt" }],
+        });
+    },
+);
+it("rejects multiple versions and sends one archive without extraction", async () => {
+    const { service, createIntent } = createUploader();
+    const target = { id: crypto.randomUUID(), type: "FILE_CONTAINER" } as const;
+    const file = new File(["zip"], "book.zip");
+    await service.addFilesFromFolderInput(createFileList(file, file), target);
+    expect(createIntent).not.toHaveBeenCalled();
+    await service.addFilesFromFolderInput(createFileList(file), target);
+    expect(service.pending()).toBeNull();
+    expect(createIntent.mock.calls[0][0]).toMatchObject({
+        parent: { archiveId: target.id },
+        operation: "NEW_VERSION",
+    });
+    expect(createIntent.mock.calls[0][0].compression).toBeUndefined();
+});
+it.each(["COLLECTION", "SERIES"] as const)(
+    "uses the selected %s for direct imports",
+    async (type) => {
+        const { service, createIntent } = createUploader();
+        const id = crypto.randomUUID();
+        await service.addFilesFromFolderInput(
+            createFileList(new File(["zip"], "a.zip")),
+            { id, type },
+        );
+        expect(createIntent.mock.calls[0][0]).toMatchObject({
+            operation: "IMPORT_WORK",
+            parent: { archiveId: id },
+        });
+    },
+);

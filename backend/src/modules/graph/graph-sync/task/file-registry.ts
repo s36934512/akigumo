@@ -1,15 +1,22 @@
 import { z } from "zod";
-
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { NonRetryableError } from "#app/kernel/index.js";
+import { validateUploadTarget } from "#app/modules/archive/archive-upload/core/target.js";
 import { ArchiveParentSchema } from "#app/modules/archive/schema/index.js";
+import { UploadTargetSchema } from "#app/modules/archive/schema/upload.js";
 import { uniqueArray } from "#app/utils/array.js";
-
 import { buildGraphOperation } from "../core/operation.js";
 import { defineGraphSyncTask } from "../core/task.js";
+import { ArchiveProjectionSchema } from "../factory/archive-projection.js";
 import { buildFileRegistryTask } from "../factory/file-registry.js";
+import { archiveTranscodeTask } from "./archive-transcode.js";
+import { buildUploadLayout } from "./upload-layout.js";
+import { ensureUploadWork } from "./upload-work.js";
 
 const PayloadSchema = z.object({
+    planId: z.uuid().optional(),
+    target: UploadTargetSchema.optional(),
+    derivedFileId: z.uuid().optional(),
     parent: ArchiveParentSchema,
     fileList: z
         .object({
@@ -102,6 +109,55 @@ async function fileRegistryHandler(payload: Payload) {
         }),
     );
 
+    if (payload.planId) {
+        const layout = await buildUploadLayout(payload.planId, fileIdList);
+        return buildGraphOperation("FILE_REGISTRY", {
+            parent,
+            itemList: task,
+            layout,
+        });
+    }
+    const { target, derivedFileId } = payload;
+    if (target) {
+        const [pair] = validPairList;
+        if (
+            validPairList.length !== 1 ||
+            !pair ||
+            pair.archive.type !== "FILE_CONTAINER" ||
+            pair.archive.id !==
+                (target.operation === "NEW_VERSION"
+                    ? target.archiveId
+                    : pair.file.id)
+        )
+            throw new NonRetryableError("Invalid registration target");
+        await validateUploadTarget(target);
+        const work =
+            target.operation === "IMPORT_WORK"
+                ? await prisma.$transaction((tx) =>
+                      ensureUploadWork(tx, pair.file),
+                  )
+                : null;
+        const derived = derivedFileId
+            ? (
+                  await archiveTranscodeTask.execute({
+                      fileId: pair.file.id,
+                      derivedFileId,
+                  })
+              ).payload
+            : null;
+        return buildGraphOperation("FILE_REGISTRY", {
+            parent,
+            target,
+            itemList: task,
+            derived,
+            work: work
+                ? {
+                      archiveId: work.id,
+                      archiveProps: ArchiveProjectionSchema.parse(work),
+                  }
+                : null,
+        });
+    }
     return buildGraphOperation("FILE_REGISTRY", {
         parent,
         itemList: task,

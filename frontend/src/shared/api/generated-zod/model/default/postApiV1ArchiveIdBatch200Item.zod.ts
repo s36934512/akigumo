@@ -20,6 +20,11 @@ export const PostApiV1ArchiveIdBatch200Item = zod.object({
   "deletedAt": zod.iso.datetime({"offset":true}).nullable()
 }),
   "currentFileId": zod.uuid().nullable(),
+  "versionList": zod.array(zod.object({
+  "fileId": zod.uuid(),
+  "name": zod.string().nullable(),
+  "current": zod.boolean()
+})).optional(),
   "conceptList": zod.array(zod.object({
   "concept": zod.object({
   "id": zod.string(),

@@ -164,6 +164,11 @@ export const PostApiV1ArchiveIdResponseItem = zod.object({
   "deletedAt": zod.iso.datetime({"offset":true}).nullable()
 }),
   "currentFileId": zod.uuid().nullable(),
+  "versionList": zod.array(zod.object({
+  "fileId": zod.uuid(),
+  "name": zod.string().nullable(),
+  "current": zod.boolean()
+})).optional(),
   "conceptList": zod.array(zod.object({
   "concept": zod.object({
   "id": zod.string(),
@@ -209,6 +214,11 @@ export const PostApiV1ArchiveIdBatchResponseItem = zod.object({
   "deletedAt": zod.iso.datetime({"offset":true}).nullable()
 }),
   "currentFileId": zod.uuid().nullable(),
+  "versionList": zod.array(zod.object({
+  "fileId": zod.uuid(),
+  "name": zod.string().nullable(),
+  "current": zod.boolean()
+})).optional(),
   "conceptList": zod.array(zod.object({
   "concept": zod.object({
   "id": zod.string(),
@@ -696,10 +706,12 @@ export const PostApiV1ArchiveTrashQueryResponse = zod.union([zod.object({
 })])
 
 /**
- * 在 Tus 正式開始前先建立檔案意圖與暫存狀態。
+ * 在 Tus 正式開始前先保留暫存項目，確認計畫後才正式註冊。
  * @summary 建立 Tus 上傳意圖
  */
 export const postApiV1ArchiveIntentBodyFileListItemSizeMin = 0;
+
+export const postApiV1ArchiveIntentBodyFileListMin = 1;
 
 
 
@@ -710,6 +722,8 @@ export const PostApiV1ArchiveIntentBody = zod.object({
   "type": zod.enum(['ARCHIVE']),
   "archiveId": zod.uuid()
 })]),
+  "operation": zod.enum(['IMPORT_WORK', 'APPEND_FILES', 'NEW_VERSION']).optional(),
+  "compression": zod.enum(['KEEP', 'EXTRACT']).optional(),
   "fileList": zod.array(zod.object({
   "id": zod.uuid(),
   "name": zod.string(),
@@ -717,11 +731,67 @@ export const PostApiV1ArchiveIntentBody = zod.object({
   "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
 
 }).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullish().describe('Arbitrary JSON value')
-}))
+})).min(postApiV1ArchiveIntentBodyFileListMin)
 })
 
 export const PostApiV1ArchiveIntentResponse = zod.object({
-  "workflowId": zod.uuid()
+  "workflowId": zod.uuid(),
+  "planId": zod.uuid()
+})
+
+/**
+ * @summary 讀取、確認、重試或取消上傳計畫
+ */
+export const postApiV1ArchiveUploadPlanBodySelectedIdListMax = 10000;
+
+
+
+export const PostApiV1ArchiveUploadPlanBody = zod.object({
+  "planId": zod.uuid(),
+  "command": zod.enum(['READ', 'CONFIRM', 'CANCEL', 'RETRY']),
+  "selectedIdList": zod.array(zod.uuid()).max(postApiV1ArchiveUploadPlanBodySelectedIdListMax).optional()
+})
+
+export const PostApiV1ArchiveUploadPlanResponse = zod.object({
+  "planId": zod.uuid(),
+  "status": zod.enum(['PREPARING', 'READY', 'EXECUTING', 'COMPLETED', 'FAILED', 'CANCELLED', 'EXPIRED']),
+  "expiresAt": zod.number(),
+  "target": zod.object({
+  "archiveId": zod.uuid(),
+  "expectedDisplayId": zod.uuid().nullish(),
+  "operation": zod.enum(['IMPORT_WORK', 'APPEND_FILES', 'NEW_VERSION']),
+  "compression": zod.enum(['KEEP', 'EXTRACT']).optional()
+}).optional(),
+  "uploaded": zod.number(),
+  "total": zod.number(),
+  "parsed": zod.number(),
+  "itemList": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "size": zod.number(),
+  "mimeType": zod.string().nullable(),
+  "checksum": zod.string().nullable(),
+  "path": zod.string(),
+  "extension": zod.string().nullable(),
+  "sourceId": zod.uuid().nullable(),
+  "action": zod.enum(['CREATE_WORK', 'CREATE_FILE_CONTAINER', 'APPEND_FILE_VERSION']),
+  "sourceOnly": zod.boolean().optional(),
+  "workId": zod.uuid().optional(),
+  "workName": zod.string().optional(),
+  "sameName": zod.boolean(),
+  "sameContent": zod.boolean(),
+  "result": zod.enum(['SKIP', 'PENDING', 'SUCCESS', 'FAILED']).optional(),
+  "error": zod.string().optional()
+})),
+  "current": zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "size": zod.number(),
+  "mimeType": zod.string().nullable(),
+  "checksum": zod.string().nullable()
+}).nullable(),
+  "error": zod.string().nullable(),
+  "retryable": zod.boolean()
 })
 
 /**

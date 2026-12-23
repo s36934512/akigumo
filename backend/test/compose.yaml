@@ -70,6 +70,7 @@ services:
             DOTENV_CONFIG_PATH: /dev/null
             DATABASE_URL: postgresql://tester:${TEST_RUN_ID:?}@test-pg:5432/akigumo_test
         volumes:
+            - ${TEST_ROOT:?}/scripts/archive:/workspace/scripts/archive:ro
             - ${TEST_ROOT:?}/backend/src:/suite/backend/src:ro
             - ${TEST_ROOT:?}/backend/prisma:/suite/backend/prisma:ro
             - ${TEST_ROOT:?}/backend/test:/suite/backend/test:ro

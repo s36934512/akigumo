@@ -1,5 +1,4 @@
 import { Client } from "pg";
-
 import { kernelConfig } from "#app/config/kernel.js";
 import { graphRefinementMqConfig } from "#app/config/message-queue/graph-refinement.js";
 import { workflowResultMqConfig } from "#app/config/message-queue/workflow-result.js";
@@ -26,6 +25,7 @@ import {
     createDispatchRuntime,
     registerProcessor,
 } from "#app/kernel/index.js";
+import { startPlanMaintenance } from "#app/modules/archive/archive-upload/core/plan/service.js";
 import { createGraphSyncProcessor } from "#app/modules/graph/graph-sync/index.js";
 import { createSearchSyncWorker } from "#app/modules/search/search-sync/index.js";
 import { createApp } from "#app/routes.js";
@@ -136,6 +136,7 @@ export async function bootstrap(): Promise<{
 
         // Infrastructure
         await verifyDbConnection();
+        cleanup.register("uploadPlans", startPlanMaintenance());
 
         const postgresListenerClient = new Client({
             connectionString: postgresConfig.connectionString,

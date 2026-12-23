@@ -1,5 +1,6 @@
 import path from "node:path";
 import sharp from "sharp";
+import { v5 } from "uuid";
 
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import * as Paths from "#app/infrastructure/storage/paths.js";
@@ -37,11 +38,23 @@ export async function transcodeImageToWebp(fileId: string) {
         throw new NonRetryableError(`File not found: ${fileId}`);
     }
 
+    const id = v5("webp", fileId);
+    const previous = await prisma.file.findUnique({ where: { id } });
+    if (previous) {
+        if (
+            previous.createdByWorkflowId !== fileId ||
+            previous.systemName !== "compressed.webp"
+        )
+            throw new NonRetryableError("Invalid derived file");
+        return { fileId: id };
+    }
     const processDir = path.dirname(file.physicalPath);
     const result = await convertToWebp(processDir);
 
     const compressed = await prisma.file.create({
         data: {
+            createdByWorkflowId: fileId,
+            id,
             systemName: "compressed.webp",
             physicalPath: Paths.concat(processDir, "compressed.webp"),
             size: result.size,

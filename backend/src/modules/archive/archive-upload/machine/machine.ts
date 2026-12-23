@@ -41,6 +41,7 @@ export const machine = setup({
         prepareSyncTask: assign(({ context }) => ({
             nextIntent: createSyncIntentOutbox("file-registry", {
                 parent: context.parent,
+                planId: context.planId,
                 fileList: context.fileList.map((id) => ({
                     fileId: id,
                     archiveId: id,
@@ -64,7 +65,14 @@ export const machine = setup({
                     operation: ARCHIVE_DISPATCH,
                     payload: {
                         fileIdList: dispatchIdList,
-                        uncompressMaxDepth: 3,
+                        prepared: !!context.planId,
+                        ...(context.target
+                            ? { target: context.target }
+                            : {
+                                  remainingUncompressDepth: context.planId
+                                      ? 0
+                                      : 3,
+                              }),
                     },
                 },
                 processingProgress: {
@@ -104,6 +112,14 @@ export const machine = setup({
         VALIDATING_INTENT: {
             on: {
                 ARCHIVE_UPLOAD_INTENT_SUCCEEDED: [
+                    {
+                        guard: ({ event }) => !!event.data.target,
+                        target: "PROCESSING_UPLOAD",
+                        actions: [
+                            "handleIntentSuccess",
+                            "handleSyncTaskSuccess",
+                        ],
+                    },
                     {
                         guard: ({ event }) => event.data.fileIdList.length > 0,
                         target: "PROCESSING_UPLOAD",
@@ -151,7 +167,7 @@ export const machine = setup({
                 DISPATCHING: {
                     on: {
                         ARCHIVE_UPLOAD_FINISHED_SUCCEEDED: {
-                            actions: "markFileUploaded",
+                            actions: ["markFileUploaded", "clearNextIntent"],
                         },
 
                         ARCHIVE_DISPATCH_SUCCEEDED: {

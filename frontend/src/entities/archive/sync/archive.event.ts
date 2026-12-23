@@ -6,6 +6,7 @@ const SseEventBaseSchema = z.object({
 
 export const ArchiveChangedPayloadSchema = z.object({
     id: z.uuid(),
+    upload: z.object({ fileId: z.uuid(), succeeded: z.boolean() }).optional(),
 });
 
 export const ArchiveChangedEventSchema = SseEventBaseSchema.extend({

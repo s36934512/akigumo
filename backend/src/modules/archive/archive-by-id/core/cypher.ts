@@ -64,6 +64,13 @@ export const query = `
     RETURN
         a.id AS archiveId,
         f.id AS currentFileId,
+        COLLECT {
+            MATCH (a:FileContainer)-[edge:CONTAINS]->(original:File)
+            WHERE edge.deletedAt IS NULL AND NOT EXISTS { (:File)-[:DERIVED]->(original) }
+            WITH original, coalesce(original = f, false) OR EXISTS { (original)-[:DERIVED]->(f) } AS current
+            ORDER BY current DESC, original.createdAt DESC, original.id
+            RETURN {fileId:original.id,name:original.originalName,current:current}
+        } AS versionList,
         [
             item IN withConceptList + hasConceptList
             WHERE item IS NOT NULL

@@ -55,8 +55,14 @@ export class ArchiveSync {
             streamUrl,
             "ARCHIVE_CHANGED",
             (payload) => {
-                if (ArchiveChangedPayloadSchema.safeParse(payload).success)
+                const event = ArchiveChangedPayloadSchema.safeParse(payload);
+                if (event.success) {
                     refreshArchive();
+                    if (event.data.upload)
+                        void this.queryClient.invalidateQueries({
+                            queryKey: ["statistics"],
+                        });
+                }
             },
         );
         const unregisterDeleted = this.sseBrokerService.registerHandler(

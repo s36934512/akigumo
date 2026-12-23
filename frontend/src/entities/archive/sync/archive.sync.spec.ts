@@ -69,6 +69,15 @@ it.each(["ARCHIVE_CHANGED", "ARCHIVE_DELETED"])(
         expect(client.getQueryState(parentsKey)?.isInvalidated).toBe(true);
         expect(client.getQueryState(trash)?.isInvalidated).toBe(true);
         expect(client.getQueryState(unrelated)?.isInvalidated).toBe(false);
+        const childKey = ["archive", "collection", { parentId: id }];
+        client.setQueryData(childKey, []);
+        client.setQueryData(detail, { currentFileId: id, versionList: [] });
+        handlerMap.get("ARCHIVE_CHANGED")?.(
+            { id, upload: { fileId: changedId, succeeded: true } },
+            metadata,
+        );
+        for (const key of [childKey, detail, unrelated])
+            expect(client.getQueryState(key)?.isInvalidated).toBe(true);
         TestBed.resetTestingModule();
         expect(handlerMap.size).toBe(0);
         client.clear();

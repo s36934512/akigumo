@@ -66,6 +66,8 @@ import type {
   PostApiV1ArchiveRestoreBodyItem,
   PostApiV1ArchiveTrashQuery200,
   PostApiV1ArchiveTrashQueryBody,
+  PostApiV1ArchiveUploadPlan200,
+  PostApiV1ArchiveUploadPlanBody,
   PostApiV1OntologyEditor202,
   PostApiV1OntologyEditorBatch202,
   PostApiV1OntologyEditorBatchBodyItem,
@@ -511,7 +513,7 @@ export class DefaultService {
       );
     }
   /**
- * 在 Tus 正式開始前先建立檔案意圖與暫存狀態。
+ * 在 Tus 正式開始前先保留暫存項目，確認計畫後才正式註冊。
  * @summary 建立 Tus 上傳意圖
  */
  postApiV1ArchiveIntent<TData = PostApiV1ArchiveIntent200>(
@@ -521,6 +523,20 @@ export class DefaultService {
       {url: `/api/v1/archive/intent`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: postApiV1ArchiveIntentBody
+    },
+      this.http,
+      );
+    }
+  /**
+ * @summary 讀取、確認、重試或取消上傳計畫
+ */
+ postApiV1ArchiveUploadPlan<TData = PostApiV1ArchiveUploadPlan200>(
+    postApiV1ArchiveUploadPlanBody: PostApiV1ArchiveUploadPlanBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/upload-plan`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ArchiveUploadPlanBody
     },
       this.http,
       );
@@ -747,6 +763,7 @@ export type GetApiV1ArchiveReorderWorkflowIdClientResult = NonNullable<GetApiV1A
 export type PostApiV1ArchiveRestoreClientResult = NonNullable<PostApiV1ArchiveRestore202>
 export type PostApiV1ArchiveTrashQueryClientResult = NonNullable<PostApiV1ArchiveTrashQuery200>
 export type PostApiV1ArchiveIntentClientResult = NonNullable<PostApiV1ArchiveIntent200>
+export type PostApiV1ArchiveUploadPlanClientResult = NonNullable<PostApiV1ArchiveUploadPlan200>
 export type PostApiV1OntologyEquivalenceClientResult = NonNullable<PostApiV1OntologyEquivalence202>
 export type GetApiV1OntologyEquivalenceClientResult = NonNullable<GetApiV1OntologyEquivalence200>
 export type DeleteApiV1OntologyClientResult = NonNullable<DeleteApiV1Ontology202>

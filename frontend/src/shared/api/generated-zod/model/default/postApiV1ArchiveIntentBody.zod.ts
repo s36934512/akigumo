@@ -8,6 +8,8 @@ import * as zod from 'zod';
 
 export const postApiV1ArchiveIntentBodyFileListItemSizeMin = 0;
 
+export const postApiV1ArchiveIntentBodyFileListMin = 1;
+
 
 export const PostApiV1ArchiveIntentBody = zod.object({
   "parent": zod.union([zod.object({
@@ -16,6 +18,8 @@ export const PostApiV1ArchiveIntentBody = zod.object({
   "type": zod.enum(['ARCHIVE']),
   "archiveId": zod.uuid()
 })]),
+  "operation": zod.enum(['IMPORT_WORK', 'APPEND_FILES', 'NEW_VERSION']).optional(),
+  "compression": zod.enum(['KEEP', 'EXTRACT']).optional(),
   "fileList": zod.array(zod.object({
   "id": zod.uuid(),
   "name": zod.string(),
@@ -23,7 +27,7 @@ export const PostApiV1ArchiveIntentBody = zod.object({
   "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
 
 }).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullish().describe('Arbitrary JSON value')
-}))
+})).min(postApiV1ArchiveIntentBodyFileListMin)
 })
 
 export type PostApiV1ArchiveIntentBody = zod.input<typeof PostApiV1ArchiveIntentBody>;

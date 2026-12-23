@@ -13,6 +13,23 @@ import {
 import { actions } from "./logic.js";
 import type { MachineContext, MachineEvents } from "./schema.js";
 
+function buildCompletionIntent(context: MachineContext, succeeded: boolean) {
+    return {
+        operation: ARCHIVE_NOTIFY,
+        payload: {
+            fileId: context.currentFileId,
+            succeeded,
+            ...(context.target
+                ? {
+                      target: context.target,
+                      childResultMap:
+                          context.processingProgress.childResultByFileId,
+                  }
+                : { parentWorkflowId: context.parentWorkflowId }),
+        },
+    };
+}
+
 function isProcessingComplete(context: MachineContext): boolean {
     const { extractedFileIdList, childResultByFileId } =
         context.processingProgress;
@@ -46,7 +63,8 @@ export const machine = setup({
 
         hasDerivedFile: ({ context }) => context.transcodedFileId !== null,
 
-        notifyParentOnCompletion: ({ context }) => !!context.parentWorkflowId,
+        needsNotification: ({ context }) =>
+            !!context.parentWorkflowId || !!context.target,
     },
 
     actions: {
@@ -156,6 +174,7 @@ export const machine = setup({
             return {
                 nextIntent: createSyncIntentOutbox("archive-uncompress", {
                     fileId: context.currentFileId,
+                    ...(context.target ? { target: context.target } : {}),
                     derivedFileIdList: uniqueArray(
                         context.processingProgress.extractedFileIdList,
                     ),
@@ -180,25 +199,10 @@ export const machine = setup({
         }),
 
         prepareNotify: assign(({ context }) => ({
-            nextIntent: {
-                operation: ARCHIVE_NOTIFY,
-                payload: {
-                    fileId: context.currentFileId,
-                    succeeded: true,
-                    parentWorkflowId: context.parentWorkflowId,
-                },
-            },
+            nextIntent: buildCompletionIntent(context, true),
         })),
-
         prepareFailedNotify: assign(({ context }) => ({
-            nextIntent: {
-                operation: ARCHIVE_NOTIFY,
-                payload: {
-                    fileId: context.currentFileId,
-                    succeeded: false,
-                    parentWorkflowId: context.parentWorkflowId,
-                },
-            },
+            nextIntent: buildCompletionIntent(context, false),
         })),
 
         clearNextIntent: assign({
@@ -292,7 +296,10 @@ export const machine = setup({
                 },
 
                 ARCHIVE_CHILD_COMPLETION_REPORTED_SUCCEEDED: {
-                    actions: "handleChildCompletionReported",
+                    actions: [
+                        "handleChildCompletionReported",
+                        "clearNextIntent",
+                    ],
                 },
             },
 
@@ -316,6 +323,37 @@ export const machine = setup({
 
             on: {
                 ARCHIVE_FINALIZE_STORAGE_SUCCEEDED: [
+                    {
+                        guard: ({ context }) =>
+                            !!context.target &&
+                            !context.processingProgress.extractedFileIdList
+                                .length,
+                        target: "SYNCING_FILE",
+                        actions: assign(({ context }) => ({
+                            nextIntent: createSyncIntentOutbox(
+                                "file-registry",
+                                {
+                                    target: context.target,
+                                    parent: {
+                                        type: "ARCHIVE",
+                                        archiveId: context.target?.archiveId,
+                                    },
+                                    fileList: [
+                                        {
+                                            fileId: context.currentFileId,
+                                            archiveId:
+                                                context.target?.operation ===
+                                                "NEW_VERSION"
+                                                    ? context.target.archiveId
+                                                    : context.currentFileId,
+                                        },
+                                    ],
+                                    derivedFileId:
+                                        context.transcodedFileId ?? undefined,
+                                },
+                            ),
+                        })),
+                    },
                     {
                         guard: "hasDerivedFile",
                         actions: "prepareTranscodeSyncTask",
@@ -343,7 +381,15 @@ export const machine = setup({
         NOTIFY: {
             always: [
                 {
-                    guard: "notifyParentOnCompletion",
+                    guard: ({ context }) =>
+                        !!context.target &&
+                        Object.values(
+                            context.processingProgress.childResultByFileId,
+                        ).includes("FAILURE"),
+                    target: "FAILED_NOTIFY",
+                },
+                {
+                    guard: "needsNotification",
                     target: "SENDING",
                 },
                 {
@@ -354,8 +400,11 @@ export const machine = setup({
 
         SENDING: {
             entry: "prepareNotify",
-
             on: {
+                ARCHIVE_NOTIFY_FAILED: {
+                    target: "FAILED",
+                    actions: "handleFailure",
+                },
                 ARCHIVE_NOTIFY_SUCCEEDED: {
                     target: "SUCCESS",
                 },
@@ -368,6 +417,11 @@ export const machine = setup({
         },
 
         FAILED_NOTIFY: {
+            always: {
+                guard: ({ context }) =>
+                    !context.parentWorkflowId && !context.target,
+                target: "FAILED",
+            },
             entry: "prepareFailedNotify",
 
             on: {

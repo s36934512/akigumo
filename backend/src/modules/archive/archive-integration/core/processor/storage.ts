@@ -25,7 +25,6 @@ export const archiveStorageProcessor = defineProcessor(
         if (!finalDir) return {};
 
         await fs.copy(processDir, finalDir, { overwrite: true });
-        await fs.remove(processDir);
 
         await service.updateFilePath(
             fileList.concat(fileId),
@@ -33,6 +32,7 @@ export const archiveStorageProcessor = defineProcessor(
             Paths.STORAGE_ORIGINALS,
         );
 
+        await fs.remove(processDir);
         return {};
     },
 );

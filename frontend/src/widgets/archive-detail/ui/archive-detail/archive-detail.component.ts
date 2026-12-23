@@ -7,14 +7,15 @@ import {
     signal,
 } from "@angular/core";
 import { Button } from "@openng/optimus-ui/button";
+import { DialogModule } from "@openng/optimus-ui/dialog";
 import { DialogService } from "@openng/optimus-ui/dynamicdialog";
 import { ProgressSpinner } from "@openng/optimus-ui/progressspinner";
 import { Tab, TabList, Tabs } from "@openng/optimus-ui/tabs";
 import { Tooltip } from "@openng/optimus-ui/tooltip";
 import { injectQuery } from "@tanstack/angular-query";
-
 import { ArchiveQuery } from "#app/entities/archive";
 import { EditArchiveCoverComponent } from "#app/features/edit-archive-cover";
+import { UploadDropDirective, UploadPlanComponent } from "#app/features/upload-file";
 import { ViewArchiveFileComponent } from "#app/features/view-archive-file";
 
 import { OverflowTextDirective } from "#app/shared/ui/overflow-text";
@@ -28,6 +29,9 @@ type ArchiveDetailSection = "info" | "content" | "children";
     imports: [
         OverflowTextDirective,
         Button,
+        DialogModule,
+        UploadDropDirective,
+        UploadPlanComponent,
         ProgressSpinner,
         Tabs,
         TabList,
@@ -58,6 +62,17 @@ export class ArchiveDetailComponent {
     readonly canAttachChildren = computed(() => {
         const type = this.archive()?.type;
         return type === "COLLECTION" || type === "SERIES";
+    });
+    protected readonly dragging = signal(false);
+    protected readonly uploadLabel = computed(() => {
+        switch (this.archive()?.type) {
+            case "FILE_CONTAINER":
+                return "上傳新版本";
+            case "WORK":
+                return "新增檔案";
+            default:
+                return "匯入作品";
+        }
     });
     protected readonly archive = computed(() => this.archiveDetail()?.archive);
 }

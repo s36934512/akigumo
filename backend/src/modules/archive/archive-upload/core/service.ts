@@ -7,9 +7,10 @@ export async function updateFileAndIntegrationRequest({
     fileId: string;
     originalFilePath: string;
 }) {
-    await prisma.file.update({
+    await prisma.file.updateMany({
         where: {
             id: fileId,
+            physicalPath: null,
         },
         data: {
             physicalPath: originalFilePath,

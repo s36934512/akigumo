@@ -23,19 +23,25 @@ class FileCreateDerivedOperation(BaseOperation):
         context: ExecutionContext,
         tx: AsyncManagedTransaction,
     ) -> OperationResult:
+        return await self.register_derived(tx, context.request.payload)
+
+    async def register_derived(self, tx: AsyncManagedTransaction, payload: dict) -> OperationResult:
         query = f"""
         WITH $payload AS data
 
         MATCH (af:Archive:FileContainer)-[:CONTAINS]->(
             of:File {{id: data.originalFileId}}
         )
+        SET af._positionLock = coalesce(af._positionLock, 0) + 1
         SET of.updatedAt = datetime()
         SET of += data.originalFileProps
 
         {merge_file()}
         {merge_contains("af", "f")}
 
-        MERGE (af)-[:DISPLAY_AS]->(f)
+        FOREACH (_ IN CASE WHEN EXISTS {{ (af)-[:DISPLAY_AS]->(of) }}
+            OR NOT EXISTS {{ (af)-[:DISPLAY_AS]->() }} THEN [1] ELSE [] END |
+            MERGE (af)-[:DISPLAY_AS]->(f))
         MERGE (of)-[:DERIVED]->(f)
 
         WITH af, of, f
@@ -50,7 +56,7 @@ class FileCreateDerivedOperation(BaseOperation):
 
         result = await tx.run(
             query,
-            payload=context.request.payload,
+            payload=payload,
         )
         record = await result.single()
 

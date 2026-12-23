@@ -17,6 +17,7 @@ export const actions = {
 
         return {
             currentFileId: event.data.fileId,
+            target: event.data.target,
             parentWorkflowId: event.data.parentWorkflowId,
             strategy: event.data.strategy,
             remainingUncompressDepth: event.data.remainingUncompressDepth,

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 
-import type { ArchiveById } from "../api/schema.js";
+import { type ArchiveById, ArchiveByIdResponseSchema } from "../api/schema.js";
 import { query } from "./cypher.js";
 
 export async function getArchiveListById(payload: ArchiveById[]) {
@@ -18,6 +18,9 @@ export async function getArchiveListById(payload: ArchiveById[]) {
     const structureList = records.map((record) => ({
         archiveId: z.uuid().parse(record.get("archiveId")),
         currentFileId: z.uuid().nullable().parse(record.get("currentFileId")),
+        versionList: ArchiveByIdResponseSchema.shape.versionList.parse(
+            record.get("versionList"),
+        ),
         conceptList: z
             .object({
                 conceptId: z.uuid(),
@@ -70,6 +73,9 @@ export async function getArchiveListById(payload: ArchiveById[]) {
             {
                 archive,
                 currentFileId: structure.currentFileId,
+                ...(archive.type === "FILE_CONTAINER"
+                    ? { versionList: structure.versionList ?? [] }
+                    : {}),
                 conceptList: structure.conceptList.flatMap(
                     ({ conceptId, type }) => {
                         const concept = conceptMap.get(conceptId);

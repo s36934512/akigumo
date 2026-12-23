@@ -90,17 +90,23 @@ export async function extractArchive(fileId: string) {
         throw new NonRetryableError(`File extension Code not found: ${fileId}`);
     }
 
-    const processDir = path.dirname(file.physicalPath);
+    return extractStagedArchive(file.physicalPath, file.extensionCode);
+}
+
+export async function extractStagedArchive(
+    physicalPath: string,
+    extensionCode: string,
+    maxBytes?: number,
+) {
+    const processDir = path.dirname(physicalPath);
     const outputDir = Paths.concat(processDir, "extracted");
 
-    const archivePath = Paths.concat(
-        processDir,
-        `archive.${file.extensionCode}`,
-    );
-    await fs.copy(file.physicalPath, archivePath, { overwrite: true });
+    const archivePath = Paths.concat(processDir, `archive.${extensionCode}`);
+    await fs.copy(physicalPath, archivePath, { overwrite: true });
 
     try {
-        await extractArchiveWithPython({ archivePath, outputDir });
+        await fs.emptyDir(outputDir);
+        await extractArchiveWithPython({ archivePath, outputDir, maxBytes });
     } catch (error) {
         throw new NonRetryableError(
             error instanceof Error ? error.message : String(error),
@@ -142,6 +148,7 @@ export async function moveMassiveFiles(files: MassiveInput) {
                         },
                         "Failed to move file",
                     );
+                    throw error;
                 }
             });
         });
@@ -149,5 +156,6 @@ export async function moveMassiveFiles(files: MassiveInput) {
         await Promise.all(moveTasks);
     } catch (error) {
         logger.error({ err: error }, "Massive file move operation failed");
+        throw error;
     }
 }

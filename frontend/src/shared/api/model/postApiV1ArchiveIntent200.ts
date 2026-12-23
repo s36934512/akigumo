@@ -7,4 +7,5 @@
 
 export type PostApiV1ArchiveIntent200 = {
   workflowId: string;
+  planId: string;
 };

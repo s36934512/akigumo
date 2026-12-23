@@ -4,10 +4,15 @@
  * My API
  * OpenAPI spec version: 1.0.0
  */
+import type { PostApiV1ArchiveIntentBodyCompression } from './postApiV1ArchiveIntentBodyCompression';
 import type { PostApiV1ArchiveIntentBodyFileListItem } from './postApiV1ArchiveIntentBodyFileListItem';
+import type { PostApiV1ArchiveIntentBodyOperation } from './postApiV1ArchiveIntentBodyOperation';
 import type { PostApiV1ArchiveIntentBodyParent } from './postApiV1ArchiveIntentBodyParent';
 
 export type PostApiV1ArchiveIntentBody = {
   parent: PostApiV1ArchiveIntentBodyParent;
+  operation?: PostApiV1ArchiveIntentBodyOperation;
+  compression?: PostApiV1ArchiveIntentBodyCompression;
+  /** @minItems 1 */
   fileList: PostApiV1ArchiveIntentBodyFileListItem[];
 };

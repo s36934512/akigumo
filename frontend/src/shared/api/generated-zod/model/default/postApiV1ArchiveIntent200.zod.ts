@@ -7,7 +7,8 @@
 import * as zod from 'zod';
 
 export const PostApiV1ArchiveIntent200 = zod.object({
-  "workflowId": zod.uuid()
+  "workflowId": zod.uuid(),
+  "planId": zod.uuid()
 })
 
 export type PostApiV1ArchiveIntent200 = zod.input<typeof PostApiV1ArchiveIntent200>;

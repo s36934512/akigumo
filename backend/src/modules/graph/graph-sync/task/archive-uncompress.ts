@@ -1,17 +1,16 @@
 import { z } from "zod";
-
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { generatePositions } from "#app/infrastructure/ordering/fractional-index.js";
-import { enqueue } from "#app/infrastructure/search-sync/repository/search-sync-outbox-repository.js";
-import * as Paths from "#app/infrastructure/storage/paths.js";
 import { NonRetryableError } from "#app/kernel/index.js";
-import { ArchiveStatus, ArchiveType } from "#generated/prisma/enums.js";
-
+import { validateUploadTarget } from "#app/modules/archive/archive-upload/core/target.js";
+import { UploadTargetSchema } from "#app/modules/archive/schema/upload.js";
 import { buildGraphOperation } from "../core/operation.js";
 import { defineGraphSyncTask } from "../core/task.js";
 import { buildArchiveUncompressTask } from "../factory/archive-uncompress.js";
+import { ensureUploadWork } from "./upload-work.js";
 
 const InputSchema = z.object({
+    target: UploadTargetSchema.optional(),
     fileId: z.uuid(),
     derivedFileIdList: z.uuid().array(),
 });
@@ -20,7 +19,14 @@ export const archiveUncompressTask = defineGraphSyncTask({
     name: "archive-uncompress",
     schema: InputSchema,
     execute: async (input) => {
-        const { fileId, derivedFileIdList } = input;
+        const { fileId, derivedFileIdList, target } = input;
+        if (
+            target?.operation === "NEW_VERSION" ||
+            (target?.operation === "APPEND_FILES" &&
+                target.compression !== "EXTRACT")
+        )
+            throw new NonRetryableError("Invalid extraction target");
+        const existing = target ? await validateUploadTarget(target) : null;
 
         const { archive, file, derivedFileList, childArchiveList } =
             await prisma.$transaction(async (tx) => {
@@ -53,23 +59,10 @@ export const archiveUncompressTask = defineGraphSyncTask({
                     throw new NonRetryableError("file not found");
                 }
 
-                const archive = await tx.archive.create({
-                    data: {
-                        name: Paths.basename(
-                            file.originalName ?? "Uncompressed Archive",
-                            false,
-                        ),
-                        type: ArchiveType.WORK,
-                        status: ArchiveStatus.ACTIVE,
-                    },
-                });
-
-                await enqueue(tx, {
-                    entityType: "ARCHIVE",
-                    entityId: archive.id,
-                    operation: "UPSERT",
-                });
-
+                const archive =
+                    target?.operation === "APPEND_FILES" && existing
+                        ? existing
+                        : await ensureUploadWork(tx, file);
                 return { archive, file, derivedFileList, childArchiveList };
             });
 
@@ -109,6 +102,9 @@ export const archiveUncompressTask = defineGraphSyncTask({
             fileExtensionCode: file.extensionCode,
         });
 
-        return buildGraphOperation("ARCHIVE_UNCOMPRESS", task);
+        return buildGraphOperation(
+            "ARCHIVE_UNCOMPRESS",
+            target ? { ...task, target } : task,
+        );
     },
 });

@@ -1,4 +1,7 @@
-<section class="flex h-full min-h-0 w-full min-w-0 flex-col">
+<section featuresUploadDrop #upload="uploadDrop" [featuresUploadTarget]="archive()"
+    [featuresUploadDropDisabled]="!archive() || !!upload.service.pending()"
+    (draggingChange)="dragging.set($event)" class="relative flex h-full min-h-0 w-full min-w-0 flex-col">
+    <feature-upload-plan [scope]="archiveId()" />
     <header class="archive-detail__header flex shrink-0 items-center gap-3 border-b px-4 py-3">
         <p-button
             icon="pi pi-arrow-left"
@@ -25,11 +28,37 @@
         </div>
 
         @if (archive(); as current) {
+            <input hidden type="file" #picker [multiple]="current.type !== 'FILE_CONTAINER'"
+                (change)="upload.chooseFiles(picker)" />
+            <p-button [label]="uploadLabel()" icon="pi pi-upload" size="small"
+                (onClick)="picker.click()" />
             @if (current.type !== "FILE_CONTAINER") {
                 <feature-edit-archive-cover [archiveId]="current.id" />
             }
         }
     </header>
+
+    @if (dragging()) {
+        <div class="pointer-events-none absolute inset-0 z-20 grid place-items-center bg-black/75 text-white">
+            放開以{{ uploadLabel() }}
+        </div>
+    }
+    @if (upload.service.progress() !== null) {
+        <progress class="w-full" max="100" [value]="upload.service.progress()" aria-label="上傳進度"></progress>
+    }
+    @if (upload.service.pending(); as batch) {
+        <p-dialog header="壓縮檔處理方式" [modal]="true" [visible]="batch.target.id === archiveId()"
+            [draggable]="false" [resizable]="false" (onHide)="upload.service.pending.set(null)"
+            [style]="{maxWidth:'calc(100vw - 2rem)'}">
+            <p class="mb-3">選擇本批壓縮檔的處理方式。一般檔案會直接追加。</p>
+            @if (!batch.canExtract) { <p class="mb-3">僅支援解壓縮 ZIP 與 RAR，這批檔案只能保留。</p> }
+            <div class="flex flex-wrap gap-2">
+                <p-button label="保留壓縮檔" (onClick)="upload.confirmCompression('KEEP')" />
+                <p-button label="解壓縮並追加" [disabled]="!batch.canExtract" (onClick)="upload.confirmCompression('EXTRACT')" />
+                <p-button label="取消" severity="secondary" (onClick)="upload.service.pending.set(null)" />
+            </div>
+        </p-dialog>
+    }
 
     <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         @if (detailQuery.isPending()) {
@@ -62,7 +91,7 @@
                 <p-tablist>
                     <p-tab value="info">基本資訊</p-tab>
                     <p-tab value="content">檔案內容</p-tab>
-                    <p-tab value="children">子檔案</p-tab>
+                    <p-tab value="children">{{ currentArchive.type === 'FILE_CONTAINER' ? '檔案版本' : '子檔案' }}</p-tab>
                 </p-tablist>
             </p-tabs>
 
@@ -78,6 +107,17 @@
                         [fileId]="detail?.currentFileId ?? null"
                         [name]="currentArchive.name"
                     />
+                } @else if (currentArchive.type === 'FILE_CONTAINER') {
+                    <ol class="overflow-auto p-4">
+                        @for (version of detail?.versionList; track version.fileId) {
+                            <li class="flex gap-3 py-2">
+                                <a class="break-all underline" [href]="'/api/v1/download/' + version.fileId">
+                                    {{ version.name || version.fileId }}
+                                </a>
+                                @if (version.current) { <span>目前版本</span> }
+                            </li>
+                        } @empty { <li>尚無檔案版本</li> }
+                    </ol>
                 } @else {
                     <ng-content />
                 }

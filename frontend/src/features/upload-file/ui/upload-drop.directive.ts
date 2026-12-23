@@ -1,9 +1,13 @@
 import { Directive, inject, input, output } from "@angular/core";
 
-import { UploadFileService } from "../model/upload-file.service";
+import {
+    type UploadArchive,
+    UploadFileService,
+} from "../model/upload-file.service";
 
 @Directive({
     selector: "[featuresUploadDrop]",
+    exportAs: "uploadDrop",
     providers: [UploadFileService],
     host: {
         "[class.upload-drop--dragging]": "isDragging",
@@ -14,8 +18,29 @@ import { UploadFileService } from "../model/upload-file.service";
     },
 })
 export class UploadDropDirective {
-    private readonly uploadFileService = inject(UploadFileService);
+    readonly service = inject(UploadFileService);
+    readonly target = input<UploadArchive | undefined>(undefined, {
+        alias: "featuresUploadTarget",
+    });
+    chooseFiles(input: HTMLInputElement) {
+        const target = this.target();
+        if (input.files && target)
+            void this.service
+                .addFilesFromFolderInput(input.files, target)
+                .catch(() =>
+                    this.service.reportFailure("請選擇有效且非空的檔案"),
+                );
+        input.value = "";
+    }
+    confirmCompression(mode: "KEEP" | "EXTRACT") {
+        if (this.service.pending()?.target.id !== this.target()?.id) return;
+        void this.service
+            .confirmCompression(mode)
+            .catch(() => this.service.reportFailure("請選擇有效且非空的檔案"));
+    }
 
+    // The collection keeps its marquee and drag feedback while the detail handles the files.
+    readonly delegate = input(false, { alias: "featuresUploadDelegate" });
     readonly disabled = input(false, {
         alias: "featuresUploadDropDisabled",
     });
@@ -34,6 +59,7 @@ export class UploadDropDirective {
         event.preventDefault();
 
         if (this.disabled()) {
+            event.stopPropagation();
             return;
         }
 
@@ -51,12 +77,13 @@ export class UploadDropDirective {
 
         event.preventDefault();
 
+        if (this.disabled()) event.stopPropagation();
         if (event.dataTransfer) {
             event.dataTransfer.dropEffect = this.disabled() ? "none" : "copy";
         }
     }
 
-    onDragLeave(event: DragEvent): void {
+    onDragLeave(_event: DragEvent): void {
         if (!this.isDragging) {
             return;
         }
@@ -79,8 +106,16 @@ export class UploadDropDirective {
 
         this.resetDragging();
 
-        if (!this.disabled() && items) {
-            void this.uploadFileService.addFilesFromDataTransfer(items);
+        if (this.disabled()) {
+            event.stopPropagation();
+            return;
+        }
+        if (!this.delegate() && items) {
+            void this.service
+                .addFilesFromDataTransfer(items, this.target())
+                .catch(() =>
+                    this.service.reportFailure("無法讀取檔案或檔案為空"),
+                );
         }
     }
 

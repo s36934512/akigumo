@@ -13,6 +13,7 @@ export * from "./query/archive.query";
 export * from "./query/archive-collection.query";
 export { archivePrefetchConfig } from "./query/archive-prefetch.query";
 export * from "./query/archive-trash.query";
+export { ArchiveChangedPayloadSchema } from "./sync/archive.event";
 export * from "./sync/archive.sync";
 export * from "./ui/archive-card/archive-card.component";
 export * from "./ui/archive-item/archive-icon";

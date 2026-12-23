@@ -59,6 +59,8 @@ export * from './postApiV1ArchiveRestore202.zod';
 export * from './postApiV1ArchiveRestoreBody.zod';
 export * from './postApiV1ArchiveTrashQuery200.zod';
 export * from './postApiV1ArchiveTrashQueryBody.zod';
+export * from './postApiV1ArchiveUploadPlan200.zod';
+export * from './postApiV1ArchiveUploadPlanBody.zod';
 export * from './postApiV1OntologyEditor202.zod';
 export * from './postApiV1OntologyEditorBatch202.zod';
 export * from './postApiV1OntologyEditorBatchBody.zod';
