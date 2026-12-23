@@ -2,9 +2,6 @@
 CREATE TYPE "ArchiveType" AS ENUM ('WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER');
 
 -- CreateEnum
-CREATE TYPE "ArchiveStatus" AS ENUM ('ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED');
-
--- CreateEnum
 CREATE TYPE "ArchiveDeletionResolution" AS ENUM ('RESTORED', 'PERMANENTLY_DELETED');
 
 -- CreateEnum
@@ -26,11 +23,8 @@ CREATE TABLE "archive" (
     "description" TEXT,
     "metadata" JSONB,
     "type" "ArchiveType" NOT NULL,
-    "status" "ArchiveStatus" NOT NULL,
-    "published_date" TIMESTAMP(3),
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
-    "deleted_at" TIMESTAMP(3),
 
     CONSTRAINT "archive_pkey" PRIMARY KEY ("id")
 );
@@ -152,9 +146,6 @@ CREATE TABLE "search_sync_outbox" (
 
 -- CreateIndex
 CREATE INDEX "archive_type_idx" ON "archive"("type");
-
--- CreateIndex
-CREATE INDEX "archive_status_idx" ON "archive"("status");
 
 -- CreateIndex
 CREATE INDEX "ArchiveDeletionItem_archiveId_idx" ON "ArchiveDeletionItem"("archiveId");
