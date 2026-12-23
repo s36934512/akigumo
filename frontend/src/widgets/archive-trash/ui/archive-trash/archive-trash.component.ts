@@ -8,6 +8,7 @@ import {
 } from "@angular/core";
 import { injectInfiniteQuery } from "@tanstack/angular-query";
 
+import { injectInteraction } from "#app/shared/model/interaction";
 import { ArchiveTrashQuery } from "#app/entities/archive";
 import { SelectionStore } from "#app/shared/model/selection-store";
 import { GridColumnControlComponent } from "#app/shared/ui/grid-column-control";
@@ -57,6 +58,13 @@ export class ArchiveTrashComponent {
                     page.type === "TRASH" ? page.deletionList : [],
                 ) ?? [],
     );
+
+    constructor() {
+        injectInteraction({
+            kind: "selection",
+            handlers: { CANCEL_CURRENT_ACTION: () => this.selectionStore.clearSelection() },
+        }, this.selectionStore.hasSelection);
+    }
 
     protected loadNextPage(): void {
         if (

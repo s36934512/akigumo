@@ -8,5 +8,6 @@ import { Button } from "@openng/optimus-ui/button";
 })
 export class AppHeaderComponent {
     readonly sidebarToggle = output<void>();
+    readonly settingsOpen = output<void>();
     readonly searchOpen = output<void>();
 }

@@ -2,6 +2,7 @@ import { Component, computed, inject, input, signal, type OnInit } from "@angula
 import { DynamicDialogRef } from "@openng/optimus-ui/dynamicdialog";
 import { QueryClient } from "@tanstack/angular-query";
 
+import { injectInteraction } from "#app/shared/model/interaction";
 import { ArchiveQuery } from "#app/entities/archive";
 import { SelectArchiveConceptComponent } from "#app/features/add-archive-concept";
 import { injectEditArchiveConceptMutation } from "#app/features/edit-archive-concept";
@@ -23,7 +24,6 @@ import { ConceptChangePreviewComponent } from "./concept-change-preview/concept-
     providers: [SelectionStore, ConceptSetEditorStore, OverlayCoordinatorService],
     templateUrl: "./concept-set-editor.component.html",
     styleUrl: "./concept-set-editor.component.scss",
-    host: { "(keydown.escape)": "cancel()", "(window:beforeunload)": "warnBeforeUnload($event)" },
 })
 export class ConceptSetEditorComponent implements OnInit {
     readonly archiveIdList = input.required<string[]>();
@@ -95,12 +95,16 @@ export class ConceptSetEditorComponent implements OnInit {
             store.submission.set(store.workflowId() ? "unknown" : "failed");
         }
     }
-    warnBeforeUnload(event: BeforeUnloadEvent) {
-        if (this.store.changeList().length && this.store.submission() !== "success")
-            event.preventDefault();
+    constructor() {
+        injectInteraction({
+            kind: "modal",
+            handlers: { CANCEL_CURRENT_ACTION: () => this.cancel() },
+            dirty: () => this.busy() || (!!this.store.changeList().length && this.store.submission() !== "success"),
+            canLeave: () => this.cancel(),
+        });
     }
     cancel() {
-        if (this.busy()) return;
+        if (this.busy()) return false;
         if (
             this.store.changeList().length &&
             !window.confirm(
@@ -109,7 +113,8 @@ export class ConceptSetEditorComponent implements OnInit {
                     : "確定捨棄未儲存的關聯變更？",
             )
         )
-            return;
+            return false;
         this.dialog.close();
+        return true;
     }
 }

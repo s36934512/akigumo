@@ -102,6 +102,16 @@ export class OverlayPanelDirective {
         });
     }
 
+    show(): boolean {
+        if (this.disabled() || this.paused()) return false;
+        this.overlayActor.send({ type: "OPEN" });
+        return true;
+    }
+
+    dismiss(): void {
+        this.overlayActor.send({ type: "FORCE_CLOSE" });
+    }
+
     onMouseEnter(): void {
         if (this.disabled() || this.paused()) {
             return;

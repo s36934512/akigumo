@@ -442,3 +442,53 @@ it("reorders only the view while preserving the cover, open preview and structur
         "2",
     ]);
 });
+
+it("shares collection selection, Space, arrows and right-click with the existing preview", async () => {
+    const idList = [firstId, secondId, thirdId];
+    const { fixture, host, overlay, check } = renderBrowser(() =>
+        createPage(idList.map((id) => createItem(id))),
+    );
+    await check(() => expect(host.querySelectorAll("article")).toHaveLength(3));
+    const store = fixture.componentInstance.store;
+    const click = (index: number, init: MouseEventInit) => {
+        host.querySelectorAll("article")[index].dispatchEvent(
+            new MouseEvent("click", { ...init, bubbles: true, cancelable: true }),
+        );
+        fixture.detectChanges();
+    };
+    const press = (key: string, init: KeyboardEventInit = {}) => {
+        const event = new KeyboardEvent("keydown", { key, ...init, cancelable: true });
+        document.dispatchEvent(event);
+        fixture.detectChanges();
+        return event.defaultPrevented;
+    };
+    click(0, { ctrlKey: true });
+    expect(store.selectedIdList()).toEqual([firstId]);
+    click(2, { shiftKey: true });
+    expect(store.selectedIdList()).toEqual(idList);
+    click(1, { metaKey: true });
+    expect(store.selectedIdList()).toEqual([firstId, thirdId]);
+    press("a", { metaKey: true });
+    expect(store.selectedIdList()).toEqual(idList);
+    press("Escape");
+    expect(store.hasSelection()).toBe(false);
+    click(0, { ctrlKey: true });
+    press(" ");
+    await check(() => expect(overlay.textContent).toContain(firstId));
+    // The cover renders before the sibling query is ready to navigate.
+    await check(() => expect(press("ArrowRight")).toBe(true));
+    await check(() => expect(overlay.textContent).toContain(secondId));
+    press("ArrowLeft");
+    await check(() => expect(overlay.textContent).toContain(firstId));
+    const right = new MouseEvent("contextmenu", { button: 2, bubbles: true, cancelable: true });
+    overlay.querySelector("entity-archive-preview")!.dispatchEvent(right);
+    fixture.detectChanges();
+    expect(right.defaultPrevented).toBe(true);
+    expect(overlay.querySelector("entity-archive-preview")).toBeNull();
+    expect(store.selectedIdList()).toEqual([firstId]);
+    press(" ");
+    press(" ");
+    expect(overlay.querySelector("entity-archive-preview")).toBeNull();
+    press("Escape");
+    expect(store.hasSelection()).toBe(false);
+});

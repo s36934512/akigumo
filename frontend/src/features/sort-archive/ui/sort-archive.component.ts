@@ -8,6 +8,8 @@ import { Component, computed, model, signal } from "@angular/core";
 import { ButtonModule } from "@openng/optimus-ui/button";
 import { DialogModule } from "@openng/optimus-ui/dialog";
 
+import { CancellableDragDirective } from "#app/shared/ui/cancellable-drag";
+import { InteractionDialogDirective } from "#app/shared/ui/interaction-dialog";
 import {
     ARCHIVE_SORT_FIELDS,
     type ArchiveSortField,
@@ -17,7 +19,7 @@ import {
 
 @Component({
     selector: "feature-sort-archive",
-    imports: [ButtonModule, DialogModule, CdkDropList, CdkDrag, CdkDragHandle],
+    imports: [CancellableDragDirective, InteractionDialogDirective, ButtonModule, DialogModule, CdkDropList, CdkDrag, CdkDragHandle],
     templateUrl: "./sort-archive.component.html",
 })
 export class SortArchiveComponent {

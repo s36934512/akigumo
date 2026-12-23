@@ -1,5 +1,6 @@
 <ng-template #panel>
-    <div class="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
+    <!-- The drawer also listens for bubbling Escape from its content. -->
+    <div class="flex h-full min-h-0 min-w-0 flex-col overflow-hidden" (keydown.escape)="$event.stopPropagation()">
         <div class="shrink-0">
             @if (mode() === "inline") {
                 <button type="button" (click)="mode.set('overlay')">覆蓋模式</button>
@@ -20,6 +21,7 @@
 } @else {
     <p-drawer
         [visible]="true"
+        [closeOnEscape]="false"
         position="right"
         [modal]="false"
         [style]="{ width: '24rem', maxWidth: '100vw' }"

@@ -24,7 +24,7 @@
             }
             @case ("video") {
                 @defer (on immediate) {
-                    <entity-video-viewer
+                    <entity-video-viewer data-interaction="media"
                         [url]="source"
                         [name]="name()"
                         (failed)="failed.set(true)"
@@ -37,7 +37,7 @@
             }
             @case ("model") {
                 @defer (on immediate) {
-                    <entity-model-viewer
+                    <entity-model-viewer data-interaction="model"
                         [url]="source"
                         [name]="name()"
                         (failed)="failed.set(true)"

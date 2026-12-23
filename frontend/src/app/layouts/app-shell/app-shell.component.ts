@@ -1,8 +1,11 @@
-import { Component, computed, signal } from "@angular/core";
+import { Component, computed, inject, signal } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 import { ButtonModule } from "@openng/optimus-ui/button";
 import { TooltipModule } from "@openng/optimus-ui/tooltip";
 
+import { NavigationHistoryService } from "#app/shared/services/navigation-history.service";
+import { injectInteraction } from "#app/shared/model/interaction";
+import { InteractionSettingsComponent } from "#app/features/interaction-settings";
 import { AppHeaderComponent } from "#app/widgets/app-header";
 import { SearchOverlayComponent } from "#app/widgets/search-overlay";
 
@@ -20,6 +23,7 @@ import {
         ButtonModule,
         TooltipModule,
         AppHeaderComponent,
+        InteractionSettingsComponent,
         SearchOverlayComponent,
     ],
     templateUrl: "./app-shell.component.html",
@@ -27,6 +31,28 @@ import {
 export class AppShellComponent {
     readonly sidebarMode = signal<NavigationSidebarMode>("pinned");
     readonly isSearchOpen = signal(false);
+
+    readonly settingsOpen = signal(false);
+
+    constructor() {
+        const history = inject(NavigationHistoryService);
+        injectInteraction({
+            kind: "global",
+            handlers: {
+                NAVIGATE_BACK: () => history.navigateHistory(-1),
+                NAVIGATE_FORWARD: () => history.navigateHistory(1),
+                SHOW_SHORTCUTS: () => this.settingsOpen.set(true),
+            },
+        });
+        injectInteraction({
+            kind: "modal",
+            handlers: { CANCEL_CURRENT_ACTION: () => this.closeSearch() },
+        }, this.isSearchOpen);
+        injectInteraction({
+            kind: "modal",
+            handlers: { CANCEL_CURRENT_ACTION: () => this.onSidebarModeChange("hidden") },
+        }, () => this.sidebarMode() === "overlay");
+    }
 
     readonly showSidebarTrigger = signal(false);
 

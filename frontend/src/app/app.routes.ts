@@ -1,11 +1,14 @@
+import { inject } from "@angular/core";
 import type { Routes } from "@angular/router";
 
+import { InteractionService } from "#app/shared/model/interaction";
 import { AppShellComponent } from "./layouts/app-shell/app-shell.component";
 
 export const routes: Routes = [
     {
         path: "",
         component: AppShellComponent,
+        canActivateChild: [() => inject(InteractionService).canLeave()],
         children: [
             {
                 path: "explorer",

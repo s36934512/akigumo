@@ -1,6 +1,6 @@
+import { injectInteractionDialogService } from "#app/shared/ui/interaction-dialog";
 import { JsonPipe } from "@angular/common";
-import { Component, inject, input, output } from "@angular/core";
-import { DialogService } from "@openng/optimus-ui/dynamicdialog";
+import { Component, input, output } from "@angular/core";
 import type {
     Concept,
     ConceptRelationshipResponse,
@@ -23,7 +23,7 @@ import { ViewConceptArchiveComponent } from "#app/features/view-concept-archive"
     host: { class: "flex min-h-64 flex-1 flex-col overflow-hidden" },
 })
 export class ConceptDetailComponent {
-    private readonly dialogService = inject(DialogService);
+    private readonly dialogService = injectInteractionDialogService();
     readonly selectedConcept = input.required<Concept | null>();
     readonly relationship = input.required<
         ConceptRelationshipResponse | undefined

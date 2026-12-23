@@ -1,12 +1,11 @@
+import { injectInteractionDialogService } from "#app/shared/ui/interaction-dialog";
 import {
     Component,
     computed,
-    inject,
     input,
     linkedSignal,
     output,
 } from "@angular/core";
-import { DialogService } from "@openng/optimus-ui/dynamicdialog";
 import type {
     ConceptDisplayItem,
     ConceptRelationshipResponse,
@@ -23,7 +22,7 @@ import { ConceptStatementDialogComponent } from "./concept-statement-dialog/conc
     host: { class: "mb-6 block text-sm" },
 })
 export class EditConceptStatementComponent {
-    private readonly dialogService = inject(DialogService);
+    private readonly dialogService = injectInteractionDialogService();
     readonly concept = input.required<ConceptDisplayItem>();
     readonly relationship = input.required<ConceptRelationshipResponse>();
     readonly opened = output<string>();

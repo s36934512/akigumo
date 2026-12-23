@@ -20,6 +20,7 @@ export const createOverlayMachine = (callbacks: {
         states: {
             closed: {
                 on: {
+                    OPEN: { target: "opened" },
                     MOUSE_ENTER: {
                         target: "waiting",
                     },
@@ -32,6 +33,7 @@ export const createOverlayMachine = (callbacks: {
                 },
 
                 on: {
+                    OPEN: { target: "opened" },
                     FORCE_CLOSE: { target: "closed" },
                     MOUSE_LEAVE: { target: "closed" },
                 },

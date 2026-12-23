@@ -4,8 +4,8 @@
     sharedOverlayPanelDirective
     [sharedOverlayPanel]="previewContent"
     [sharedOverlayPanelDirectiveDisabled]="overlayDisabled()"
-    (opened)="preview.open()"
-    (closed)="preview.close()"
+    (opened)="openPreview()"
+    (closed)="closePreview()"
 >
     <div
         class="archive-card__frame relative aspect-[3/4] w-full overflow-hidden rounded-[0.3rem] border-4"
@@ -76,7 +76,7 @@
 }
 
 <ng-template #previewContent>
-    <entity-archive-preview
+    <entity-archive-preview data-interaction="preview"
         [name]="preview.name() ?? archive().name"
         [url]="preview.url()"
         [fileId]="preview.fileId()"

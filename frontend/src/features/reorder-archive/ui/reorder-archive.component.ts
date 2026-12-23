@@ -11,6 +11,7 @@ import {
 } from "@angular/core";
 import { injectInfiniteQuery, injectQuery } from "@tanstack/angular-query";
 
+import { injectInteraction } from "#app/shared/model/interaction";
 import {
     type ArchiveCollectionFilter,
     ArchiveCollectionQuery,
@@ -103,6 +104,22 @@ export class ReorderArchiveComponent {
             this.orderedIdList().some((id, index) => id !== original[index])
         );
     });
+
+    constructor() {
+        const confirmLeave = () => !this.saving() && (!this.changed() || window.confirm("確定捨棄未儲存的 Archive 排序？"));
+        injectInteraction({
+            kind: "panel",
+            dirty: () => this.changed() || this.saving(),
+            canLeave: confirmLeave,
+            handlers: {
+                CANCEL_CURRENT_ACTION: () => {
+                    if (!confirmLeave()) return false;
+                    this.cancel();
+                    return true;
+                },
+            },
+        }, this.active);
+    }
 
     async start(): Promise<void> {
         if (!this.canStart()) return;

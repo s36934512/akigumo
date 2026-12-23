@@ -47,7 +47,7 @@
         <progress class="w-full" max="100" [value]="upload.service.progress()" aria-label="上傳進度"></progress>
     }
     @if (upload.service.pending(); as batch) {
-        <p-dialog header="壓縮檔處理方式" [modal]="true" [visible]="batch.target.id === archiveId()"
+        <p-dialog sharedInteractionDialog header="壓縮檔處理方式" [modal]="true" [visible]="batch.target.id === archiveId()"
             [draggable]="false" [resizable]="false" (onHide)="upload.service.pending.set(null)"
             [style]="{maxWidth:'calc(100vw - 2rem)'}">
             <p class="mb-3">選擇本批壓縮檔的處理方式。一般檔案會直接追加。</p>

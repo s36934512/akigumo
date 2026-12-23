@@ -23,6 +23,14 @@ export class NavigationHistoryService {
         });
     }
 
+    navigateHistory(direction: -1 | 1): boolean {
+        const target = this.currentIndex() + direction;
+        if (!this.entryList[target] || this.router.currentNavigation()) return false;
+        if (direction < 0) this.location.back();
+        else this.location.forward();
+        return true;
+    }
+
     goBack(fallbackRoute: string): void {
         if (this.hasPreviousPage()) {
             this.location.back();

@@ -129,3 +129,46 @@ it("keeps clicks inside search local and dismisses backdrop clicks without navig
     expect(host.querySelector("feature-search-panel")).toBeNull();
     expect(navigate).not.toHaveBeenCalled();
 });
+
+it("opens help, records without executing the previous action, and edits mouse preferences live", async () => {
+    const { fixture } = renderShell();
+    const shell = fixture.componentInstance;
+    const key = (target: EventTarget, key: string, shiftKey = false) => {
+        target.dispatchEvent(
+            new KeyboardEvent("keydown", { key, shiftKey, bubbles: true, cancelable: true }),
+        );
+        fixture.detectChanges();
+    };
+    try {
+        key(document, "?", true);
+        expect(shell.settingsOpen()).toBe(true);
+        const record = document.querySelector<HTMLButtonElement>(
+            'button[aria-label="修改顯示快捷鍵說明快捷鍵"]',
+        )!;
+        record.click();
+        fixture.detectChanges();
+        key(record, "Escape");
+        expect(shell.settingsOpen()).toBe(true);
+        expect(document.querySelector("[role=alert]")?.textContent).toContain("衝突");
+        key(record, "H", true);
+        expect(record.parentElement?.textContent).toContain("Shift+H");
+        const select = document.querySelector<HTMLSelectElement>(
+            "feature-interaction-settings select",
+        )!;
+        select.value = "NAVIGATE_BACK";
+        select.dispatchEvent(new Event("change"));
+        fixture.detectChanges();
+        expect(document.body.textContent).toContain("意外離開");
+        key(document, "Escape");
+        await vi.waitFor(() => {
+            fixture.detectChanges();
+            expect(shell.settingsOpen()).toBe(false);
+        });
+        key(document, "?", true);
+        expect(shell.settingsOpen()).toBe(false);
+        key(document, "H", true);
+        expect(shell.settingsOpen()).toBe(true);
+    } finally {
+        localStorage.removeItem("akigumo.interaction");
+    }
+});

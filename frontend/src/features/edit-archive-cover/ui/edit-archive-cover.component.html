@@ -12,14 +12,13 @@
 @if (mutation.isSuccess() && mutation.variables()?.archiveId === archiveId()) {
     <span role="status" class="text-sm">已提交封面更新</span>
 }
-<p-dialog
+<p-dialog sharedInteractionDialog
     header="設定封面"
     [(visible)]="editing"
     [modal]="true"
     [draggable]="false"
     [resizable]="false"
     [closable]="!mutation.isPending()"
-    [closeOnEscape]="!mutation.isPending()"
     (onHide)="trigger.focus()"
     [style]="{ width: '42rem', maxWidth: 'calc(100vw - 2rem)' }"
 >
@@ -33,12 +32,12 @@
         <fieldset [disabled]="mutation.isPending()">
             <ol
                 cdkDropList
-                (cdkDropListDropped)="moveImage($event.previousIndex, $event.currentIndex)"
+                (cdkDropListDropped)="$event.event?.type !== 'dragcancel' && moveImage($event.previousIndex, $event.currentIndex)"
                 class="flex flex-col gap-2"
             >
                 @for (image of selectedList(); track selectedIdList()[$index]; let i = $index) {
                     <li
-                        cdkDrag
+                        cdkDrag sharedCancellableDrag
                         cdkDragPreviewContainer="parent"
                         class="flex gap-2 items-center rounded-md bg-surface p-2 text-content"
                     >

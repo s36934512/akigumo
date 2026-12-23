@@ -12,7 +12,7 @@
     <span>排序 · {{ summary() }}</span>
 </button>
 
-<p-dialog
+<p-dialog sharedInteractionDialog
     header="Archive 排序"
     [(visible)]="editing"
     (onHide)="trigger.focus()"
@@ -27,11 +27,11 @@
     <ol
         class="mb-3 flex flex-col gap-2"
         cdkDropList
-        (cdkDropListDropped)="moveCondition($event.previousIndex, $event.currentIndex)"
+        (cdkDropListDropped)="$event.event?.type !== 'dragcancel' && moveCondition($event.previousIndex, $event.currentIndex)"
     >
         @for (item of draftList(); track $index; let i = $index) {
             <li
-                cdkDrag
+                cdkDrag sharedCancellableDrag
                 cdkDragPreviewContainer="parent"
                 class="flex flex-wrap items-center gap-1 rounded-lg border border-default-border bg-surface p-2"
             >

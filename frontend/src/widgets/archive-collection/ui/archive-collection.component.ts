@@ -10,7 +10,7 @@ import {
     Component,
     computed,
     DestroyRef,
-    type ElementRef,
+    ElementRef,
     effect,
     Injector,
     inject,
@@ -21,6 +21,7 @@ import {
     signal,
     untracked,
     viewChild,
+    viewChildren,
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MessageService } from "@openng/optimus-ui/api";
@@ -28,6 +29,9 @@ import { DialogService } from "@openng/optimus-ui/dynamicdialog";
 import { injectInfiniteQuery } from "@tanstack/angular-query";
 import { take } from "rxjs";
 
+import { CancellableDragDirective } from "#app/shared/ui/cancellable-drag";
+import { injectInteraction } from "#app/shared/model/interaction";
+import { injectInteractionDialogService } from "#app/shared/ui/interaction-dialog";
 import {
     ArchiveCardComponent,
     ArchiveCollectionQuery,
@@ -57,6 +61,7 @@ import { ArchiveCollectionToolbarComponent } from "./archive-collection-toolbar/
 @Component({
     selector: "widget-archive-collection",
     imports: [
+        CancellableDragDirective,
         ReorderArchiveComponent,
         ArchiveCardComponent,
         ArchiveListItemComponent,
@@ -85,8 +90,12 @@ import { ArchiveCollectionToolbarComponent } from "./archive-collection-toolbar/
 })
 export class ArchiveCollectionComponent {
     private readonly archiveCollectionQuery = inject(ArchiveCollectionQuery);
-    private readonly dialogService = inject(DialogService);
+    private readonly dialogService = injectInteractionDialogService();
     private readonly destroyRef = inject(DestroyRef);
+    private readonly host = inject(ElementRef<HTMLElement>).nativeElement;
+    private readonly cardList = viewChildren(ArchiveCardComponent);
+    private readonly listItemList = viewChildren(ArchiveListItemComponent);
+    private anchorId?: string;
     private readonly marquee = viewChild(MarqueeSelectionDirective);
     readonly selection = inject(SelectionStore);
     protected readonly getArchiveIconPath = getArchiveIconPath;
@@ -268,6 +277,40 @@ export class ArchiveCollectionComponent {
     );
 
     constructor() {
+        // The detail page projects the collection only while the children tab is visible.
+        const active = () => this.host.isConnected && !this.reorder()?.active() && !this.isDraggingFiles();
+        injectInteraction({
+            kind: "collection",
+            active,
+            handlers: {
+                SELECT_ALL: () => {
+                    const idList = this.archiveList().map((item) => item.archive.id);
+                    if (!idList.length) return false;
+                    this.selection.setSelected(idList);
+                    this.anchorId = idList[0];
+                    return true;
+                },
+                TOGGLE_SELECTION: (event) => this.selectItem(event, false),
+                SELECT_RANGE: (event) => this.selectItem(event, true),
+                TOGGLE_PREVIEW: () => this.showPreview(),
+                DELETE_SELECTION: () => {
+                    if (!this.selection.hasSelection() || this.selectionMode()) return false;
+                    this.onDeleteSelection();
+                    return true;
+                },
+                RENAME_ARCHIVE: () => {
+                    if (!this.selection.hasExactlyOneSelected() || this.selectionMode()) return false;
+                    window.alert("目前無法儲存 Archive 名稱，暫時不支援重新命名。");
+                    return true;
+                },
+            },
+        });
+        injectInteraction({
+            kind: "selection",
+            active,
+            handlers: { CANCEL_CURRENT_ACTION: () => this.selection.clearSelection() },
+        }, this.selection.hasSelection);
+
         // Keep the existing input for hosts that supply selection snapshots.
         effect(() => {
             const externalSet = this.selectedIdSet();
@@ -283,6 +326,7 @@ export class ArchiveCollectionComponent {
             if (previousScope !== undefined && previousScope !== key) {
                 untracked(() => this.marquee()?.cancel());
                 this.selection.clearSelection();
+                this.anchorId = undefined;
             }
             previousScope = key;
         });
@@ -308,6 +352,37 @@ export class ArchiveCollectionComponent {
             const viewport = this.viewport()?.nativeElement;
             if (viewport) viewport.scrollTop = 0;
         });
+    }
+
+    protected onArchiveClick(id: string) {
+        this.anchorId = id;
+        this.archiveClick.emit(id);
+    }
+
+    private selectItem(event: Event, range: boolean) {
+        const element = event.target instanceof Element
+            ? event.target.closest<HTMLElement>("[data-interaction-item]") : null;
+        const id = element?.dataset["interactionItem"];
+        if (!element || !this.host.contains(element) || !id) return false;
+        if (!range) {
+            this.anchorId = id;
+            this.selection.toggleSelect(id);
+            return true;
+        }
+        const idList = this.archiveList().map((item) => item.archive.id);
+        const index = idList.indexOf(id);
+        if (index === -1) return false;
+        const anchor = idList.indexOf(this.anchorId ?? this.selection.singleSelectedId() ?? "");
+        if (anchor === -1) this.anchorId = id;
+        const start = anchor === -1 ? index : anchor;
+        this.selection.setSelected(idList.slice(Math.min(start, index), Math.max(start, index) + 1));
+        return true;
+    }
+
+    private showPreview() {
+        const id = this.selection.singleSelectedId() ?? this.anchorId;
+        const itemList = this.viewMode() === "grid" ? this.cardList() : this.listItemList();
+        return itemList.find((item) => item.item().archive.id === id)?.showPreview() ?? false;
     }
 
     protected onArchiveDoubleClick(archiveId: string): void {

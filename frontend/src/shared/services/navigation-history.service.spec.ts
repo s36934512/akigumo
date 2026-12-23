@@ -85,3 +85,15 @@ it("counts only successful navigations that add a browser entry", async () => {
     await vi.waitFor(() => expect(router.url).toBe("/archive/a"));
     expect(history.hasPreviousPage()).toBe(false);
 });
+
+it("only dispatches shortcut navigation within known back and forward history", async () => {
+    const { router, history } = setupNavigation();
+    await router.navigateByUrl("/explorer");
+    expect(history.navigateHistory(-1)).toBe(false);
+    await router.navigateByUrl("/trash");
+    expect(history.navigateHistory(1)).toBe(false);
+    expect(history.navigateHistory(-1)).toBe(true);
+    await vi.waitFor(() => expect(router.url).toBe("/explorer"));
+    expect(history.navigateHistory(1)).toBe(true);
+    await vi.waitFor(() => expect(router.url).toBe("/trash"));
+});

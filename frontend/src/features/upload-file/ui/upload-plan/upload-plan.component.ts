@@ -1,3 +1,4 @@
+import { InteractionDialogDirective } from "#app/shared/ui/interaction-dialog";
 import { DatePipe, DecimalPipe } from "@angular/common";
 import {
     Component,
@@ -19,7 +20,7 @@ import { injectUploadPlan } from "../../query/upload-plan.query";
 
 @Component({
     selector: "feature-upload-plan",
-    imports: [DialogModule, ButtonModule, DatePipe, DecimalPipe],
+    imports: [InteractionDialogDirective, DialogModule, ButtonModule, DatePipe, DecimalPipe],
     templateUrl: "./upload-plan.component.html",
 })
 export class UploadPlanComponent {

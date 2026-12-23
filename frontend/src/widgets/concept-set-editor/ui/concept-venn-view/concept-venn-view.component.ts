@@ -1,3 +1,4 @@
+import { CancellableDragDirective } from "#app/shared/ui/cancellable-drag";
 import { CdkDrag, type CdkDragEnd } from "@angular/cdk/drag-drop";
 import {
     Component,
@@ -53,7 +54,7 @@ const colorList = ["#38bdf8", "#fbbf24", "#c084fc"];
 let nextDiagramId = 0;
 @Component({
     selector: "concept-venn-view",
-    imports: [ArchiveCardComponent, CdkDrag],
+    imports: [CancellableDragDirective, ArchiveCardComponent, CdkDrag],
     templateUrl: "./concept-venn-view.component.html",
     styleUrl: "./concept-venn-view.component.scss",
 })
@@ -133,7 +134,7 @@ export class ConceptVennViewComponent {
         this.highlightTarget(event.dropPoint);
         const mask = this.hoverMask();
         event.source.reset();
-        if (mask !== null && event.event.type !== "touchcancel")
+        if (mask !== null && event.event.type !== "touchcancel" && event.event.type !== "dragcancel")
             this.store.applyRegion(this.dragIdList(), mask);
         this.dragIdList.set([]);
         this.hoverMask.set(null);

@@ -1,5 +1,6 @@
 import { Directive, inject, input, output } from "@angular/core";
 
+import { injectInteraction } from "#app/shared/model/interaction";
 import {
     type UploadArchive,
     UploadFileService,
@@ -48,6 +49,21 @@ export class UploadDropDirective {
     readonly draggingChange = output<boolean>();
 
     private dragDepth = 0;
+    private cancelled = false;
+
+    constructor() {
+        // A delegated target bubbles the drop to the owning detail view.
+        injectInteraction({
+            kind: "dragging",
+            active: () => this.isDragging && !this.delegate(),
+            handlers: {
+                CANCEL_CURRENT_ACTION: () => {
+                    this.cancelled = true;
+                    this.setDragging(false);
+                },
+            },
+        });
+    }
 
     protected isDragging = false;
 
@@ -65,7 +81,7 @@ export class UploadDropDirective {
 
         this.dragDepth++;
 
-        if (!this.isDragging) {
+        if (!this.isDragging && !this.cancelled) {
             this.setDragging(true);
         }
     }
@@ -79,20 +95,13 @@ export class UploadDropDirective {
 
         if (this.disabled()) event.stopPropagation();
         if (event.dataTransfer) {
-            event.dataTransfer.dropEffect = this.disabled() ? "none" : "copy";
+            event.dataTransfer.dropEffect = this.disabled() || this.cancelled ? "none" : "copy";
         }
     }
 
     onDragLeave(_event: DragEvent): void {
-        if (!this.isDragging) {
-            return;
-        }
-
         this.dragDepth = Math.max(0, this.dragDepth - 1);
-
-        if (this.dragDepth === 0) {
-            this.setDragging(false);
-        }
+        if (this.dragDepth === 0) this.resetDragging();
     }
 
     onDrop(event: DragEvent): void {
@@ -104,9 +113,10 @@ export class UploadDropDirective {
 
         const items = event.dataTransfer?.items;
 
+        const cancelled = this.cancelled;
         this.resetDragging();
 
-        if (this.disabled()) {
+        if (cancelled || this.disabled()) {
             event.stopPropagation();
             return;
         }
@@ -130,6 +140,7 @@ export class UploadDropDirective {
 
     private resetDragging(): void {
         this.dragDepth = 0;
+        this.cancelled = false;
 
         if (this.isDragging) {
             this.setDragging(false);

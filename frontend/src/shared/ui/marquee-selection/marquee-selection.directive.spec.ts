@@ -134,7 +134,7 @@ it("ignores items, controls, non-primary buttons, touch, scrollbar, unrelated po
     expect(click).toHaveBeenCalledOnce();
 });
 
-it.each(["escape", "pointercancel", "lostpointercapture", "blur", "disabled", "destroy"])(
+it.each(["escape", "contextmenu", "pointercancel", "lostpointercapture", "blur", "disabled", "destroy"])(
     "restores the snapshot and stops pending work on %s",
     (reason) => {
         const { host, fixture, send, box, store, tick, release } = renderMarquee();
@@ -146,6 +146,8 @@ it.each(["escape", "pointercancel", "lostpointercapture", "blur", "disabled", "d
         send("pointermove", 50, 220);
         if (reason === "escape")
             document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+        else if (reason === "contextmenu")
+            host.dispatchEvent(new MouseEvent("contextmenu", { button: 2, bubbles: true }));
         else if (reason === "destroy") fixture.destroy();
         else if (reason === "disabled") {
             fixture.componentInstance.disabled.set(true);

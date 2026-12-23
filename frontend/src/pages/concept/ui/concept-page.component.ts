@@ -24,6 +24,7 @@ import { EditEquivalenceComponent } from "#app/features/edit-equivalence";
 import { ArchiveDetailPanelComponent } from "#app/widgets/archive-detail";
 import { ConceptExplorerComponent } from "#app/widgets/concept-explorer";
 
+import { injectInteractionDialogService } from "#app/shared/ui/interaction-dialog";
 import { toRelationshipElements } from "../model/relationship.adapter";
 import { ConceptDetailComponent } from "./concept-detail/concept-detail.component";
 import { ConceptGraphComponent } from "./concept-graph/concept-graph.component";
@@ -41,7 +42,7 @@ import { ConceptGraphComponent } from "./concept-graph/concept-graph.component";
     providers: [DialogService, MessageService],
 })
 export class ConceptPageComponent {
-    private readonly dialogService = inject(DialogService);
+    private readonly dialogService = injectInteractionDialogService();
     private readonly router = inject(Router);
     private readonly location = inject(Location);
     private readonly conceptQuery = inject(ConceptQuery);

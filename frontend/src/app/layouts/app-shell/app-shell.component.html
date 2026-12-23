@@ -1,5 +1,5 @@
 <div class="flex h-full min-h-0 flex-col">
-    <widget-app-header (sidebarToggle)="toggleSidebar()" (searchOpen)="openSearch()" />
+    <widget-app-header (sidebarToggle)="toggleSidebar()" (searchOpen)="openSearch()" (settingsOpen)="settingsOpen.set(true)" />
 
     <main class="relative flex h-full min-h-0 w-full min-w-0 overflow-hidden">
         <app-shell-navigation-sidebar
@@ -52,6 +52,9 @@
         }
     </main>
 
+    @if (settingsOpen()) {
+        <feature-interaction-settings (closed)="settingsOpen.set(false)" />
+    }
     @if (isSearchOpen()) {
         <widget-search-overlay (close)="closeSearch()" />
     }

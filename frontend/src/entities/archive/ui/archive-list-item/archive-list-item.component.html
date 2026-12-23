@@ -5,8 +5,8 @@
     [sharedOverlayPanel]="previewContent"
     [sharedOverlayPanelPaused]="nameText()?.hoveringOverflow() ?? false"
     [sharedOverlayPanelDirectiveDisabled]="overlayDisabled()"
-    (opened)="preview.open()"
-    (closed)="preview.close()"
+    (opened)="openPreview()"
+    (closed)="closePreview()"
 >
     <div class="relative grid size-14 shrink-0 place-items-center overflow-hidden">
         @if (preview.coverUrl(); as url) {
@@ -60,7 +60,7 @@
 }
 
 <ng-template #previewContent>
-    <entity-archive-preview
+    <entity-archive-preview data-interaction="preview"
         [name]="preview.name() ?? archive().name"
         [url]="preview.url()"
         [fileId]="preview.fileId()"

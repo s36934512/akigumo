@@ -1,0 +1,113 @@
+<p-dialog
+    sharedInteractionDialog
+    header="操作設定與快捷鍵"
+    closeAriaLabel="關閉操作設定"
+    [modal]="true"
+    [visible]="true"
+    [draggable]="false"
+    [resizable]="false"
+    (visibleChange)="!$event && closed.emit()"
+    [style]="{ width: '52rem', maxWidth: '96vw' }"
+>
+    @let config = store.config();
+    <p class="mb-4 text-sm">
+        設定立即生效，僅儲存在此瀏覽器。錄製時直接按下組合鍵，按 Tab 或點選其他位置取消。
+    </p>
+    @if (store.storageError()) {
+        <p role="alert">無法寫入瀏覽器儲存空間，重新整理後設定將遺失。</p>
+    }
+    <h2 class="mb-2 text-lg font-semibold">鍵盤快捷鍵</h2>
+    @for (action of shortcutList; track action) {
+        @let item = shortcutMap[action];
+        @let key = config.keyboard[action];
+        @let active = recording() === action;
+        <div class="flex flex-wrap items-center gap-2 border-b py-2 text-sm">
+            <div class="min-w-36 flex-1">
+                <span class="block font-medium">{{ item.label }}</span>
+                <span class="text-content-secondary">{{ scopeLabelMap[item.scope] }}</span>
+            </div>
+            <kbd class="rounded border px-2 py-1">{{
+                key?.replace("Mod+", "Ctrl / ⌘ + ") ?? "未綁定"
+            }}</kbd>
+            <button
+                type="button"
+                pButton
+                size="small"
+                #recordButton
+                severity="secondary"
+                [outlined]="true"
+                [attr.aria-label]="'修改' + item.label + '快捷鍵'"
+                [attr.aria-pressed]="active"
+                [attr.data-interaction-ignore]="active ? '' : null"
+                (click)="
+                    recordButton.focus(); recording.set(active ? null : action); error.set(null)
+                "
+                (blur)="recording.set(null)"
+                (keydown)="recordShortcut($event, action)"
+            >
+                {{ active ? "請按下組合鍵…" : "修改" }}
+            </button>
+            <button
+                type="button"
+                pButton
+                size="small"
+                severity="secondary"
+                [text]="true"
+                [attr.aria-label]="'清除' + item.label + '快捷鍵'"
+                (click)="updateShortcut(action, null)"
+            >
+                清除
+            </button>
+            <button
+                type="button"
+                pButton
+                size="small"
+                severity="secondary"
+                [text]="true"
+                [attr.aria-label]="'恢復' + item.label + '快捷鍵'"
+                (click)="updateShortcut(action, item.key)"
+            >
+                恢復預設
+            </button>
+        </div>
+    }
+    @if (error()) {
+        <p role="alert" class="sticky bottom-0 rounded bg-red-100 p-2 text-red-900">
+            {{ error() }}
+        </p>
+    }
+    <p class="my-3 text-sm">集合內按 Ctrl / ⌘ ＋ 點擊切換選取，Shift ＋ 點擊選取範圍。</p>
+    <h2 class="mt-5 text-lg font-semibold">滑鼠右鍵</h2>
+    <p class="my-2 text-sm">尚無情境選單時保留原生行為。圖譜、3D 與影音控制項預設保留原生操作。</p>
+    @for (context of mouseContextList; track context) {
+        <label class="flex flex-wrap items-center justify-between gap-2 border-b py-2 text-sm">
+            {{ mouseContextMap[context].label }}
+            <select
+                #binding
+                class="rounded border bg-surface px-3 py-2 text-content"
+                (change)="store.setMouse(context, binding.value)"
+            >
+                @for (action of mouseActionList; track action) {
+                    <option [value]="action" [selected]="config.mouse[context] === action">
+                        {{ mouseActionMap[action] }}
+                    </option>
+                }
+            </select>
+        </label>
+        @if (config.mouse[context] === "NAVIGATE_BACK") {
+            <p role="status" class="text-sm">注意，按右鍵可能意外離開目前頁面。</p>
+        }
+    }
+    <p class="mt-4 text-sm">
+        編輯框與輸入法組字期間保留原生按鍵。離開未儲存的排序或概念集合編輯時會要求確認。
+    </p>
+    <ng-template #footer>
+        <p-button
+            label="恢復所有預設值"
+            severity="secondary"
+            [outlined]="true"
+            (onClick)="store.resetAll(); error.set(null)"
+        />
+        <p-button label="完成" severity="contrast" (onClick)="closed.emit()" />
+    </ng-template>
+</p-dialog>

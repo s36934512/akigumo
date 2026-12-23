@@ -6,6 +6,7 @@ import { DialogService } from "@openng/optimus-ui/dynamicdialog";
 import { ProgressSpinnerModule } from "@openng/optimus-ui/progressspinner";
 import { injectQuery } from "@tanstack/angular-query";
 
+import { injectInteractionDialogService } from "#app/shared/ui/interaction-dialog";
 import { ArchiveQuery, getArchiveIconPath } from "#app/entities/archive";
 import { DeleteArchiveDialogComponent } from "#app/features/delete-archive";
 import type { DeleteApiV1ArchiveBody } from "#app/shared/api/model";
@@ -28,7 +29,7 @@ import { ArchiveInfoComponent } from "../archive-info/archive-info.component";
     styleUrl: "./archive-detail-panel.component.scss",
 })
 export class ArchiveDetailPanelComponent {
-    private readonly dialogService = inject(DialogService);
+    private readonly dialogService = injectInteractionDialogService();
     private readonly archiveQuery = inject(ArchiveQuery);
 
     readonly archiveId = input.required<string>();

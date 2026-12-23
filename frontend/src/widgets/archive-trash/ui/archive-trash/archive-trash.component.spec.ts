@@ -187,3 +187,16 @@ it("expands one deletion at a time and routes nested archive clicks without reop
     expect(open).toHaveBeenCalledOnce();
     expect(navigate).toHaveBeenCalledOnce();
 });
+
+it("protects trash entries from collection Delete and dismisses only the selection", async () => {
+    const { fixture, deletionList } = await renderDeletions();
+    const selection = TestBed.inject(SelectionStore);
+    selection.select(deletionList[0].id);
+    fixture.detectChanges();
+    const remove = new KeyboardEvent("keydown", { key: "Delete", cancelable: true });
+    document.dispatchEvent(remove);
+    expect(remove.defaultPrevented).toBe(false);
+    expect(selection.hasSelection()).toBe(true);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(selection.hasSelection()).toBe(false);
+});

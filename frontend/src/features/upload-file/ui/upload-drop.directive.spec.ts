@@ -201,3 +201,19 @@ it("delegates child drops to the detail once and keeps the archive choice scoped
         compression: "KEEP",
     });
 });
+
+it("rejects a cancelled file drop and accepts the next gesture", async () => {
+    const { fixture, drop, createIntent } = renderDropTarget();
+    const target = fixture.debugElement.query(By.directive(UploadDropDirective));
+    const enter = () => target.nativeElement.dispatchEvent(
+        Object.assign(new Event("dragenter"), { dataTransfer: { types: ["Files"] } }),
+    );
+    enter();
+    const event = new MouseEvent("contextmenu", { button: 2, bubbles: true, cancelable: true });
+    target.nativeElement.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    drop();
+    enter();
+    drop();
+    await vi.waitFor(() => expect(createIntent).toHaveBeenCalledOnce());
+});

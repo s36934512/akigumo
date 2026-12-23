@@ -1102,3 +1102,46 @@ it("adds existing children without selection and uses selected IDs for Add to", 
         }),
     );
 });
+
+it("limits F2 to a single selection and routes Delete through the standard confirmation", async () => {
+    const { fixture } = await renderCollection();
+    const { selection } = fixture.componentInstance;
+    const ref = new DynamicDialogRef();
+    const open = vi
+        .spyOn(fixture.debugElement.injector.get(DialogService), "open")
+        .mockReturnValue(ref);
+    const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
+    const press = (key: string, repeat = false) =>
+        document.dispatchEvent(new KeyboardEvent("keydown", { key, repeat, cancelable: true }));
+    try {
+        press("F2");
+        press("Delete");
+        selection.setSelected([firstId, lastId]);
+        press("F2");
+        expect(alert).not.toHaveBeenCalled();
+        selection.setSelected([firstId]);
+        fixture.detectChanges();
+        press("F2");
+        expect(alert).toHaveBeenCalledOnce();
+        press("Delete", true);
+        expect(open).not.toHaveBeenCalled();
+        press("Delete");
+        press("Delete");
+        expect(open).toHaveBeenCalledExactlyOnceWith(
+            DeleteArchiveDialogComponent,
+            expect.objectContaining({
+                inputValues: {
+                    parent: { type: "ARCHIVE", archiveId: parentId },
+                    archiveIdList: [firstId],
+                },
+            }),
+        );
+        press("Escape");
+        expect(selection.selectedIdList()).toEqual([firstId]);
+        ref.destroy();
+        press("Escape");
+        expect(selection.hasSelection()).toBe(false);
+    } finally {
+        alert.mockRestore();
+    }
+});

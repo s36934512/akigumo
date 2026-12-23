@@ -52,6 +52,7 @@
 
         <div
             #viewport
+            [attr.data-interaction]="selection.hasSelection() || selectionMode() ? 'selection' : 'collection'"
             cdkScrollable
             sharedMarqueeSelection
             #marquee="sharedMarqueeSelection"
@@ -103,7 +104,7 @@
                     cdkDropList
                     [cdkDropListOrientation]="grid ? 'mixed' : 'vertical'"
                     [cdkDropListDisabled]="dragDisabled"
-                    (cdkDropListDropped)="reorder.drop($event)"
+                    (cdkDropListDropped)="$event.event?.type !== 'dragcancel' && reorder.drop($event)"
                 >
                     @for (
                         item of reorder.active() ? reorder.archiveList() : archiveList();
@@ -111,8 +112,10 @@
                     ) {
                         <div
                             class="archive-collection__drag-item"
+                            [attr.data-interaction]="selection.hasSelection() || selectionMode() ? 'selection' : 'item'"
+                            [attr.data-interaction-item]="item.archive.id"
                             [attr.data-marquee-id]="item.archive.id"
-                            cdkDrag
+                            cdkDrag sharedCancellableDrag
                             [cdkDragData]="item.archive.id"
                             [cdkDragDisabled]="dragDisabled"
                             (cdkDragStarted)="isDraggingArchive.set(true)"
@@ -142,7 +145,7 @@
                                     [scope]="scope()"
                                     [selected]="selected"
                                     [overlayDisabled]="isDraggingArchive() || marquee.active()"
-                                    (archiveClick)="!reorder.active() && archiveClick.emit($event)"
+                                    (archiveClick)="!reorder.active() && onArchiveClick($event)"
                                     (archiveDoubleClick)="!reorder.active() && onArchiveDoubleClick($event)"
                                     (archiveMiddleClick)="!reorder.active() && onArchiveMiddleClick($event)"
                                 />
@@ -152,7 +155,7 @@
                                     [scope]="scope()"
                                     [selected]="selected"
                                     [overlayDisabled]="isDraggingArchive() || marquee.active()"
-                                    (archiveClick)="!reorder.active() && archiveClick.emit($event)"
+                                    (archiveClick)="!reorder.active() && onArchiveClick($event)"
                                     (archiveDoubleClick)="!reorder.active() && onArchiveDoubleClick($event)"
                                     (archiveMiddleClick)="!reorder.active() && onArchiveMiddleClick($event)"
                                 />

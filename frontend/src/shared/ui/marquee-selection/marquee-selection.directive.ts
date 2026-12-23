@@ -9,6 +9,7 @@ import {
     signal,
 } from "@angular/core";
 
+import { InteractionService } from "#app/shared/model/interaction";
 import { SelectionStore } from "#app/shared/model/selection-store";
 
 import {
@@ -64,6 +65,7 @@ interface Gesture {
 export class MarqueeSelectionDirective {
     private readonly host: HTMLElement = inject(ElementRef).nativeElement;
     private readonly store = inject(SelectionStore);
+    private readonly interaction = inject(InteractionService);
 
     readonly disabled = input(false, { alias: "sharedMarqueeDisabled" });
     readonly marqueeEdge = output<"top" | "bottom">();
@@ -162,16 +164,11 @@ export class MarqueeSelectionDirective {
         doc.addEventListener("pointercancel", cancelPointer, options);
         host.addEventListener("lostpointercapture", cancelPointer, options);
         doc.defaultView?.addEventListener("blur", () => this.cancel(), options);
-        doc.addEventListener(
-            "keydown",
-            (key) => {
-                if (key.key !== "Escape") return;
-                key.preventDefault();
-                key.stopPropagation();
-                this.cancel();
-            },
-            options,
-        );
+        const release = this.interaction.register({
+            kind: "dragging",
+            handlers: { CANCEL_CURRENT_ACTION: () => this.cancel() },
+        });
+        gesture.controller.signal.addEventListener("abort", release);
     }
 
     private startMarquee(gesture: Gesture): void {

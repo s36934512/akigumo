@@ -1,3 +1,5 @@
+import { CancellableDragDirective } from "#app/shared/ui/cancellable-drag";
+import { InteractionDialogDirective } from "#app/shared/ui/interaction-dialog";
 import {
     CdkDrag,
     CdkDragHandle,
@@ -20,7 +22,7 @@ import { injectEditArchiveCoverMutation } from "../mutation/edit-archive-cover.m
 
 @Component({
     selector: "feature-edit-archive-cover",
-    imports: [ButtonModule, DialogModule, CdkDrag, CdkDragHandle, CdkDropList],
+    imports: [CancellableDragDirective, InteractionDialogDirective, ButtonModule, DialogModule, CdkDrag, CdkDragHandle, CdkDropList],
     templateUrl: "./edit-archive-cover.component.html",
 })
 export class EditArchiveCoverComponent {

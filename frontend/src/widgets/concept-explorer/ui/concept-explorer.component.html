@@ -1,5 +1,5 @@
 <div class="relative h-full min-h-0 w-full" [class.invisible]="!elements()">
-    <div #cyCanvas class="h-full w-full" (auxclick)="onAuxClick($event)"></div>
+    <div #cyCanvas data-interaction="graph" class="h-full w-full" (auxclick)="onAuxClick($event)"></div>
 
     <div
         class="absolute right-4 top-4 z-10 flex flex-col divide-y overflow-hidden rounded-lg border bg-white/90 shadow-sm backdrop-blur-xs"

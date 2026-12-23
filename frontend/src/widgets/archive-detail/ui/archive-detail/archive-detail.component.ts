@@ -18,6 +18,7 @@ import { EditArchiveCoverComponent } from "#app/features/edit-archive-cover";
 import { UploadDropDirective, UploadPlanComponent } from "#app/features/upload-file";
 import { ViewArchiveFileComponent } from "#app/features/view-archive-file";
 
+import { InteractionDialogDirective } from "#app/shared/ui/interaction-dialog";
 import { OverflowTextDirective } from "#app/shared/ui/overflow-text";
 import { injectArchiveConceptDialogs } from "../../lib/archive-concept-dialogs";
 import { ArchiveInfoComponent } from "../archive-info/archive-info.component";
@@ -27,6 +28,7 @@ type ArchiveDetailSection = "info" | "content" | "children";
 @Component({
     selector: "widget-archive-detail",
     imports: [
+        InteractionDialogDirective,
         OverflowTextDirective,
         Button,
         DialogModule,

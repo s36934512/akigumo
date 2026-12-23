@@ -135,7 +135,7 @@
             <button
                 type="button"
                 class="card"
-                cdkDrag
+                cdkDrag sharedCancellableDrag
                 [cdkDragStartDelay]="{ touch: 180, mouse: 0 }"
                 (cdkDragStarted)="startDrag(item.archive.id)"
                 (cdkDragMoved)="highlightTarget($event.pointerPosition)"
