@@ -18,12 +18,14 @@ vi.mock("@fancyapps/ui/dist/panzoom", () => ({
 it("resets zoom, preview errors and download when the file changes", async () => {
     const fixture = TestBed.createComponent(ViewArchiveFileComponent);
     const host: HTMLElement = fixture.nativeElement;
-    function setFile(id: string | null) {
+    async function setFile(id: string | null) {
         fixture.componentRef.setInput("fileId", id);
+        fixture.detectChanges();
+        await fixture.whenStable();
         fixture.detectChanges();
     }
     fixture.componentRef.setInput("name", "photo");
-    setFile("a/b");
+    await setFile("a/b");
     expect(host.querySelector("a")?.getAttribute("href")).toBe(
         "/api/v1/download/a%2Fb",
     );
@@ -35,17 +37,17 @@ it("resets zoom, preview errors and download when the file changes", async () =>
     fixture.detectChanges();
     expect(host.querySelector("feature-archive-minimap")).toBeTruthy();
 
-    setFile("next");
+    await setFile("next");
     expect(destroy).toHaveBeenCalledOnce();
     expect(host.querySelector("feature-archive-minimap")).toBeNull();
     host.querySelector("img")?.dispatchEvent(new Event("error"));
     fixture.detectChanges();
     expect(host.textContent).toContain("此檔案無法作為圖片預覽");
-    setFile("another");
+    await setFile("another");
     expect(host.querySelector("img")?.getAttribute("src")).toBe(
         "/api/v1/raw/another",
     );
-    setFile(null);
+    await setFile(null);
     expect(host.querySelector("a")).toBeNull();
     expect(host.textContent).toContain("此 Archive 尚無檔案");
 });

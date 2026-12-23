@@ -7,7 +7,10 @@ import sys
 import zipfile
 from pathlib import Path, PurePosixPath
 
-import rarfile
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import rarfile
 
 MAX_MEMBERS = 10_000
 MAX_TOTAL_SIZE = 10 * 1024**3  # 10 GiB
@@ -261,9 +264,14 @@ def extract_archive(archive_path: Path, output_dir: Path) -> None:
                 member_list = prepare_members(archive, extension)
                 extract_members(archive, member_list, output_dir)
         else:
-            with rarfile.RarFile(archive_path, "r") as archive:
-                member_list = prepare_members(archive, extension)
-                extract_members(archive, member_list, output_dir)
+            import rarfile
+
+            try:
+                with rarfile.RarFile(archive_path, "r") as archive:
+                    member_list = prepare_members(archive, extension)
+                    extract_members(archive, member_list, output_dir)
+            except rarfile.Error as error:
+                raise ArchiveError(str(error)) from error
 
     except Exception:
         # The caller must provide a dedicated output directory.
@@ -276,7 +284,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Safely extract ZIP or RAR archives.")
     parser.add_argument("archive_path", type=Path)
     parser.add_argument("output_dir", type=Path)
+    parser.add_argument("--max-bytes", type=int)
     args = parser.parse_args()
+    global MAX_TOTAL_SIZE
+    if args.max_bytes is not None:
+        MAX_TOTAL_SIZE = min(MAX_TOTAL_SIZE, args.max_bytes)
 
     try:
         extract_archive(args.archive_path, args.output_dir)
@@ -286,7 +298,7 @@ def main() -> int:
     except (
         ArchiveError,
         zipfile.BadZipFile,
-        rarfile.Error,
+        ImportError,
         OSError,
         RuntimeError,
     ) as error:

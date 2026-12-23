@@ -164,6 +164,10 @@ export const PostApiV1ArchiveIdResponseItem = zod.object({
   "deletedAt": zod.iso.datetime({"offset":true}).nullable()
 }),
   "currentFileId": zod.uuid().nullable(),
+  "currentFileFormat": zod.object({
+  "mimeType": zod.string().nullable(),
+  "extensionCode": zod.string().nullable()
+}).optional(),
   "versionList": zod.array(zod.object({
   "fileId": zod.uuid(),
   "name": zod.string().nullable(),
@@ -214,6 +218,10 @@ export const PostApiV1ArchiveIdBatchResponseItem = zod.object({
   "deletedAt": zod.iso.datetime({"offset":true}).nullable()
 }),
   "currentFileId": zod.uuid().nullable(),
+  "currentFileFormat": zod.object({
+  "mimeType": zod.string().nullable(),
+  "extensionCode": zod.string().nullable()
+}).optional(),
   "versionList": zod.array(zod.object({
   "fileId": zod.uuid(),
   "name": zod.string().nullable(),
@@ -532,6 +540,10 @@ export const PostApiV1ArchiveQueryResponse = zod.object({
   "deletedAt": zod.iso.datetime({"offset":true}).nullable()
 }),
   "currentFileId": zod.uuid().nullish(),
+  "currentFileFormat": zod.object({
+  "mimeType": zod.string().nullable(),
+  "extensionCode": zod.string().nullable()
+}).optional(),
   "conceptList": zod.array(zod.object({
   "conceptId": zod.uuid(),
   "type": zod.string().nullable()

@@ -14,15 +14,8 @@ const FileMetaSchema = z.object({
 
 type FileMeta = z.infer<typeof FileMetaSchema>;
 
-export class FileNotFoundError extends Error {
-    constructor(fileId: string) {
-        super(`File not found: ${fileId}`);
-        this.name = "FileNotFoundError";
-    }
-}
-
 export async function getFileMetadata(fileId: string) {
-    return cacheService.getOrSet<FileMeta>(
+    return cacheService.getOrSet<FileMeta | undefined>(
         {
             module: "File",
             key: fileId,
@@ -41,7 +34,7 @@ export async function getFileMetadata(fileId: string) {
                 },
             });
 
-            if (!file) throw new FileNotFoundError(fileId);
+            if (!file) return undefined;
 
             return {
                 originalName: file.originalName,

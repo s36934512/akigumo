@@ -122,6 +122,7 @@
                                 {
                                     archive: item.archive,
                                     currentFileId: item.currentFileId ?? null,
+                                    currentFileFormat: item.currentFileFormat,
                                 };
                             @let selected = selection.isSelected(item.archive.id);
                             @if (reorder.active() && selected && selection.selectedCount() > 1) {

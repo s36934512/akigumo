@@ -1,0 +1,53 @@
+<!-- Key the entire view by source so even adjacent files of the same type
+     release their player, controls and pending work before the next load. -->
+@for (source of [url()]; track source) {
+    @if (failed() || viewer() === "unsupported") {
+        <div
+            class="grid min-h-36 place-items-center p-6 text-center text-sm text-slate-700"
+            role="status"
+        >
+            {{
+                viewer() === "image"
+                    ? "此檔案無法作為圖片預覽"
+                    : "此瀏覽器無法預覽此檔案，請下載原始檔案。"
+            }}
+        </div>
+    } @else {
+        @switch (viewer()) {
+            @case ("image") {
+                <entity-image-viewer
+                    [url]="source"
+                    [name]="name()"
+                    [compact]="compact()"
+                    (failed)="failed.set(true); imageError.emit()"
+                />
+            }
+            @case ("video") {
+                @defer (on immediate) {
+                    <entity-video-viewer
+                        [url]="source"
+                        [name]="name()"
+                        (failed)="failed.set(true)"
+                    />
+                } @loading {
+                    <p role="status">載入影片播放器中……</p>
+                } @error {
+                    <p role="status">無法載入影片播放器，請下載原始檔案。</p>
+                }
+            }
+            @case ("model") {
+                @defer (on immediate) {
+                    <entity-model-viewer
+                        [url]="source"
+                        [name]="name()"
+                        (failed)="failed.set(true)"
+                    />
+                } @loading {
+                    <p role="status">載入 3D 檢視器中……</p>
+                } @error {
+                    <p role="status">無法載入 3D 檢視器，請下載原始檔案。</p>
+                }
+            }
+        }
+    }
+}

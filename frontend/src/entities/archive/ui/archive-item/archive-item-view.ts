@@ -25,7 +25,7 @@ export abstract class ArchiveItemView {
 
     protected readonly archive = computed(() => this.item().archive);
     protected readonly iconPath = computed(() =>
-        getArchiveIconPath(this.archive().type),
+        getArchiveIconPath(this.archive().type, this.item().currentFileFormat),
     );
     protected readonly preview = injectArchivePreviewModel(
         this.item,

@@ -63,6 +63,8 @@
     <entity-archive-preview
         [name]="preview.name() ?? archive().name"
         [url]="preview.url()"
+        [fileId]="preview.fileId()"
+        [format]="preview.format()"
         (click)="archiveClick.emit(archive().id)"
         (dblclick)="archiveDoubleClick.emit(archive().id)"
         (wheel)="onPreviewWheel($event)"

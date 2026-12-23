@@ -20,6 +20,10 @@ export const PostApiV1ArchiveId200Item = zod.object({
   "deletedAt": zod.iso.datetime({"offset":true}).nullable()
 }),
   "currentFileId": zod.uuid().nullable(),
+  "currentFileFormat": zod.object({
+  "mimeType": zod.string().nullable(),
+  "extensionCode": zod.string().nullable()
+}).optional(),
   "versionList": zod.array(zod.object({
   "fileId": zod.uuid(),
   "name": zod.string().nullable(),

@@ -1,7 +1,10 @@
 import { z } from "zod";
 
 import { ArchiveModelSchema } from "#app/generated/zod/schemas/index.js";
-import { ArchiveParentSchema } from "#app/modules/archive/schema/index.js";
+import {
+    ArchiveFileFormatSchema,
+    ArchiveParentSchema,
+} from "#app/modules/archive/schema/index.js";
 
 export const ArchivePlacementSchema = z.object({
     parent: ArchiveParentSchema,
@@ -16,6 +19,7 @@ export const ArchiveCollectionItemSchema = z.object({
     placement: ArchivePlacementSchema,
 
     currentFileId: z.uuid().nullable().optional(),
+    currentFileFormat: ArchiveFileFormatSchema.optional(),
 
     conceptList: z
         .object({

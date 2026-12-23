@@ -6,12 +6,14 @@
  */
 import type { PostApiV1ArchiveIdBatch200ItemArchive } from './postApiV1ArchiveIdBatch200ItemArchive';
 import type { PostApiV1ArchiveIdBatch200ItemConceptListItem } from './postApiV1ArchiveIdBatch200ItemConceptListItem';
+import type { PostApiV1ArchiveIdBatch200ItemCurrentFileFormat } from './postApiV1ArchiveIdBatch200ItemCurrentFileFormat';
 import type { PostApiV1ArchiveIdBatch200ItemVersionListItem } from './postApiV1ArchiveIdBatch200ItemVersionListItem';
 
 export type PostApiV1ArchiveIdBatch200Item = {
   archive: PostApiV1ArchiveIdBatch200ItemArchive;
   /** @nullable */
   currentFileId: string | null;
+  currentFileFormat?: PostApiV1ArchiveIdBatch200ItemCurrentFileFormat;
   versionList?: PostApiV1ArchiveIdBatch200ItemVersionListItem[];
   conceptList: PostApiV1ArchiveIdBatch200ItemConceptListItem[];
 };

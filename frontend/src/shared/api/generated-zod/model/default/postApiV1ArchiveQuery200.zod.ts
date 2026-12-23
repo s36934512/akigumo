@@ -41,6 +41,10 @@ export const PostApiV1ArchiveQuery200 = zod.object({
   "deletedAt": zod.iso.datetime({"offset":true}).nullable()
 }),
   "currentFileId": zod.uuid().nullish(),
+  "currentFileFormat": zod.object({
+  "mimeType": zod.string().nullable(),
+  "extensionCode": zod.string().nullable()
+}).optional(),
   "conceptList": zod.array(zod.object({
   "conceptId": zod.uuid(),
   "type": zod.string().nullable()

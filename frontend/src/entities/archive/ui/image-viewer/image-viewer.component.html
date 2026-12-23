@@ -1,0 +1,41 @@
+@if (compact()) {
+    <img
+        class="block max-h-[calc(100vh-120px)] max-w-full self-center object-contain"
+        [src]="url()"
+        [alt]="name()"
+        (error)="failed.emit()"
+    />
+} @else {
+    @defer (on immediate) {
+        <div class="relative min-h-[400px] flex-1 overflow-hidden bg-slate-950">
+            <div
+                class="f-panzoom h-full w-full"
+                sharedpanzoom
+                [enabled]="ready()"
+                [options]="{ minScale: 0.2 }"
+                (panzoomChange)="panzoom.set($event)"
+            >
+                <img
+                    class="f-panzoom__content"
+                    [src]="url()"
+                    [alt]="name()"
+                    (load)="ready.set(true)"
+                    (error)="failed.emit()"
+                />
+            </div>
+
+            @if (!ready()) {
+                <div
+                    class="absolute inset-0 z-10 flex items-center justify-center text-white"
+                    role="status"
+                >
+                    載入中……
+                </div>
+            } @else if (panzoom(); as instance) {
+                <feature-archive-minimap [panzoom]="instance" [url]="url()" />
+            }
+        </div>
+    } @error {
+        <p role="status">無法載入圖片檢視器，請下載原始檔案。</p>
+    }
+}

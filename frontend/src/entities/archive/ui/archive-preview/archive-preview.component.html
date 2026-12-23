@@ -1,20 +1,36 @@
 <div class="flex max-w-[calc(100vw-2rem)] flex-col overflow-hidden bg-white">
-    <div class="border-b border-gray-200 px-3 py-2">
-        <p sharedOverflowText="marquee" class="m-0 text-sm font-semibold text-gray-900">
+    <div class="flex items-center gap-3 border-b border-gray-200 px-3 py-2">
+        <p
+            sharedOverflowText="marquee"
+            class="m-0 min-w-0 flex-1 text-sm font-semibold text-gray-900"
+        >
             {{ name() }}
         </p>
+        @if (downloadUrl(); as download) {
+            <a
+                class="shrink-0 text-sm text-blue-800 underline"
+                [href]="download"
+                download
+                (click)="$event.stopPropagation()"
+                (dblclick)="$event.stopPropagation()"
+            >
+                下載原始檔案
+            </a>
+        }
     </div>
 
-    @if (url(); as imageUrl) {
-        <div class="grid max-h-[calc(100vh-120px)] max-w-[calc(100vw-2rem)] place-items-center">
-            <img
-                class="block max-h-[calc(100vh-120px)] max-w-full object-contain"
-                [src]="imageUrl"
-                [alt]="name() ?? ''"
-                (error)="imageError.emit()"
-            />
-        </div>
+    @if (url(); as source) {
+        <entity-media-viewer
+            [style.width]="interactive() ? 'min(640px, 55vw)' : null"
+            [style.height]="interactive() ? 'min(460px, 70vh)' : null"
+            [style.flex]="interactive() ? 'none' : null"
+            [compact]="true"
+            [url]="source"
+            [format]="format()"
+            [name]="name() ?? ''"
+            (imageError)="imageError.emit()"
+        />
     } @else {
-        <div class="p-4 text-sm text-gray-500">無法預覽此檔案</div>
+        <div class="p-4 text-sm text-gray-700" role="status">無法預覽此檔案</div>
     }
 </div>

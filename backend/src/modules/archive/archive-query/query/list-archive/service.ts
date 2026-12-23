@@ -1,5 +1,6 @@
 import { HTTPException } from "hono/http-exception";
 import { ArchiveModelSchema } from "#app/generated/zod/schemas/index.js";
+import { findCurrentFileFormatMap } from "#app/modules/archive/file-format.js";
 import { resolveEquivalentConceptMap } from "#app/modules/ontology/ontology-equivalence/core/service.js";
 
 import type { ListArchiveQuery } from "../../contracts/query/list-archive.js";
@@ -76,7 +77,12 @@ export async function listArchive(query: ListArchiveQuery) {
     // PostgreSQL Hydration
     const idList = structure.archiveList.map((item) => item.id);
 
-    const archiveModelList = await findArchiveByIdList(idList);
+    const [archiveModelList, fileFormatMap] = await Promise.all([
+        findArchiveByIdList(idList),
+        findCurrentFileFormatMap(
+            query.include.currentFile ? structure.archiveList : [],
+        ),
+    ]);
 
     const archiveMap = new Map(
         archiveModelList.map((archive) => [archive.id, archive]),
@@ -115,6 +121,9 @@ export async function listArchive(query: ListArchiveQuery) {
 
             ...(query.include.currentFile && {
                 currentFileId: item.currentFileId ?? null,
+                currentFileFormat: item.currentFileId
+                    ? fileFormatMap.get(item.currentFileId)
+                    : undefined,
             }),
 
             ...(query.include.conceptList && {

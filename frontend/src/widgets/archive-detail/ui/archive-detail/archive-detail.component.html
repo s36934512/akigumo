@@ -105,6 +105,7 @@
                 } @else if (activeSection() === "content") {
                     <feature-view-archive-file
                         [fileId]="detail?.currentFileId ?? null"
+                        [format]="detail?.currentFileFormat"
                         [name]="currentArchive.name"
                     />
                 } @else if (currentArchive.type === 'FILE_CONTAINER') {

@@ -4,6 +4,7 @@ import {
     ArchiveModelSchema,
     ConceptModelSchema,
 } from "#app/generated/zod/schemas/index.js";
+import { ArchiveFileFormatSchema } from "#app/modules/archive/schema/index.js";
 
 export const ArchiveByIdSchema = z.object({
     archiveId: z.uuid(),
@@ -15,6 +16,7 @@ export type ArchiveById = z.infer<typeof ArchiveByIdSchema>;
 export const ArchiveByIdResponseSchema = z.object({
     archive: ArchiveModelSchema,
     currentFileId: z.uuid().nullable(),
+    currentFileFormat: ArchiveFileFormatSchema.optional(),
     versionList: z
         .object({
             fileId: z.uuid(),

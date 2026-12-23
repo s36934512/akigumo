@@ -10,7 +10,7 @@ import {
 import { injectInfiniteQuery, injectQuery } from "@tanstack/angular-query";
 
 import type { ArchiveScope } from "../../api/archive.api";
-import { getArchiveImageUrl } from "../../lib/archive-image";
+import { getArchiveMediaType, getArchiveRawUrl } from "../../lib/archive-media";
 import { mergeArchiveList } from "../../lib/merge-archive-list";
 import {
     type ArchiveListItem,
@@ -56,6 +56,8 @@ export function injectArchivePreviewModel(
 
     const coverIdList = computed(() => {
         if (isFileContainer()) {
+            if (getArchiveMediaType(item().currentFileFormat) !== "image")
+                return [];
             const id = item().currentFileId;
             return id ? [id] : [];
         }
@@ -73,7 +75,7 @@ export function injectArchivePreviewModel(
         computation: () => 0,
     });
     const coverFileId = computed(() => availableIdList()[coverIndex()] ?? null);
-    const coverUrl = computed(() => getArchiveImageUrl(coverFileId(), null));
+    const coverUrl = computed(() => getArchiveRawUrl(coverFileId()));
 
     const structuralList = computed(() =>
         mergeArchiveList(previewCollection.data()?.pages),
@@ -153,7 +155,7 @@ export function injectArchivePreviewModel(
     const previewFileId = computed(() => previewItem()?.currentFileId ?? null);
     const previewErrorId = signal<string | null>(null);
     const url = computed(() =>
-        getArchiveImageUrl(previewFileId(), previewErrorId()),
+        getArchiveRawUrl(previewFileId(), previewErrorId()),
     );
 
     const canNavigate = computed(
@@ -253,6 +255,8 @@ export function injectArchivePreviewModel(
         coverUrl,
         name,
         url,
+        fileId: previewFileId,
+        format: computed(() => previewItem()?.currentFileFormat),
         canNavigate,
         movePreview,
         open: () => isOpen.set(true),

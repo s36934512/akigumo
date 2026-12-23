@@ -1,8 +1,13 @@
 export type { ArchiveCollectionFilter, ArchiveScope } from "./api/archive.api";
-export * from "./lib/archive-image";
+export {
+    getArchiveDownloadUrl,
+    getArchiveRawUrl,
+    getArchiveRawUrl as getArchiveImageUrl,
+} from "./lib/archive-media";
 export * from "./lib/merge-archive-list";
 export {
     ARCHIVE_SORT_FIELDS,
+    type ArchiveFileFormat,
     type ArchiveSortField,
     type ArchiveSortList,
     ArchiveSortSchema,
@@ -18,3 +23,4 @@ export * from "./sync/archive.sync";
 export * from "./ui/archive-card/archive-card.component";
 export * from "./ui/archive-item/archive-icon";
 export * from "./ui/archive-list-item/archive-list-item.component";
+export * from "./ui/media-viewer/media-viewer.component";

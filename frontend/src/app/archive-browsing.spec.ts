@@ -215,6 +215,104 @@ it("syncs a live preview with the cover, preserves the selected archive across r
     expect(overlay.querySelector("entity-archive-preview")).toBeNull();
 });
 
+it("keeps the grid image-only and releases players on overlay navigation and close", async () => {
+    function createMediaItem(
+        id: string,
+        mimeType: string,
+        extensionCode: string,
+    ) {
+        return {
+            ...createItem(id),
+            currentFileFormat: { mimeType, extensionCode },
+        };
+    }
+    const fileList = [
+        createMediaItem(firstId, "image/webp", "webp"),
+        createMediaItem(secondId, "video/mp4", "mp4"),
+        createMediaItem(thirdId, "video/webm", "webm"),
+        createMediaItem(replacementId, "application/pdf", "pdf"),
+        createMediaItem(parentId, "model/gltf-binary", "glb"),
+    ];
+    const playType = vi
+        .spyOn(HTMLMediaElement.prototype, "canPlayType")
+        .mockReturnValue("probably");
+    const pause = vi
+        .spyOn(HTMLMediaElement.prototype, "pause")
+        .mockImplementation(() => {});
+    const load = vi
+        .spyOn(HTMLMediaElement.prototype, "load")
+        .mockImplementation(() => {});
+    const { fixture, host, overlay, check } = renderBrowser(() =>
+        createPage(fileList),
+    );
+    const video = () => overlay.querySelector("video");
+    try {
+        await check(() =>
+            expect(host.querySelectorAll("article")).toHaveLength(
+                fileList.length,
+            ),
+        );
+        expect(host.querySelectorAll("article img")).toHaveLength(1);
+        expect(host.querySelector("video, model-viewer")).toBeNull();
+        expect(playType).not.toHaveBeenCalled();
+        const article = host.querySelector("article");
+        if (!article) throw new Error("Missing archive card");
+        const hover = (name: string, delay: number) => {
+            vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+            article.dispatchEvent(new MouseEvent(name));
+            vi.advanceTimersByTime(delay);
+            vi.useRealTimers();
+            fixture.detectChanges();
+        };
+        const move = (deltaY: number) => {
+            const event = new WheelEvent("wheel", { deltaY, cancelable: true });
+            article.dispatchEvent(event);
+            return event.defaultPrevented;
+        };
+        hover("mouseenter", 800);
+        await check(() => expect(overlay.querySelector("img")).toBeTruthy());
+        // The first image renders before the sibling window is available.
+        await check(() => expect(move(1)).toBe(true));
+        await check(() =>
+            expect(video()?.getAttribute("src")).toBe(
+                `/api/v1/raw/${secondId}`,
+            ),
+        );
+        const firstVideo = video();
+        if (!firstVideo) throw new Error("Missing MP4 player");
+        firstVideo.click();
+        expect(fixture.componentInstance.store.selectedIdSet().size).toBe(0);
+        move(1);
+        await check(() =>
+            expect(video()?.getAttribute("src")).toBe(`/api/v1/raw/${thirdId}`),
+        );
+        expect(firstVideo.hasAttribute("src")).toBe(false);
+        expect(pause).toHaveBeenCalledOnce();
+        expect(load).toHaveBeenCalledOnce();
+        move(1);
+        await check(() =>
+            expect(overlay.textContent).toContain("請下載原始檔案"),
+        );
+        expect(overlay.querySelector("img, video, model-viewer")).toBeNull();
+        expect(overlay.querySelector("a")?.getAttribute("href")).toBe(
+            `/api/v1/download/${replacementId}`,
+        );
+        move(-1);
+        await check(() => expect(video()).toBeTruthy());
+        const lastVideo = video();
+        if (!lastVideo) throw new Error("Missing WebM player");
+        hover("mouseleave", 200);
+        expect(video()).toBeNull();
+        expect(lastVideo.hasAttribute("src")).toBe(false);
+        expect(pause).toHaveBeenCalledTimes(3);
+        expect(load).toHaveBeenCalledTimes(3);
+    } finally {
+        vi.useRealTimers();
+        fixture.destroy();
+        vi.restoreAllMocks();
+    }
+});
+
 it("tracks multi-selection by id through list refresh and blocks double and middle clicks while selecting", async () => {
     let itemList = [
         createItem(firstId),

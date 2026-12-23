@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
+import { findCurrentFileFormatMap } from "#app/modules/archive/file-format.js";
 
 import { type ArchiveById, ArchiveByIdResponseSchema } from "../api/schema.js";
 import { query } from "./cypher.js";
@@ -40,7 +41,7 @@ export async function getArchiveListById(payload: ArchiveById[]) {
         ),
     ];
 
-    const [archiveList, conceptList] = await Promise.all([
+    const [archiveList, conceptList, fileFormatMap] = await Promise.all([
         prisma.archive.findMany({
             where: {
                 id: { in: archiveIdList },
@@ -54,6 +55,7 @@ export async function getArchiveListById(payload: ArchiveById[]) {
                 systemMetadata: true,
             },
         }),
+        findCurrentFileFormatMap(structureList),
     ]);
 
     const archiveMap = new Map(
@@ -73,6 +75,9 @@ export async function getArchiveListById(payload: ArchiveById[]) {
             {
                 archive,
                 currentFileId: structure.currentFileId,
+                currentFileFormat: structure.currentFileId
+                    ? fileFormatMap.get(structure.currentFileId)
+                    : undefined,
                 ...(archive.type === "FILE_CONTAINER"
                     ? { versionList: structure.versionList ?? [] }
                     : {}),

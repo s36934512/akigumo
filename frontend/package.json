@@ -23,6 +23,7 @@
         "@angular/platform-browser": "^22.1.0",
         "@angular/router": "^22.1.0",
         "@fancyapps/ui": "^6.1.15",
+        "@google/model-viewer": "^4.4.0",
         "@openng/icons": "^1.0.0",
         "@openng/optimus-ui": "^2.0.2",
         "@openng/optimus-ui-themes": "^2.0.2",

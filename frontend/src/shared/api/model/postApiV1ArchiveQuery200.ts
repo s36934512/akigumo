@@ -39,6 +39,12 @@ export type PostApiV1ArchiveQuery200 = {
 };
   /** @nullable */
   currentFileId?: string | null;
+  currentFileFormat?: {
+  /** @nullable */
+  mimeType: string | null;
+  /** @nullable */
+  extensionCode: string | null;
+};
   conceptList?: ({
   conceptId: string;
   /** @nullable */
