@@ -41,6 +41,7 @@ export class AppShellComponent {
             handlers: {
                 NAVIGATE_BACK: () => history.navigateHistory(-1),
                 NAVIGATE_FORWARD: () => history.navigateHistory(1),
+                OPEN_SEARCH: () => this.openSearch(),
                 SHOW_SHORTCUTS: () => this.settingsOpen.set(true),
             },
         });

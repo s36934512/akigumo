@@ -12,6 +12,7 @@ export class SearchQuery {
         return queryOptions({
             queryKey: ["search", keyword],
             queryFn: () => this.api.search(keyword),
+            retry: false,
         });
     }
 }

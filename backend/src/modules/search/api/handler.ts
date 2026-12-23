@@ -3,7 +3,8 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 
 import { searchArchive } from "../archive-search-index/core/service.js";
 import { searchConcept } from "../ontology-search-index/core/service.js";
-import { route } from "./route.js";
+import { searchGlobal } from "../core/service.js";
+import { globalSearchRoute, route } from "./route.js";
 import { SearchQueryTypeSchema } from "./schema.js";
 
 const app = new OpenAPIHono<{ Bindings: HttpBindings }>();
@@ -68,8 +69,7 @@ export const handleSearchRoute = app.openapi(route, async (c) => {
             const resultList = [...archiveResultList, ...conceptResultList];
 
             const total =
-                (archiveResult.estimatedTotalHits ??
-                    archiveResult.hits.length) +
+                (archiveResult.estimatedTotalHits ?? archiveResult.hits.length) +
                 (conceptResult.estimatedTotalHits ?? conceptResult.hits.length);
 
             return c.json(
@@ -81,5 +81,14 @@ export const handleSearchRoute = app.openapi(route, async (c) => {
                 200,
             );
         }
+    }
+});
+
+app.openapi(globalSearchRoute, async (c) => {
+    try {
+        return c.json(await searchGlobal(c.req.valid("json")), 200);
+    } catch (error) {
+        console.error("Global search failed", error);
+        return c.json({ message: "SEARCH_UNAVAILABLE" }, 503);
     }
 });

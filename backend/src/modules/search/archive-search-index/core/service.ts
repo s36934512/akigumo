@@ -48,10 +48,10 @@ export async function searchArchive(
     options: {
         limit: number;
         offset: number;
+        showMatchesPosition?: boolean;
     },
 ) {
     return archiveSearchIndex.search<ArchiveSearchDocument>(query, {
-        limit: options.limit,
-        offset: options.offset,
+        ...options,
     });
 }

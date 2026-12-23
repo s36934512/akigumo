@@ -1175,8 +1175,8 @@ export const GetApiV1SearchResponse = zod.object({
   "name": zod.string(),
   "description": zod.string().nullable(),
   "type": zod.string(),
-  "status": zod.string(),
-  "publishedDate": zod.string().nullable(),
+  "status": zod.string().optional(),
+  "publishedDate": zod.string().nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 }),zod.object({

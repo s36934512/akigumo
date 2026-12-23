@@ -12,9 +12,9 @@ export type GetApiV1Search200ResultListItem = {
   /** @nullable */
   description: string | null;
   type: string;
-  status: string;
+  status?: string;
   /** @nullable */
-  publishedDate: string | null;
+  publishedDate?: string | null;
   createdAt: string;
   updatedAt: string;
 } | {

@@ -1,51 +1,116 @@
-<div class="overflow-hidden rounded-xl border bg-white shadow-xl">
-    <div class="flex items-center gap-3 border-b px-4">
-        <i class="pi pi-search text-zinc-400"></i>
-
+<div
+    class="overflow-hidden rounded-xl border border-zinc-200 bg-white text-sm text-zinc-900 shadow-xl"
+>
+    <div class="flex items-center gap-3 border-b border-zinc-200 px-4 focus-within:border-blue-600">
+        <i class="pi pi-search text-zinc-600" aria-hidden="true"></i>
         <input
             #searchInput
+            cdkFocusInitial
             aria-label="搜尋 Archive 或 Concept"
-            class="h-14 min-w-0 flex-1 border-0 bg-transparent text-sm outline-none"
-            placeholder="搜尋 Archive、Concept..."
+            maxlength="256"
+            class="h-14 min-w-0 flex-1 bg-transparent outline-none placeholder:text-zinc-600"
+            placeholder="搜尋 Archive 名稱、描述或 Concept 名稱"
             [value]="queryText()"
             (input)="onQueryChange(searchInput.value)"
-            autofocus
+            (keydown)="closeFromInput($event)"
         />
-
-        <button type="button" class="text-xs text-zinc-400" (click)="close.emit()">ESC</button>
+        <button
+            type="button"
+            class="rounded border border-zinc-300 px-2 py-1 text-xs"
+            aria-label="關閉搜尋"
+            (click)="close.emit()"
+        >
+            ESC
+        </button>
     </div>
-
-    <div class="max-h-[60vh] overflow-y-auto">
+    <div role="group" aria-label="搜尋分類" class="flex gap-1 border-b border-zinc-200 p-2">
+        @for (label of categoryList; track label) {
+            <button
+                type="button"
+                class="rounded-md px-3 py-1.5 hover:bg-zinc-100 aria-pressed:bg-blue-50 aria-pressed:font-semibold aria-pressed:text-blue-800"
+                [attr.aria-pressed]="category() === label"
+                (click)="category.set(label)"
+            >
+                {{ label }}
+            </button>
+        }
+    </div>
+    <div class="max-h-[60vh] overflow-y-auto" aria-live="polite">
         @if (!queryText().trim()) {
-            <div class="px-4 py-10 text-center text-sm text-zinc-400">
-                輸入關鍵字以搜尋 Archive 或 Concept
-            </div>
-        } @else if (searchQuery.isPending()) {
-            <div class="px-4 py-10 text-center text-sm text-zinc-400">搜尋中...</div>
+            <p class="p-8 text-center text-zinc-600">輸入關鍵字以搜尋 Archive 或 Concept</p>
+        } @else if (queryText().trim() !== debouncedQueryText().trim() || searchQuery.isPending()) {
+            <p class="p-8 text-center text-zinc-600">搜尋中...</p>
         } @else if (searchQuery.isError()) {
-            <div class="px-4 py-10 text-center text-sm text-red-500">搜尋失敗，請稍後再試</div>
-        } @else {
-            @for (
-                result of searchQuery.data()?.resultList ?? [];
-                track result.entityType + ":" + result.id
-            ) {
-                <button
-                    type="button"
-                    class="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-zinc-50"
-                    (click)="onResultSelect(result.entityType, result.id)"
-                >
-                    <i [class]="result.entityType === 'archive' ? 'pi pi-file' : 'pi pi-tag'"></i>
-
-                    <span class="min-w-0 flex-1 truncate text-sm">
-                        {{ result.name }}
-                    </span>
-
-                    <span class="text-xs text-zinc-400">
-                        {{ result.entityType }}
-                    </span>
+            <p role="alert" class="p-8 text-center text-red-700">
+                搜尋失敗，請稍後再試
+                <button type="button" class="ml-2 underline" (click)="searchQuery.refetch()">
+                    重試
                 </button>
-            } @empty {
-                <div class="px-4 py-10 text-center text-sm text-zinc-400">找不到符合的結果</div>
+            </p>
+        } @else {
+            @if (archiveGroup(); as group) {
+                @if (group.returnedCount) {
+                    <h2 class="bg-zinc-50 px-4 py-2 font-semibold">
+                        Archive · {{ group.returnedCount }}
+                    </h2>
+                    @for (item of group.resultList; track item.archive.id) {
+                        <div class="relative border-b border-zinc-100 pb-3 hover:bg-zinc-50">
+                            <entity-archive-list-item [item]="item" [overlayDisabled]="true" />
+                            <div class="flex flex-wrap gap-2 px-4 text-xs text-zinc-700">
+                                <span class="font-semibold">{{ item.archive.type }}</span>
+                                @for (match of item.matchList; track $index) {
+                                    <span class="rounded bg-blue-50 px-1 text-blue-900">
+                                        @switch (match.source) {
+                                            @case ("NAME") {
+                                                名稱
+                                            }
+                                            @case ("DESCRIPTION") {
+                                                描述
+                                            }
+                                            @case ("TEXT") {
+                                                文字匹配
+                                            }
+                                            @case ("CONCEPT") {
+                                                Concept · {{ match.name }}
+                                            }
+                                        }
+                                    </span>
+                                }
+                            </div>
+                            <button
+                                type="button"
+                                class="absolute inset-0 cursor-pointer focus-visible:outline-offset-[-2px]"
+                                [attr.aria-label]="'開啟 Archive ' + item.archive.name"
+                                (click)="onResultSelect('archive', item.archive.id)"
+                            ></button>
+                        </div>
+                    }
+                }
+            }
+            @if (conceptGroup(); as group) {
+                @if (group.returnedCount) {
+                    <h2 class="bg-zinc-50 px-4 py-2 font-semibold">
+                        Concept · {{ group.returnedCount }}
+                    </h2>
+                    @for (item of group.resultList; track item.id) {
+                        <button
+                            type="button"
+                            class="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-zinc-50"
+                            (click)="onResultSelect('concept', item.id)"
+                        >
+                            <i class="pi pi-tag" aria-hidden="true"></i
+                            ><span class="truncate">{{ item.name }}</span>
+                        </button>
+                    }
+                }
+            }
+            @if (!archiveGroup()?.returnedCount && !conceptGroup()?.returnedCount) {
+                <p class="p-8 text-center text-zinc-600">找不到符合的結果</p>
+            }
+            @if (archiveGroup()?.truncated || conceptGroup()?.truncated) {
+                <p class="p-3 text-center text-xs text-zinc-600">
+                    僅顯示部分結果，請縮小搜尋範圍。
+                </p>
             }
         }
     </div>

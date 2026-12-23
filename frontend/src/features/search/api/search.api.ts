@@ -1,17 +1,16 @@
 import { inject, Service } from "@angular/core";
-
-import { DefaultService } from "#app/shared/api";
+import { SearchService } from "#app/shared/api";
 
 @Service()
 export class SearchApi {
-    private readonly api = inject(DefaultService);
+    private readonly api = inject(SearchService);
 
-    search(input: string) {
-        return this.api.getApiV1Search({
-            q: input,
-            type: "all",
+    search(keyword: string) {
+        return this.api.postApiV1Search({
+            keyword,
+            targetList: ["ARCHIVE", "CONCEPT"],
+            includeConceptArchives: true,
             limit: 20,
-            offset: 0,
         });
     }
 }

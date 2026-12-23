@@ -35,7 +35,7 @@ async function syncArchive(record: SearchSyncRecord): Promise<void> {
         },
     });
 
-    if (!archive || archive.deletedAt !== null) {
+    if (!archive) {
         await deleteArchiveSearchDocument(record.entityId);
         return;
     }

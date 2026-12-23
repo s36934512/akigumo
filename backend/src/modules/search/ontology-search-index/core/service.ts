@@ -48,10 +48,10 @@ export async function searchConcept(
     options: {
         limit: number;
         offset: number;
+        attributesToSearchOn?: string[];
     },
 ) {
     return conceptSearchIndex.search<ConceptSearchDocument>(query, {
-        limit: options.limit,
-        offset: options.offset,
+        ...options,
     });
 }

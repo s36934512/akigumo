@@ -15,6 +15,7 @@ export const shortcutMap = {
     DELETE_SELECTION: { label: "移至垃圾桶（需確認）", scope: "collection", key: "Delete" },
     RENAME_ARCHIVE: { label: "重新命名（尚無儲存功能）", scope: "collection", key: "F2" },
     TOGGLE_PREVIEW: { label: "開關快速預覽", scope: "both", key: "Space" },
+    OPEN_SEARCH: { label: "全域搜尋", scope: "global", key: "Mod+K" },
     SHOW_SHORTCUTS: { label: "顯示快捷鍵說明", scope: "global", key: "?" },
 } as const;
 
@@ -62,7 +63,8 @@ export function isShortcutValid(key: string): boolean {
     if (!key.startsWith("Mod+")) return true;
 
     // Single accelerator letters mostly belong to the OS, browser or text editing.
-    return key === "Mod+A" || /^Mod\+(Alt\+(Shift\+)?[A-Z]|(Shift\+)?(F[289]|[?/]))$/.test(key);
+    if (key === "Mod+A" || key === "Mod+K") return true;
+    return /^Mod\+(Alt\+(Shift\+)?[A-Z]|(Shift\+)?(F[289]|[?/]))$/.test(key);
 }
 
 export function parseShortcut(event: KeyboardEvent): string | null {

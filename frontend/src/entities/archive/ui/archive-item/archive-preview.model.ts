@@ -20,8 +20,12 @@ import { ArchiveQuery } from "../../query/archive.query";
 import { getArchiveCursor } from "../../query/archive-prefetch.query";
 import { ArchivePreviewQuery } from "../../query/archive-preview.query";
 
+export type ArchiveDisplayItem = Pick<ArchiveListItem, "currentFileId" | "currentFileFormat"> & {
+    archive: Pick<ArchiveListItem["archive"], "id" | "name" | "type" | "createdAt" | "updatedAt">;
+};
+
 export function injectArchivePreviewModel(
-    item: Signal<ArchiveListItem>,
+    item: Signal<ArchiveDisplayItem>,
     scope: Signal<ArchiveScope | undefined>,
 ) {
     const archiveQuery = inject(ArchiveQuery);

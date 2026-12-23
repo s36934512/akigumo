@@ -15,8 +15,8 @@ export const ArchiveSearchResultSchema = z.object({
     name: z.string(),
     description: z.string().nullable(),
     type: z.string(),
-    status: z.string(),
-    publishedDate: z.string().nullable(),
+    status: z.string().optional(),
+    publishedDate: z.string().nullable().optional(),
     createdAt: z.string(),
     updatedAt: z.string(),
 });

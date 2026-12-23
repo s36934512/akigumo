@@ -3,9 +3,8 @@ import { computed, Directive, input, output, viewChild, inject, DestroyRef } fro
 import { OverlayPanelDirective } from "#app/shared/ui/overlay-panel";
 import { InteractionService } from "#app/shared/model/interaction";
 import type { ArchiveScope } from "../../api/archive.api";
-import type { ArchiveListItem } from "../../model/archive.schema";
 import { getArchiveIconPath } from "./archive-icon";
-import { injectArchivePreviewModel } from "./archive-preview.model";
+import { type ArchiveDisplayItem, injectArchivePreviewModel } from "./archive-preview.model";
 
 @Directive({
     host: {
@@ -16,7 +15,7 @@ import { injectArchivePreviewModel } from "./archive-preview.model";
     },
 })
 export abstract class ArchiveItemView {
-    readonly item = input.required<ArchiveListItem>();
+    readonly item = input.required<ArchiveDisplayItem>();
     readonly scope = input<ArchiveScope>();
     readonly selected = input(false);
     readonly overlayDisabled = input(false);

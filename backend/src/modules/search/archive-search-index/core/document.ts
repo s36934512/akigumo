@@ -5,34 +5,27 @@ export type ArchiveSearchDocument = {
     name: string;
     description: string | null;
     type: Archive["type"];
-    status: Archive["status"];
-    publishedDate: string | null;
+    status?: string;
+    publishedDate?: string | null;
     createdAt: string;
     updatedAt: string;
 };
 
 export type ArchiveSearchSource = Pick<
     Archive,
-    | "id"
-    | "name"
-    | "description"
-    | "type"
-    | "status"
-    | "publishedDate"
-    | "createdAt"
-    | "updatedAt"
->;
+    "id" | "name" | "description" | "type" | "createdAt" | "updatedAt"
+> & { status?: string; publishedDate?: Date | null };
 
-export function toArchiveSearchDocument(
-    archive: ArchiveSearchSource,
-): ArchiveSearchDocument {
+export function toArchiveSearchDocument(archive: ArchiveSearchSource): ArchiveSearchDocument {
     return {
         id: archive.id,
         name: archive.name,
         description: archive.description,
         type: archive.type,
         status: archive.status,
-        publishedDate: archive.publishedDate?.toISOString() ?? null,
+        ...(archive.publishedDate !== undefined && {
+            publishedDate: archive.publishedDate?.toISOString() ?? null,
+        }),
         createdAt: archive.createdAt.toISOString(),
         updatedAt: archive.updatedAt.toISOString(),
     };

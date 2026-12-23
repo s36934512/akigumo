@@ -7,8 +7,8 @@ const archiveSearchIndex = getSearchIndex("archives");
 
 const archiveSearchIndexSettings: Settings = {
     searchableAttributes: ["name", "description"],
-    filterableAttributes: ["type", "status"],
-    sortableAttributes: ["publishedDate", "createdAt", "updatedAt"],
+    filterableAttributes: ["type"],
+    sortableAttributes: [],
 };
 
 export async function initializeArchiveSearchIndex(): Promise<void> {

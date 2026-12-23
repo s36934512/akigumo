@@ -3,7 +3,7 @@ import { provideRouter, Router } from "@angular/router";
 import { provideTanStackQuery, QueryClient } from "@tanstack/angular-query";
 import { vi } from "vitest";
 
-import { DefaultService } from "#app/shared/api";
+import { DefaultService, SearchService } from "#app/shared/api";
 import { AppShellComponent } from "./app-shell.component";
 
 function renderShell() {
@@ -17,12 +17,11 @@ function renderShell() {
                         defaultOptions: { queries: { retry: false } },
                     }),
             ),
-            { provide: DefaultService, useValue: { getApiV1Search: search } },
+            { provide: SearchService, useValue: { postApiV1Search: search } },
+            { provide: DefaultService, useValue: {} },
         ],
     });
-    const navigate = vi
-        .spyOn(TestBed.inject(Router), "navigate")
-        .mockResolvedValue(true);
+    const navigate = vi.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);
     const fixture = TestBed.createComponent(AppShellComponent);
     fixture.detectChanges();
     const host: HTMLElement = fixture.nativeElement;
@@ -35,8 +34,7 @@ function renderShell() {
     const openSearch = () => {
         click("widget-app-header header > div button");
         const input = host.querySelector("feature-search-panel input");
-        if (!(input instanceof HTMLInputElement))
-            throw new Error("Missing search input");
+        if (!(input instanceof HTMLInputElement)) throw new Error("Missing search input");
         return (value: string) => {
             input.value = value;
             input.dispatchEvent(new Event("input"));
@@ -75,13 +73,38 @@ it("coordinates rail, hidden, overlay and pinned modes with header and sidebar c
     expect(shell.sidebarMode()).toBe("pinned");
 });
 
+function getSearchResult(name: string) {
+    const archive = {
+        id: "id",
+        name,
+        type: "FILE_CONTAINER",
+        createdAt: "2026-01-01T00:00:00Z",
+        updatedAt: "2026-01-01T00:00:00Z",
+    };
+    return {
+        archive: {
+            returnedCount: 1,
+            truncated: true,
+            resultList: [
+                {
+                    archive,
+                    currentFileId: null,
+                    matchList: [
+                        { source: "NAME" },
+                        { source: "CONCEPT", conceptId: "id", name: "Tag" },
+                    ],
+                },
+            ],
+        },
+        concept: { returnedCount: 1, truncated: false, resultList: [{ id: "id", name: "Tag" }] },
+    };
+}
+
 it.each(["archive", "concept"])(
     "debounces search and closes the overlay on %s navigation",
     async (entityType) => {
-        const { fixture, host, openSearch, navigate, search } = renderShell();
-        search.mockResolvedValue({
-            resultList: [{ entityType, id: "id", name: "Match" }],
-        });
+        const { fixture, host, openSearch, navigate, search, click } = renderShell();
+        search.mockResolvedValue(getSearchResult("Match"));
         vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
         const type = openSearch();
         type("  ");
@@ -100,16 +123,24 @@ it.each(["archive", "concept"])(
 
         await vi.waitFor(() => {
             fixture.detectChanges();
-            expect(
-                host.querySelector("feature-search-panel span")?.textContent,
-            ).toContain("Match");
+            expect(host.textContent).toContain("Match");
         });
         expect(search).toHaveBeenCalledExactlyOnceWith(
-            expect.objectContaining({ q: "alpha" }),
+            expect.objectContaining({ keyword: "alpha" }),
         );
-        host.querySelector("feature-search-panel span")
-            ?.closest("button")
-            ?.click();
+        expect(host.textContent).toContain("Concept · Tag");
+        expect(host.textContent).toContain("僅顯示部分結果");
+        const group = "feature-search-panel [role=group]";
+        click(group + " button:nth-child(3)");
+        expect(host.textContent).not.toContain("Match");
+        click(group + " button:nth-child(2)");
+        expect(host.querySelector("feature-search-panel .pi-tag")).toBeNull();
+        click(group + " button:first-child");
+        click(
+            entityType === "archive"
+                ? '[aria-label="開啟 Archive Match"]'
+                : "feature-search-panel .pi-tag",
+        );
         fixture.detectChanges();
         expect(host.querySelector("widget-search-overlay")).toBeNull();
         expect(navigate.mock.calls).toEqual(
@@ -171,4 +202,68 @@ it("opens help, records without executing the previous action, and edits mouse p
     } finally {
         localStorage.removeItem("akigumo.interaction");
     }
+});
+
+it.each(["ctrlKey", "metaKey"])(
+    "opens by %s + K and closes from the input with Escape",
+    (modifier) => {
+        const { host, fixture } = renderShell();
+        document.dispatchEvent(
+            new KeyboardEvent("keydown", {
+                key: "k",
+                [modifier]: true,
+                bubbles: true,
+                cancelable: true,
+            }),
+        );
+        fixture.detectChanges();
+        const input = host.querySelector("feature-search-panel input");
+        expect(input).toBeTruthy();
+        input?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        fixture.detectChanges();
+        expect(host.querySelector("widget-search-overlay")).toBeNull();
+    },
+);
+
+it("keeps the current result when a slower previous request finishes", async () => {
+    const { host, fixture, search, openSearch } = renderShell();
+    let finish!: (result: unknown) => void;
+    search
+        .mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+        .mockResolvedValueOnce(getSearchResult("Current"));
+    const type = openSearch();
+    type("first");
+    expect(host.textContent).toContain("搜尋中");
+    await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(search).toHaveBeenCalledTimes(1);
+    });
+    type("second");
+    await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(host.textContent).toContain("Current");
+    });
+    finish(getSearchResult("Previous"));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(host.textContent).toContain("Current");
+    expect(host.textContent).not.toContain("Previous");
+});
+
+it("shows an error and retries to an empty result", async () => {
+    const { host, fixture, search, openSearch, click } = renderShell();
+    const empty = { returnedCount: 0, truncated: false, resultList: [] };
+    search
+        .mockRejectedValueOnce(new Error("offline"))
+        .mockResolvedValueOnce({ archive: empty, concept: empty });
+    openSearch()("missing");
+    await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(host.textContent).toContain("搜尋失敗");
+    });
+    click("feature-search-panel [role=alert] button");
+    await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(host.textContent).toContain("找不到符合的結果");
+    });
 });

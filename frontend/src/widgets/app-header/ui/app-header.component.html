@@ -24,7 +24,11 @@
                 <span class="flex w-full items-center gap-2 text-sm">
                     <i class="pi pi-search"></i>
                     <span>搜尋 Archive、Concept...</span>
-                    <span class="ml-auto text-xs">Ctrl K</span>
+                    @if (interaction.config().keyboard.OPEN_SEARCH; as shortcut) {
+                        <span class="ml-auto hidden text-xs sm:inline">
+                            {{ shortcut.replace("Mod+", "Ctrl / ⌘ + ") }}
+                        </span>
+                    }
                 </span>
             </ng-template>
         </p-button>

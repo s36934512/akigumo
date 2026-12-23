@@ -164,3 +164,14 @@ export * from './postApiV1OntologyRelationship200StatementListItemValueListItemE
 export * from './postApiV1OntologyRelationshipBody';
 export * from './postApiV1OntologyResolver200';
 export * from './postApiV1OntologyResolverBody';
+export * from './postApiV1Search200';
+export * from './postApiV1Search200Archive';
+export * from './postApiV1Search200ArchiveResultListItem';
+export * from './postApiV1Search200ArchiveResultListItemArchive';
+export * from './postApiV1Search200ArchiveResultListItemArchiveType';
+export * from './postApiV1Search200ArchiveResultListItemCurrentFileFormat';
+export * from './postApiV1Search200ArchiveResultListItemMatchListItem';
+export * from './postApiV1Search200Concept';
+export * from './postApiV1Search200ConceptResultListItem';
+export * from './postApiV1SearchBody';
+export * from './postApiV1SearchBodyTargetListItem';
