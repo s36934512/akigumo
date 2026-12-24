@@ -1,0 +1,19 @@
+{
+    "name": "akigumo-test-docs",
+    "private": true,
+    "type": "module",
+    "engines": {
+        "node": ">=22.18"
+    },
+    "scripts": {
+        "docs": "node src/cli.ts",
+        "test": "vitest run",
+        "typecheck": "tsc --noEmit"
+    },
+    "devDependencies": {
+        "@types/node": "26.6.11",
+        "typescript": "6.0.3",
+        "vitest": "5.1.2",
+        "zod": "4.6.7"
+    }
+}

@@ -1,0 +1,18 @@
+{
+    "schemaVersion": 1,
+    "testId": "c520231a06ed2ebab37ea9ae833aa0dd04ea3dd1ba7a394fa1e11819145f6276",
+    "sourceHash": "2bb3f8fc06e452a7a156a47237fa17fc0d88c5bfc8198887c89e1f0134b2238b",
+    "semantic": {
+        "origin": "codex",
+        "evidence": [
+            "requestSearch、beforeEach、test.each 參數表、status 與兩個 not.toHaveBeenCalled 斷言"
+        ],
+        "purpose": "確認不合法的搜尋請求在查詢索引之前就被拒絕。",
+        "preconditions": "透過 handleSearchRoute.request 直接呼叫路由。vi.mock 替換 Meilisearch、圖形查詢與 Prisma，每案先重設 Mock 並設定空結果。",
+        "dataExplanation": "requestSearch 預設使用前後帶空白的 cloud，表格逐列覆寫為純空白關鍵字、limit 0 或 51、空 targetList 或包含 other 的清單。",
+        "steps": "將每列合併至預設內容，序列化為 JSON 並 POST 至 /search，再讀取回應與兩個搜尋 Mock 的呼叫紀錄。",
+        "expectedResults": "每列都應回傳 HTTP 400，且不應查詢 archive 或 concept 索引。",
+        "businessRules": "這五種無效輸入均應在索引搜尋前遭拒。",
+        "limitations": "沒有檢查錯誤訊息、圖形或資料庫呼叫，也未連線至真實搜尋服務。"
+    }
+}

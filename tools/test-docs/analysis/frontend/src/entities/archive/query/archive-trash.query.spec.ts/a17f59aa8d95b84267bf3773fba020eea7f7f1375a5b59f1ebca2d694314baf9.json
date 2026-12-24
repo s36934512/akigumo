@@ -1,0 +1,18 @@
+{
+    "schemaVersion": 1,
+    "testId": "a17f59aa8d95b84267bf3773fba020eea7f7f1375a5b59f1ebca2d694314baf9",
+    "sourceHash": "62b6ae02c7e9ec1d875470c7668c5ac5199f92751587ab95b180c2b509724fb7",
+    "semantic": {
+        "origin": "codex",
+        "evidence": [
+            "getTrash 與 TestBed.configureTestingModule、filter、fetchNextPage、mock.calls 與兩個 getQueryData 斷言"
+        ],
+        "purpose": "確認載入垃圾桶子項的第二頁時，父層篩選條件仍然有效，且根清單快取維持獨立。",
+        "preconditions": "在 Angular TestBed 以 vi.fn 取代 ArchiveApi.getTrash，建立真正的 QueryClient 與 InfiniteQueryObserver。",
+        "dataExplanation": "兩個查詢的 pageSize 都是 20。子項使用 deletionId 為 deletion、parentId 為 parent 的 TRASH_CHILDREN 篩選。Mock 只在第 1 頁回報還有下一頁。",
+        "steps": "先載入 TRASH，再用觀察器重新取得子項並載入下一頁。讀取呼叫參數、分頁狀態與兩個快取，最後清除 client。",
+        "expectedResults": "依序請求根第 1 頁、子第 1 和 2 頁。子項兩次都保留篩選，之後沒有下一頁，根與子快取分別保有一頁和兩頁。",
+        "businessRules": "根層與指定父項的分頁狀態應分開保存。",
+        "limitations": "只模擬分頁資訊，沒有呼叫後端或檢查實際檔案內容、畫面及錯誤恢復。"
+    }
+}
