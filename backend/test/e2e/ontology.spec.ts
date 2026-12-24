@@ -6,12 +6,12 @@ import { prisma } from "#app/infrastructure/database/prisma.js";
 import { sseStream } from "#app/infrastructure/sse/sse.js";
 import { ResponseSchema as relationshipResponse } from "#app/modules/ontology/ontology-relationship/api/schema.js";
 import { ResponseSchema as resolverResponse } from "#app/modules/ontology/ontology-resolver/api/schema.js";
-import { SearchResponseSchema } from "#app/modules/search/api/schema.js";
+import { searchConcept } from "#app/modules/search/index/ontology/service.js";
 
 import { seedArchive } from "../support/archive.js";
 import { useBackend } from "../support/http.js";
 
-const { get, send, submit } = useBackend();
+const { send, submit } = useBackend();
 
 test("register, re-register and delete converge across SQL, graph and search", async () => {
     const name = "Altostratus" + randomUUID().replaceAll("-", "");
@@ -30,13 +30,18 @@ test("register, re-register and delete converge across SQL, graph and search", a
         return records.map((record) => record.get("deleted"));
     }
     async function search() {
-        const response = await get("/search?type=concept&q=" + name);
-        return SearchResponseSchema.parse(await response.json()).resultList.map(
-            (item) => item.id,
-        );
+        const response = await send("/search", {
+            keyword: name,
+            targetList: ["CONCEPT"],
+        });
+        expect(response.status).toBe(200);
+        return response.json();
     }
     expect(await readGraph()).toEqual([false]);
-    await expect.poll(search, { timeout: 10000 }).toEqual([id]);
+    await expect.poll(search, { timeout: 10000 }).toMatchObject({
+        archive: { resultList: [] },
+        concept: { resultList: [{ id }] },
+    });
     expect(
         await prisma.searchSyncOutbox.count({ where: { entityId: id } }),
     ).toBe(1);
@@ -53,7 +58,15 @@ test("register, re-register and delete converge across SQL, graph and search", a
         conceptList: [],
         pagination: { total: 0 },
     });
-    await expect.poll(search, { timeout: 10000 }).toEqual([]);
+    await expect.poll(search, { timeout: 10000 }).toMatchObject({
+        concept: { resultList: [] },
+    });
+    // SQL filtering can hide a stale index entry before the worker removes it.
+    await expect
+        .poll(async () => (await searchConcept(name, { limit: 1, offset: 0 })).hits, {
+            timeout: 10000,
+        })
+        .toEqual([]);
 });
 test.each(["Archive", "Concept"])(
     "pair updates on %s version the same key with the correct VALUE set",

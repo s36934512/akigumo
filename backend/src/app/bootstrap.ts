@@ -27,7 +27,7 @@ import {
 } from "#app/kernel/index.js";
 import { startPlanMaintenance } from "#app/modules/archive/archive-upload/core/plan/service.js";
 import { createGraphSyncProcessor } from "#app/modules/graph/graph-sync/index.js";
-import { createSearchSyncWorker } from "#app/modules/search/search-sync/index.js";
+import { createSearchSyncWorker } from "#app/modules/search/sync/index.js";
 import { createApp } from "#app/routes.js";
 import {
     createWorkflowEngine,

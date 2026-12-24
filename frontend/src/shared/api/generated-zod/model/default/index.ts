@@ -16,8 +16,6 @@ export * from './getApiV1DownloadFileId404.zod';
 export * from './getApiV1OntologyEquivalence200.zod';
 export * from './getApiV1OntologyEquivalenceParams.zod';
 export * from './getApiV1RawFileId404.zod';
-export * from './getApiV1Search200.zod';
-export * from './getApiV1SearchParams.zod';
 export * from './getApiV1StatisticsOverview200.zod';
 export * from './patchApiV1ArchiveConceptBatch202.zod';
 export * from './patchApiV1ArchiveConceptBatchBody.zod';

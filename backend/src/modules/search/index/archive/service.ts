@@ -1,9 +1,7 @@
 import { meilisearchClient } from "#app/infrastructure/meilisearch/client.js";
-import { getSearchIndex } from "#app/infrastructure/meilisearch/index.js";
 
 import type { ArchiveSearchDocument } from "./document.js";
-
-const archiveSearchIndex = getSearchIndex("archives");
+import { archiveSearchIndex } from "./index-handle.js";
 
 export async function upsertArchiveSearchDocument(
     document: ArchiveSearchDocument,

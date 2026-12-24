@@ -7,10 +7,7 @@
 import type { PostApiV1SearchBodyTargetListItem } from './postApiV1SearchBodyTargetListItem';
 
 export type PostApiV1SearchBody = {
-  /**
-     * @minLength 1
-     * @maxLength 256
-     */
+  /** @minLength 1 */
   keyword: string;
   /**
      * @minItems 1

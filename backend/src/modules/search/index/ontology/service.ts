@@ -1,9 +1,7 @@
 import { meilisearchClient } from "#app/infrastructure/meilisearch/client.js";
-import { getSearchIndex } from "#app/infrastructure/meilisearch/index.js";
 
 import type { ConceptSearchDocument } from "./document.js";
-
-const conceptSearchIndex = getSearchIndex("concepts");
+import { conceptSearchIndex } from "./index-handle.js";
 
 export async function upsertConceptSearchDocument(
     document: ConceptSearchDocument,

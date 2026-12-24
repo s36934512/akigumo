@@ -1150,48 +1150,6 @@ export const PostApiV1OntologyResolverResponse = zod.union([zod.object({
 })
 })])
 
-export const getApiV1SearchQueryQMin = 1;
-
-export const getApiV1SearchQueryLimitDefault = 20;
-export const getApiV1SearchQueryLimitMin = 1;
-export const getApiV1SearchQueryLimitMax = 100;
-
-export const getApiV1SearchQueryOffsetDefault = 0;
-export const getApiV1SearchQueryOffsetMin = 0;
-
-
-
-export const GetApiV1SearchQueryParams = zod.object({
-  "q": zod.string().min(getApiV1SearchQueryQMin),
-  "type": zod.enum(['archive', 'concept', 'all']),
-  "limit": zod.int().min(getApiV1SearchQueryLimitMin).max(getApiV1SearchQueryLimitMax).default(getApiV1SearchQueryLimitDefault),
-  "offset": zod.int().min(getApiV1SearchQueryOffsetMin).nullish().default(getApiV1SearchQueryOffsetDefault)
-})
-
-export const GetApiV1SearchResponse = zod.object({
-  "resultList": zod.array(zod.union([zod.object({
-  "entityType": zod.enum(['archive']),
-  "id": zod.uuid(),
-  "name": zod.string(),
-  "description": zod.string().nullable(),
-  "type": zod.string(),
-  "status": zod.string().optional(),
-  "publishedDate": zod.string().nullish(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string()
-}),zod.object({
-  "entityType": zod.enum(['concept']),
-  "id": zod.uuid(),
-  "name": zod.string(),
-  "description": zod.string().nullable(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string()
-})])),
-  "total": zod.int(),
-  "limit": zod.int(),
-  "offset": zod.int()
-})
-
 /**
  * 取得 Archive、File 與 Concept 的統計資料。
  * @summary 取得系統統計總覽

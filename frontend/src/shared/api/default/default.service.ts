@@ -23,8 +23,6 @@ import type {
   GetApiV1ArchiveReorderWorkflowId200,
   GetApiV1OntologyEquivalence200,
   GetApiV1OntologyEquivalenceParams,
-  GetApiV1Search200,
-  GetApiV1SearchParams,
   GetApiV1StatisticsOverview200,
   PatchApiV1ArchiveConceptBatch202,
   PatchApiV1ArchiveConceptBatchBody,
@@ -685,16 +683,6 @@ export class DefaultService {
       this.http,
       );
     }
-   getApiV1Search<TData = GetApiV1Search200>(
-    params: GetApiV1SearchParams,
-    ) {
-      return angularHttp<TData>(
-      {url: `/api/v1/search`, method: 'GET',
-        params: filterParams(params ?? {}, new Set<string>([]))
-    },
-      this.http,
-      );
-    }
   /**
  * 取得 Archive、File 與 Concept 的統計資料。
  * @summary 取得系統統計總覽
@@ -774,7 +762,6 @@ export type PostApiV1OntologyQueryClientResult = NonNullable<PostApiV1OntologyQu
 export type PostApiV1OntologyRegistryClientResult = NonNullable<PostApiV1OntologyRegistry202>
 export type PostApiV1OntologyRelationshipClientResult = NonNullable<PostApiV1OntologyRelationship200>
 export type PostApiV1OntologyResolverClientResult = NonNullable<PostApiV1OntologyResolver200>
-export type GetApiV1SearchClientResult = NonNullable<GetApiV1Search200>
 export type GetApiV1StatisticsOverviewClientResult = NonNullable<GetApiV1StatisticsOverview200>
 export type GetApiV1RawFileIdClientResult = NonNullable<Blob>
 export type GetApiV1DownloadFileIdClientResult = NonNullable<Blob>

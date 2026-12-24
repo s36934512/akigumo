@@ -1,13 +1,11 @@
 import type { Settings } from "meilisearch";
 
 import { meilisearchClient } from "#app/infrastructure/meilisearch/client.js";
-import { getSearchIndex } from "#app/infrastructure/meilisearch/index.js";
 
-const conceptSearchIndex = getSearchIndex("concepts");
+import { conceptSearchIndex } from "./index-handle.js";
 
 const conceptSearchIndexSettings: Settings = {
     searchableAttributes: ["name", "description"],
-    sortableAttributes: ["createdAt", "updatedAt"],
 };
 
 export async function initializeConceptSearchIndex(): Promise<void> {

@@ -1,14 +1,12 @@
 import type { Settings } from "meilisearch";
 
 import { meilisearchClient } from "#app/infrastructure/meilisearch/client.js";
-import { getSearchIndex } from "#app/infrastructure/meilisearch/index.js";
 
-const archiveSearchIndex = getSearchIndex("archives");
+import { archiveSearchIndex } from "./index-handle.js";
 
 const archiveSearchIndexSettings: Settings = {
     searchableAttributes: ["name", "description"],
     filterableAttributes: ["type"],
-    sortableAttributes: [],
 };
 
 export async function initializeArchiveSearchIndex(): Promise<void> {

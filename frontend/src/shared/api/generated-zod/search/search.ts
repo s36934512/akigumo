@@ -12,7 +12,6 @@ import * as zod from 'zod';
  * @summary 全域搜尋 Archive 與 Concept
  */
 export const postApiV1SearchBodyKeywordMin = 1;
-export const postApiV1SearchBodyKeywordMax = 256;
 
 export const postApiV1SearchBodyTargetListMin = 1;
 export const postApiV1SearchBodyTargetListMax = 2;
@@ -25,7 +24,7 @@ export const postApiV1SearchBodyLimitMax = 50;
 
 
 export const PostApiV1SearchBody = zod.object({
-  "keyword": zod.string().min(postApiV1SearchBodyKeywordMin).max(postApiV1SearchBodyKeywordMax),
+  "keyword": zod.string().min(postApiV1SearchBodyKeywordMin),
   "targetList": zod.array(zod.enum(['ARCHIVE', 'CONCEPT'])).min(postApiV1SearchBodyTargetListMin).max(postApiV1SearchBodyTargetListMax).default([`ARCHIVE`, `CONCEPT`]),
   "includeConceptArchives": zod.boolean().default(postApiV1SearchBodyIncludeConceptArchivesDefault),
   "limit": zod.int().min(postApiV1SearchBodyLimitMin).max(postApiV1SearchBodyLimitMax).default(postApiV1SearchBodyLimitDefault).describe('每組最多回傳筆數')

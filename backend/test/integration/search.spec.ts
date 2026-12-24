@@ -6,13 +6,12 @@ import { prisma } from "#app/infrastructure/database/prisma.js";
 import { logger } from "#app/infrastructure/logger/logger.js";
 import { initializeSearchIndex } from "#app/infrastructure/meilisearch/index.js";
 import * as repository from "#app/infrastructure/search-sync/repository/search-sync-outbox-repository.js";
-import { createArchive } from "#app/modules/archive/archive-create/core/service.js";
 import { deleteConceptList } from "#app/modules/ontology/ontology-delete/core/service.js";
 import { createConceptBatch } from "#app/modules/ontology/ontology-registry/core/service.js";
-import { handleSearchRoute } from "#app/modules/search/api/handler.js";
-import { SearchResponseSchema } from "#app/modules/search/api/schema.js";
-import { syncSearchEntity } from "#app/modules/search/worker/search-sync-handler.js";
-import { SearchSyncWorker } from "#app/modules/search/worker/search-sync-worker.js";
+import { searchArchive } from "#app/modules/search/index/archive/service.js";
+import { searchConcept } from "#app/modules/search/index/ontology/service.js";
+import { syncSearchEntity } from "#app/modules/search/sync/search-sync-handler.js";
+import { SearchSyncWorker } from "#app/modules/search/sync/search-sync-worker.js";
 
 beforeAll(async () => {
     await initializeSearchIndex();
@@ -28,46 +27,26 @@ async function syncNextBatch() {
 }
 test("both indexes expose current documents, replays converge and soft deletion removes the concept", async () => {
     const name = "Cirrostratus" + randomUUID().replaceAll("-", "");
-    const { id } = await createArchive({ name, type: "SERIES" });
+    const { id } = await prisma.archive.create({ data: { name, type: "SERIES" } });
+    await repository.enqueue(prisma, {
+        entityType: "ARCHIVE",
+        entityId: id,
+        operation: "UPSERT",
+    });
     const [conceptId] = await createConceptBatch([{ name }]);
     const list = await syncNextBatch();
     expect(list).toHaveLength(2);
     for (const record of list) await syncSearchEntity(record);
-    async function search(type: string) {
-        const response = await handleSearchRoute.request(
-            "/search?q=" + name + "&type=" + type,
-        );
-        expect(response.status).toBe(200);
-        return SearchResponseSchema.parse(await response.json());
-    }
-    expect(await search("archive")).toMatchObject({
-        resultList: [
-            {
-                id,
-                name,
-                type: "SERIES",
-                status: "DRAFT",
-                entityType: "archive",
-            },
-        ],
-        total: 1,
-    });
-    expect(await search("concept")).toMatchObject({
-        resultList: [{ id: conceptId, name, entityType: "concept" }],
-        total: 1,
-    });
-    expect((await search("all")).resultList).toHaveLength(2);
+    const options = { limit: 20, offset: 0 };
+    expect((await searchArchive(name, options)).hits).toMatchObject([{ id, name, type: "SERIES" }]);
+    expect((await searchConcept(name, options)).hits).toMatchObject([{ id: conceptId, name }]);
     await deleteConceptList([conceptId]);
-    expect(await syncNextBatch()).toMatchObject([
-        { entityId: conceptId, operation: "DELETE" },
-    ]);
-    await syncSearchEntity(
-        list.find((record) => record.entityId === conceptId)!,
-    );
-    expect(await search("concept")).toMatchObject({ total: 0, resultList: [] });
+    expect(await syncNextBatch()).toMatchObject([{ entityId: conceptId, operation: "DELETE" }]);
+    await syncSearchEntity(list.find((record) => record.entityId === conceptId)!);
+    expect((await searchConcept(name, options)).hits).toEqual([]);
     await prisma.archive.delete({ where: { id } });
     await syncSearchEntity(list.find((record) => record.entityId === id)!);
-    expect(await search("all")).toMatchObject({ total: 0, resultList: [] });
+    expect((await searchArchive(name, options)).hits).toEqual([]);
 });
 test("concurrent claims preserve per-entity FIFO and reject foreign completion", async () => {
     const entityId = randomUUID();
@@ -157,18 +136,6 @@ test("transport failure leaves a scheduled retry, never a completed task", async
     });
     expect(row.scheduledAt.getTime() - row.updatedAt.getTime()).toBe(1000);
 });
-test("invalid limits and empty searches cannot trigger a query", async () => {
-    await expect(repository.claimBatch({ limit: 0 })).rejects.toThrow(
-        "positive safe integer",
-    );
-    for (const query of [
-        "q=%20&type=all",
-        "q=a&type=other",
-        "q=a&type=concept&limit=101",
-        "q=a&type=archive&offset=-1",
-    ]) {
-        expect(
-            (await handleSearchRoute.request("/search?" + query)).status,
-        ).toBe(400);
-    }
+test("rejects invalid batch limits", async () => {
+    await expect(repository.claimBatch({ limit: 0 })).rejects.toThrow("positive safe integer");
 });

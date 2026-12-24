@@ -1,8 +1,8 @@
-import { syncSearchEntity } from "../worker/search-sync-handler.js";
+import { syncSearchEntity } from "./search-sync-handler.js";
 import {
     SearchSyncWorker,
     type SearchSyncWorkerOptions,
-} from "../worker/search-sync-worker.js";
+} from "./search-sync-worker.js";
 
 export function createSearchSyncWorker(
     logger: SearchSyncWorkerOptions["logger"],

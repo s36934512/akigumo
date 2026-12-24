@@ -4,16 +4,17 @@ import {
 } from "#app/generated/prisma/enums.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 
-import { toArchiveSearchDocument } from "../archive-search-index/core/document.js";
+import { toArchiveSearchDocument } from "../index/archive/document.js";
 import {
     deleteArchiveSearchDocument,
     upsertArchiveSearchDocument,
-} from "../archive-search-index/core/service.js";
-import { toConceptSearchDocument } from "../ontology-search-index/core/document.js";
+} from "../index/archive/service.js";
+
+import { toConceptSearchDocument } from "../index/ontology/document.js";
 import {
     deleteConceptSearchDocument,
     upsertConceptSearchDocument,
-} from "../ontology-search-index/core/service.js";
+} from "../index/ontology/service.js";
 
 export type SearchSyncRecord = {
     id: bigint;
