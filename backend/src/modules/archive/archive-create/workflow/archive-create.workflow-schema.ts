@@ -7,7 +7,7 @@ import {
 import { ArchiveParentSchema } from "#app/modules/archive/schema/index.js";
 import { MachineContextSchema } from "#app/workflow/index.js";
 
-import { ArchiveCreateEvent } from "../core/processor/create.js";
+import { ArchiveCreateEvent } from "../archive-create.workflow-input.js";
 
 const ContextSchema = MachineContextSchema.extend({
     archiveId: z.uuid().nullable(),

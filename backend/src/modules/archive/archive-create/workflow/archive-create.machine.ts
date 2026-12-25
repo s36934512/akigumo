@@ -2,8 +2,11 @@ import { assign, setup } from "xstate";
 
 import { createSyncIntentOutbox } from "#app/modules/graph/graph-sync/index.js";
 
-import { machineActions } from "./logic.js";
-import type { MachineContext, MachineEvents } from "./schema.js";
+import { machineActions } from "./archive-create.logic.js";
+import type {
+    MachineContext,
+    MachineEvents,
+} from "./archive-create.workflow-schema.js";
 
 export const WORKFLOW_TYPE = "ARCHIVE_CREATE_FLOW_V1";
 

@@ -12,9 +12,11 @@ export async function getArchiveParentList(archiveId: string) {
         { archiveId },
         { database: "neo4j" },
     );
+
     const parentList = records.map((record) =>
         ArchiveParentSchema.parse(record.get("parent")),
     );
+
     const rootList = parentList.filter((parent) => parent.type === "ROOT");
     const parentIdList = parentList.flatMap((parent) =>
         parent.type === "ARCHIVE" ? [parent.archiveId] : [],
@@ -23,10 +25,19 @@ export async function getArchiveParentList(archiveId: string) {
     if (!parentIdList.length) return rootList;
 
     const archiveList = await prisma.archive.findMany({
-        where: { id: { in: parentIdList } },
-        select: { id: true, name: true, type: true },
+        where: {
+            id: {
+                in: parentIdList,
+            },
+        },
+        select: {
+            id: true,
+            name: true,
+            type: true,
+        },
         orderBy: [{ name: "asc" }, { id: "asc" }],
     });
+
     if (archiveList.length !== parentIdList.length) {
         throw new HTTPException(503, { message: "ARCHIVE_PROJECTION_STALE" });
     }

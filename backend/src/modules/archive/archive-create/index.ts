@@ -1,6 +1,6 @@
-import { archiveCreateRouter } from "./api/handler.js";
-import { archiveCreateProcessor } from "./core/processor/create.js";
-import { machine, WORKFLOW_TYPE } from "./machine/machine.js";
+import { archiveCreateRouter } from "./archive-create.handler.js";
+import { archiveCreateWorkflowInputProcessor } from "./archive-create.workflow-input.js";
+import { machine, WORKFLOW_TYPE } from "./workflow/archive-create.machine.js";
 
 export const capability = {
     workflows: [
@@ -10,7 +10,7 @@ export const capability = {
         },
     ],
 
-    processors: [archiveCreateProcessor],
+    processors: [archiveCreateWorkflowInputProcessor],
 
     routes: [archiveCreateRouter],
 };

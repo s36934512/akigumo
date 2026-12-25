@@ -4,12 +4,12 @@ import { defineEventContract } from "#app/contracts/workflow.js";
 import { defineProcessor } from "#app/kernel/index.js";
 import { ArchiveParentSchema } from "#app/modules/archive/schema/index.js";
 
-import { RequestSchema } from "../../api/schema.js";
-import { createArchive } from "../service.js";
+import { RequestSchema } from "./archive-create.schema.js";
+import { createArchive } from "./archive-create.service.js";
 
 export const ARCHIVE_CREATE = "ARCHIVE_CREATE";
 
-export const archiveCreateProcessor = defineProcessor(
+export const archiveCreateWorkflowInputProcessor = defineProcessor(
     ARCHIVE_CREATE,
     RequestSchema,
     async ({ payload }) => {

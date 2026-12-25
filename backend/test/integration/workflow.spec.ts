@@ -14,11 +14,11 @@ import {
     machine,
     WORKFLOW_TYPE,
 } from "#app/modules/archive/archive-attach/attach/workflow/attach.machine.js";
-import { archiveCreateProcessor } from "#app/modules/archive/archive-create/core/processor/create.js";
+import { archiveCreateWorkflowInputProcessor as archiveCreateProcessor } from "#app/modules/archive/archive-create/archive-create.workflow-input.js";
 import {
     machine as createMachine,
     WORKFLOW_TYPE as createType,
-} from "#app/modules/archive/archive-create/machine/machine.js";
+} from "#app/modules/archive/archive-create/workflow/archive-create.machine.js";
 import {
     createWorkflowEngine,
     PrismaWorkflowStore,

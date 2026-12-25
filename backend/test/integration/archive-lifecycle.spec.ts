@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { getArchiveCover } from "#app/modules/archive/archive-cover/core/service.js";
-import { createArchive } from "#app/modules/archive/archive-create/core/service.js";
+import { createArchive } from "#app/modules/archive/archive-create/archive-create.service.js";
 import { validateArchiveChildren } from "#app/modules/archive/archive-delete/core/graph-repository.js";
 import { createArchiveDeletion } from "#app/modules/archive/archive-delete/core/service.js";
 import { getArchiveOrderList } from "#app/modules/archive/archive-order/core/service.js";
