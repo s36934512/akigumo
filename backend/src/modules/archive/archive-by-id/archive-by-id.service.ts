@@ -3,9 +3,13 @@ import { z } from "zod";
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { findCurrentFileFormatMap } from "#app/modules/archive/file-format.js";
+import { uniqueArray } from "#app/utils/array.js";
 
-import { type ArchiveById, ArchiveByIdResponseSchema } from "../api/schema.js";
-import { query } from "./cypher.js";
+import { query } from "./archive-by-id.cypher.js";
+import {
+    type ArchiveById,
+    ArchiveByIdResponseSchema,
+} from "./archive-by-id.schema.js";
 
 export async function getArchiveListById(payload: ArchiveById[]) {
     const { records } = await driver.executeQuery(
@@ -33,13 +37,11 @@ export async function getArchiveListById(payload: ArchiveById[]) {
 
     const archiveIdList = structureList.map(({ archiveId }) => archiveId);
 
-    const conceptIdList = [
-        ...new Set(
-            structureList.flatMap(({ conceptList }) =>
-                conceptList.map(({ conceptId }) => conceptId),
-            ),
+    const conceptIdList = uniqueArray(
+        structureList.flatMap(({ conceptList }) =>
+            conceptList.map(({ conceptId }) => conceptId),
         ),
-    ];
+    );
 
     const [archiveList, conceptList, fileFormatMap] = await Promise.all([
         prisma.archive.findMany({

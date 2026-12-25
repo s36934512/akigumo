@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "vitest";
 
 import { RequestSchema as attach } from "#app/modules/archive/archive-attach/attach/attach.schema.js";
-import { RequestBatchSchema as detail } from "#app/modules/archive/archive-by-id/api/schema.js";
+import { RequestBatchSchema as detail } from "#app/modules/archive/archive-by-id/archive-by-id.schema.js";
 import { RequestSchema as create } from "#app/modules/archive/archive-create/api/schema.js";
 import { RequestSchema as remove } from "#app/modules/archive/archive-delete/api/schema.js";
 import { ListArchiveQuerySchema } from "#app/modules/archive/archive-query/contracts/query/list-archive.js";

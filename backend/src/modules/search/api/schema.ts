@@ -1,6 +1,6 @@
 import { z } from "@hono/zod-openapi";
 
-import { ArchiveByIdResponseSchema } from "#app/modules/archive/archive-by-id/api/schema.js";
+import { ArchiveByIdResponseSchema } from "#app/modules/archive/archive-by-id/archive-by-id.schema.js";
 import { ResponseSchema as ConceptResponseSchema } from "#app/modules/ontology/ontology-query/api/schema.js";
 
 export const GlobalSearchRequestSchema = z.object({

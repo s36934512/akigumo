@@ -33,7 +33,7 @@ export const ArchiveByIdResponseSchema = z.object({
         .array(),
 });
 
-export const RequestSchema = ArchiveByIdSchema;
+export const RequestSchema = ArchiveByIdSchema.strict();
 
 export const RequestBatchSchema = ArchiveByIdSchema.array()
     .min(1)

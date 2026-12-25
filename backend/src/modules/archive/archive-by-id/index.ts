@@ -1,5 +1,7 @@
-import { handleBatchArchiveById } from "./api/batch-handler.js";
-import { handleArchiveById } from "./api/handler.js";
+import {
+    handleArchiveById,
+    handleBatchArchiveById,
+} from "./archive-by-id.handler.js";
 
 export const capability = {
     routes: [handleArchiveById, handleBatchArchiveById],
