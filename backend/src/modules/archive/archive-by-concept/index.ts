@@ -1,4 +1,4 @@
-import { handleArchiveByConcept } from "./api/handler.js";
+import { handleArchiveByConcept } from "./archive-by-concept.handler.js";
 
 export const capability = {
     routes: [handleArchiveByConcept],

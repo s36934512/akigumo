@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { test } from "vitest";
 
 import { driver } from "#app/infrastructure/database/neo4j.js";
-import { query } from "#app/modules/archive/archive-by-concept/core/cypher.js";
+import { query } from "#app/modules/archive/archive-by-concept/archive-by-concept.cypher.js";
 
 test("lists distinct concept references from root and nested archives", async () => {
     const conceptId = randomUUID();

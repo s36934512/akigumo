@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "vitest";
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
-import { getArchiveByConcept } from "#app/modules/archive/archive-by-concept/core/service.js";
+import { getArchiveByConcept } from "#app/modules/archive/archive-by-concept/archive-by-concept.service.js";
 import { ListArchiveQuerySchema } from "#app/modules/archive/archive-query/contracts/query/list-archive.js";
 import { listArchive } from "#app/modules/archive/archive-query/query/list-archive/service.js";
 import {

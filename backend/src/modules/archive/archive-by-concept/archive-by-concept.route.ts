@@ -1,6 +1,6 @@
 import { createRoute } from "@hono/zod-openapi";
 
-import { RequestSchema, ResponseSchema } from "./schema.js";
+import { RequestSchema, ResponseSchema } from "./archive-by-concept.schema.js";
 
 export const route = createRoute({
     method: "post",

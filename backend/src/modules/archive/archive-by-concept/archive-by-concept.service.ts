@@ -4,8 +4,8 @@ import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { resolveEquivalentConceptIdList } from "#app/modules/ontology/ontology-equivalence/core/service.js";
 
-import type { ArchiveByConcept } from "../api/schema.js";
-import { query } from "./cypher.js";
+import { query } from "./archive-by-concept.cypher.js";
+import type { ArchiveByConcept } from "./archive-by-concept.schema.js";
 
 export async function getArchiveByConcept(payload: ArchiveByConcept) {
     const { records } = await driver.executeQuery(
