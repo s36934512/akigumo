@@ -78,6 +78,17 @@ export async function updateArchiveDeletion(
                     resolution: "RESTORED",
                 },
             });
+            if (remainingArchiveIdList.length === 0) {
+                await tx.archiveDeletion.updateMany({
+                    where: {
+                        id: deletionId,
+                        restoredAt: null,
+                        permanentlyDeletedAt: null,
+                        itemList: { none: { resolvedAt: null } },
+                    },
+                    data: { restoredAt: resolvedAt },
+                });
+            }
         }
 
         return resultList.length;

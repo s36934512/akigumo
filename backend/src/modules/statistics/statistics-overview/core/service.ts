@@ -1,12 +1,26 @@
+import { z } from "zod";
+import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 
 export async function queryStatisticsOverview() {
+    // A removed placement does not delete an archive shared by another parent.
+    const { records } = await driver.executeQuery(
+        `
+        MATCH (parent)-[r:CONTAINS]->(a:Archive)
+        WHERE parent:Archive OR (parent:Root AND parent.singletonKey = 'ROOT')
+        WITH a, count(r.deletedAt) AS removed, count(r) AS total
+        WHERE removed = total
+        RETURN a.id AS id
+    `,
+        {},
+        { database: "neo4j" },
+    );
+    const deletedIdList = records.map((record) =>
+        z.uuid().parse(record.get("id")),
+    );
     const [
-        archiveTotal,
         archiveDeleted,
         archiveByType,
-        archiveByStatus,
-
         fileTotal,
         fileDeleted,
         fileSize,
@@ -17,21 +31,10 @@ export async function queryStatisticsOverview() {
         conceptVerified,
         conceptUnverified,
     ] = await Promise.all([
-        // Archive
-        prisma.archive.count({
-            where: { deletedAt: null },
-        }),
-        prisma.archive.count({
-            where: { deletedAt: { not: null } },
-        }),
+        prisma.archive.count({ where: { id: { in: deletedIdList } } }),
         prisma.archive.groupBy({
             by: ["type"],
-            where: { deletedAt: null },
-            _count: { _all: true },
-        }),
-        prisma.archive.groupBy({
-            by: ["status"],
-            where: { deletedAt: null },
+            where: { id: { notIn: deletedIdList } },
             _count: { _all: true },
         }),
 
@@ -76,14 +79,13 @@ export async function queryStatisticsOverview() {
 
     return {
         archive: {
-            total: archiveTotal,
+            total: archiveByType.reduce(
+                (total, group) => total + group._count._all,
+                0,
+            ),
             deleted: archiveDeleted,
             byType: archiveByType.map(({ type, _count }) => ({
                 type,
-                count: _count._all,
-            })),
-            byStatus: archiveByStatus.map(({ status, _count }) => ({
-                status,
                 count: _count._all,
             })),
         },

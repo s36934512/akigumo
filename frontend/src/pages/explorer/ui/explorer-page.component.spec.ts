@@ -33,11 +33,9 @@ async function openExplorerPanel() {
         id,
         name: "Book",
         type: "WORK",
-        status: "ACTIVE",
+        metadata: null,
         createdAt: date,
         updatedAt: date,
-        deletedAt: null as string | null,
-        publishedDate: null,
         description: null,
     };
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -98,7 +96,6 @@ async function openExplorerPanel() {
     return {
         fixture,
         panel,
-        archive,
         requestParents,
         requestDelete,
         expectClosed,
@@ -134,7 +131,7 @@ it("closes the overlay after a batch removes the open placement", async () => {
 });
 
 it("keeps ROOT when another placement disappears and closes on external archive deletion", async () => {
-    const { fixture, panel, requestParents, archive, expectClosed, emitEvent } =
+    const { fixture, panel, requestParents, expectClosed, emitEvent } =
         await openExplorerPanel();
     requestParents.mockResolvedValue({ parentList: [root] });
     emitEvent("ARCHIVE_DELETED", { id });
@@ -142,7 +139,7 @@ it("keeps ROOT when another placement disappears and closes on external archive 
         fixture.detectChanges();
         expect(panel()?.querySelectorAll("nav a")).toHaveLength(1);
     });
-    archive.deletedAt = date;
+    requestParents.mockResolvedValue({ parentList: [] });
     emitEvent("ARCHIVE_DELETED", { id });
     await expectClosed();
 });

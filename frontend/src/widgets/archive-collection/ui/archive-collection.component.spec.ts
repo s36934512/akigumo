@@ -31,11 +31,9 @@ function createPage(last: boolean) {
                         id,
                         name: id,
                         type: "FILE_CONTAINER",
-                        status: "ACTIVE",
+                        metadata: null,
                         createdAt: "2026-01-01T00:00:00Z",
                         updatedAt: "2026-01-01T00:00:00Z",
-                        deletedAt: null,
-                        publishedDate: null,
                         description: null,
                     },
                     placement: {

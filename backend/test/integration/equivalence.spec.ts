@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "vitest";
+import type { Prisma } from "#app/generated/prisma/client.js";
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { getArchiveByConcept } from "#app/modules/archive/archive-by-concept/archive-by-concept.service.js";
@@ -22,9 +23,8 @@ test("expands each condition before filtering, counting and paging", async () =>
         data: [x, y, z].map((id) => ({
             id,
             name: id,
-            type: "WORK" as const,
-            status: "ACTIVE" as const,
-        })),
+            type: "WORK",
+        } satisfies Prisma.ArchiveCreateManyInput)),
     });
     await driver.executeQuery(
         `

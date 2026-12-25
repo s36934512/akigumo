@@ -156,7 +156,7 @@ async function failInvalidOutboxList(outboxList: Outbox[]): Promise<void> {
                 ${Prisma.join(
                     outboxList.map(
                         (outbox) =>
-                            Prisma.sql`(${outbox.id}, ${outbox.processingId}::uuid)`,
+                            Prisma.sql`(${outbox.id}::bigint, ${outbox.processingId}::uuid)`,
                     ),
                 )}
         ) AS outbox(id, processing_id)
@@ -186,7 +186,7 @@ async function releaseClaimedOutboxList(outboxList: Outbox[]): Promise<void> {
                 ${Prisma.join(
                     outboxList.map(
                         (outbox) =>
-                            Prisma.sql`(${outbox.id}, ${outbox.processingId}::uuid)`,
+                            Prisma.sql`(${outbox.id}::bigint, ${outbox.processingId}::uuid)`,
                     ),
                 )}
         ) AS outbox(id, processing_id)

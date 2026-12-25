@@ -122,31 +122,23 @@ export async function reconcilePlan(row: PlanRow) {
         });
         if (!claim.count || pending) return false;
         if (data.target?.operation !== "NEW_VERSION") {
-            for (const [result, archiveStatus] of [
-                ["SUCCESS", "ACTIVE"],
-                ["FAILED", "FAILED"],
-            ] as const) {
-                const idList = data.itemList
-                    .filter((i) => i.result === result)
-                    .flatMap((i) => (i.workId ? [i.id, i.workId] : [i.id]));
-                if (!idList.length) continue;
-                const list = await tx.archive.updateManyAndReturn({
-                    where: {
-                        id: { in: idList },
-                        status: { in: ["PROCESSING", "FAILED"] },
-                    },
-                    data: { status: archiveStatus },
-                    select: { id: true },
-                });
-                await enqueueBatch(
-                    tx,
-                    list.map((a) => ({
-                        entityType: "ARCHIVE",
-                        entityId: a.id,
-                        operation: "UPSERT",
-                    })),
+            const idList = data.itemList
+                .filter((item) => item.result !== "SKIP")
+                .flatMap((item) =>
+                    item.workId ? [item.id, item.workId] : [item.id],
                 );
-            }
+            const archiveList = await tx.archive.findMany({
+                where: { id: { in: idList } },
+                select: { id: true },
+            });
+            await enqueueBatch(
+                tx,
+                archiveList.map((archive) => ({
+                    entityType: "ARCHIVE",
+                    entityId: archive.id,
+                    operation: "UPSERT",
+                })),
+            );
         }
         return true;
     });

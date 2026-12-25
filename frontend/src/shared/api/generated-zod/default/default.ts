@@ -147,11 +147,8 @@ export const PostApiV1ArchiveIdResponseItem = zod.object({
   "description": zod.string().nullable(),
   "metadata": zod.unknown().optional(),
   "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
-  "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
-  "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
   "createdAt": zod.iso.datetime({"offset":true}),
-  "updatedAt": zod.iso.datetime({"offset":true}),
-  "deletedAt": zod.iso.datetime({"offset":true}).nullable()
+  "updatedAt": zod.iso.datetime({"offset":true})
 }),
   "currentFileId": zod.uuid().nullable(),
   "currentFileFormat": zod.object({
@@ -201,11 +198,8 @@ export const PostApiV1ArchiveIdBatchResponseItem = zod.object({
   "description": zod.string().nullable(),
   "metadata": zod.unknown().optional(),
   "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
-  "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
-  "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
   "createdAt": zod.iso.datetime({"offset":true}),
-  "updatedAt": zod.iso.datetime({"offset":true}),
-  "deletedAt": zod.iso.datetime({"offset":true}).nullable()
+  "updatedAt": zod.iso.datetime({"offset":true})
 }),
   "currentFileId": zod.uuid().nullable(),
   "currentFileFormat": zod.object({
@@ -512,11 +506,8 @@ export const PostApiV1ArchiveQueryResponse = zod.object({
   "description": zod.string().nullable(),
   "metadata": zod.unknown().optional(),
   "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
-  "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
-  "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
   "createdAt": zod.iso.datetime({"offset":true}),
-  "updatedAt": zod.iso.datetime({"offset":true}),
-  "deletedAt": zod.iso.datetime({"offset":true}).nullable()
+  "updatedAt": zod.iso.datetime({"offset":true})
 }),
   "placement": zod.object({
   "parent": zod.union([zod.object({
@@ -656,11 +647,8 @@ export const PostApiV1ArchiveTrashQueryResponse = zod.union([zod.object({
   "description": zod.string().nullable(),
   "metadata": zod.unknown().optional(),
   "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
-  "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
-  "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
   "createdAt": zod.iso.datetime({"offset":true}),
-  "updatedAt": zod.iso.datetime({"offset":true}),
-  "deletedAt": zod.iso.datetime({"offset":true}).nullable()
+  "updatedAt": zod.iso.datetime({"offset":true})
 }),
   "currentFileId": zod.uuid().nullable(),
   "conceptList": zod.array(zod.object({
@@ -686,11 +674,8 @@ export const PostApiV1ArchiveTrashQueryResponse = zod.union([zod.object({
   "description": zod.string().nullable(),
   "metadata": zod.unknown().optional(),
   "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
-  "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
-  "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
   "createdAt": zod.iso.datetime({"offset":true}),
-  "updatedAt": zod.iso.datetime({"offset":true}),
-  "deletedAt": zod.iso.datetime({"offset":true}).nullable()
+  "updatedAt": zod.iso.datetime({"offset":true})
 }),
   "currentFileId": zod.uuid().nullable(),
   "conceptList": zod.array(zod.object({
@@ -1150,8 +1135,6 @@ export const getApiV1StatisticsOverviewResponseArchiveDeletedMin = 0;
 
 export const getApiV1StatisticsOverviewResponseArchiveByTypeItemCountMin = 0;
 
-export const getApiV1StatisticsOverviewResponseArchiveByStatusItemCountMin = 0;
-
 export const getApiV1StatisticsOverviewResponseFileTotalMin = 0;
 
 export const getApiV1StatisticsOverviewResponseFileDeletedMin = 0;
@@ -1175,10 +1158,6 @@ export const GetApiV1StatisticsOverviewResponse = zod.object({
   "byType": zod.array(zod.object({
   "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
   "count": zod.int().min(getApiV1StatisticsOverviewResponseArchiveByTypeItemCountMin)
-})),
-  "byStatus": zod.array(zod.object({
-  "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
-  "count": zod.int().min(getApiV1StatisticsOverviewResponseArchiveByStatusItemCountMin)
 }))
 }),
   "file": zod.object({

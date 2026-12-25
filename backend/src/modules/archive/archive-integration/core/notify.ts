@@ -39,37 +39,20 @@ export async function completeDetailUpload({
     childResultMap: Record<string, "SUCCESS" | "FAILURE">;
 }) {
     if (target.operation !== "NEW_VERSION") {
-        const activeList = Object.keys(childResultMap).filter(
-            (id) => childResultMap[id] === "SUCCESS",
-        );
-        const failedList = Object.keys(childResultMap).filter(
-            (id) => childResultMap[id] === "FAILURE",
-        );
-        (succeeded ? activeList : failedList).push(fileId);
+        const idList = [fileId, ...Object.keys(childResultMap)];
         await prisma.$transaction(async (tx) => {
-            for (const [status, idList] of [
-                ["ACTIVE", activeList],
-                ["FAILED", failedList],
-            ] as const) {
-                if (!idList.length) continue;
-                const updatedList = await tx.archive.updateManyAndReturn({
-                    where: {
-                        id: { in: idList },
-                        type: "FILE_CONTAINER",
-                        status: "PROCESSING",
-                    },
-                    data: { status },
-                    select: { id: true },
-                });
-                await enqueueBatch(
-                    tx,
-                    updatedList.map(({ id }) => ({
-                        entityType: "ARCHIVE",
-                        entityId: id,
-                        operation: "UPSERT",
-                    })),
-                );
-            }
+            const archiveList = await tx.archive.findMany({
+                where: { id: { in: idList }, type: "FILE_CONTAINER" },
+                select: { id: true },
+            });
+            await enqueueBatch(
+                tx,
+                archiveList.map(({ id }) => ({
+                    entityType: "ARCHIVE",
+                    entityId: id,
+                    operation: "UPSERT",
+                })),
+            );
         });
     }
     await sseEventPublisher.publish({

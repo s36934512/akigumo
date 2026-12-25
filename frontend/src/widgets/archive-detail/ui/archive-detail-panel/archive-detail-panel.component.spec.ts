@@ -30,12 +30,10 @@ function createDetail(id: string) {
             id,
             name: `Book ${id}`,
             type: "WORK",
-            status: "ACTIVE",
+            metadata: null,
             description: null,
-            publishedDate: null,
             createdAt: date,
             updatedAt: date,
-            deletedAt: null,
         },
         currentFileId: null,
         conceptList: [
@@ -287,14 +285,12 @@ it("keeps the latest archive and parent in every dialog when a prior response ar
 it("keeps deleted archives visible when opened from Trash", async () => {
     const { fixture, request, host, closed } = renderPanel();
     const detail = createDetail("a");
-    request.mockResolvedValue([{
-        ...detail,
-        archive: { ...detail.archive, status: "DELETED", deletedAt: detail.archive.updatedAt },
-    }]);
+    request.mockResolvedValue([detail]);
     fixture.componentRef.setInput("allowDeleted", true);
     await vi.waitFor(() => {
         fixture.detectChanges();
         expect(host.querySelector("h2")?.textContent).toContain("Book a");
     });
+    expect(request).toHaveBeenCalledWith({ archiveId: "a", showDeleted: true });
     expect(closed).not.toHaveBeenCalled();
 });

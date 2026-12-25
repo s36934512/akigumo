@@ -1,6 +1,9 @@
 import { assertEvent } from "xstate";
 
-import { GraphOperationResultEvent } from "#app/contracts/index.js";
+import {
+    GraphOperationResultEvent,
+    GraphOperationSuccessResultsSchema,
+} from "#app/contracts/index.js";
 import { isWorkflowFailureEvent } from "#app/workflow/index.js";
 
 import { ArchiveRestoreEvent } from "../core/processor/restore.js";
@@ -19,8 +22,13 @@ export const machineActions = {
     handleRestoreResultSuccess({ event }: { event: MachineEvents }) {
         assertEvent(event, GraphOperationResultEvent.SUCCEEDED);
 
+        const { execution } = GraphOperationSuccessResultsSchema.parse(
+            event.data,
+        );
         return {
-            restoreResult: ArchiveRestoreResultSchema.array().parse(event.data),
+            restoreResult: ArchiveRestoreResultSchema.array()
+                .min(1)
+                .parse(execution.records),
         };
     },
 

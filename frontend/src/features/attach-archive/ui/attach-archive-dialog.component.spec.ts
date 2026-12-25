@@ -22,12 +22,10 @@ function createParentPage(typeList: string[]) {
                     id: parentIdMap[type],
                     name: type,
                     type,
-                    status: "ACTIVE",
+                    metadata: null,
                     description: null,
                     createdAt: "2026-01-01T00:00:00Z",
                     updatedAt: "2026-01-01T00:00:00Z",
-                    publishedDate: null,
-                    deletedAt: null,
                 },
                 placement: {
                     parent: { type: "ROOT" },

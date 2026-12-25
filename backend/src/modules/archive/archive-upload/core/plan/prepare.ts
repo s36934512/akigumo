@@ -50,7 +50,6 @@ export async function readDependencies(
         JSON.stringify([
             archive?.type,
             archive?.updatedAt,
-            archive?.status,
             revision,
             displayId,
         ]),

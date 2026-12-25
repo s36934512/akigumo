@@ -41,7 +41,7 @@ export class ArchiveDetailPanelComponent {
         this.archiveId,
     );
     protected readonly detailQuery = injectQuery(() =>
-        this.archiveQuery.detail(this.archiveId()),
+        this.archiveQuery.detail(this.archiveId(), this.allowDeleted()),
     );
     protected readonly parentsQuery = injectQuery(() =>
         this.archiveQuery.parents(this.archiveId()),
@@ -53,16 +53,6 @@ export class ArchiveDetailPanelComponent {
     // A delete request only submits a workflow. Wait for refreshed query data.
     private readonly shouldClose = computed(() => {
         if (this.allowDeleted()) return false;
-
-        const archive = this.archiveDetail()?.archive;
-        if (
-            archive?.id === this.archiveId() &&
-            this.detailQuery.isSuccess() &&
-            !this.detailQuery.isFetching() &&
-            (archive.deletedAt !== null || archive.status === "DELETED")
-        ) {
-            return true;
-        }
 
         const parent = this.parent();
         const parentList = this.parentsQuery.data();

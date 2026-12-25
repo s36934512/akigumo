@@ -8,7 +8,7 @@ export const handleArchiveById = createRouter().openapi(route, async (c) => {
 
     const archiveDetail = await getArchiveListById([payload]);
 
-    if (!archiveDetail) {
+    if (archiveDetail.length === 0) {
         return c.body(null, 404);
     }
 

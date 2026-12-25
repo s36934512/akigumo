@@ -17,7 +17,7 @@ export async function seedArchive(name: string, type: ArchiveType = "WORK") {
         SERIES: "Series",
         FILE_CONTAINER: "FileContainer",
     };
-    await prisma.archive.create({ data: { id, name, type, status: "ACTIVE" } });
+    await prisma.archive.create({ data: { id, name, type } });
     await driver.executeQuery(
         `CREATE (:Archive:${labelMap[type]} {id:$id,name:$name,_collectionRevision:1})`,
         { id, name },

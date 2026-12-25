@@ -18,7 +18,6 @@ export async function ensureUploadWork(
                 false,
             ),
             type: "WORK",
-            status: "ACTIVE",
         },
     });
     if (archive.type !== "WORK") throw new Error("Invalid work projection");

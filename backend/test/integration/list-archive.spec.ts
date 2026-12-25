@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { ManagedTransaction } from "neo4j-driver";
 import { test, vi } from "vitest";
+import type { Prisma } from "#app/generated/prisma/client.js";
 
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
@@ -27,18 +28,18 @@ test("bidirectional Archive pagination in a rolled-back Neo4j transaction", asyn
     });
     const parentId = randomUUID();
     const idList = Array.from({ length: 5 }, () => randomUUID()).sort();
-    const modelList = idList.map((id, index) => ({
-        id,
-        name: ["B", "A", "A", "C", "D"][index],
-        description: null,
-
-        type: "WORK" as const,
-        status: "ACTIVE" as const,
-        publishedDate: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        deletedAt: null,
-    }));
+    const modelList = idList.map(
+        (id, index) =>
+            ({
+                id,
+                name: ["B", "A", "A", "C", "D"][index],
+                description: null,
+                type: "WORK",
+                metadata: { index },
+                createdAt: new Date(),
+                updatedAt: new Date(),
+            }) satisfies Prisma.ArchiveCreateManyInput,
+    );
     await tx.run(
         `MERGE (:Root {singletonKey:"ROOT"})
  CREATE (p:Archive {id:$parentId,_collectionRevision:9007199254740993})
@@ -115,6 +116,10 @@ test("bidirectional Archive pagination in a rolled-back Neo4j transaction", asyn
     }
     const first = await read();
     checkPage(first, [0, 1], false, true);
+    assert.deepEqual(
+        first.archiveList.map(({ archive }) => archive.metadata),
+        [{ index: 0 }, { index: 1 }],
+    );
     const token = first.pagination.nextCursor;
     assert.ok(token);
     const hash = createArchiveQueryHash(query);

@@ -24,8 +24,8 @@ export const archiveCoverQueryKey = (
     includeCandidates: boolean,
 ) => [...archiveQueryKey, "cover", archiveId, includeCandidates] as const;
 
-export const archiveDetailQueryKey = (archiveId: string) =>
-    [...archiveQueryKey, "detail", archiveId] as const;
+export const archiveDetailQueryKey = (archiveId: string, showDeleted = false) =>
+    [...archiveQueryKey, "detail", archiveId, showDeleted] as const;
 
 export const archiveParentsQueryKey = (archiveId: string) =>
     [...archiveQueryKey, "parents", archiveId] as const;

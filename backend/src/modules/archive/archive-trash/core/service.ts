@@ -15,6 +15,7 @@ import {
 const activeDeletionWhere = {
     restoredAt: null,
     permanentlyDeletedAt: null,
+    itemList: { some: { resolvedAt: null } },
 };
 
 export async function getTrashRootList(payload: PaginationQuery) {

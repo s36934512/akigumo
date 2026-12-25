@@ -12,8 +12,6 @@ export const getApiV1StatisticsOverview200ArchiveDeletedMin = 0;
 
 export const getApiV1StatisticsOverview200ArchiveByTypeItemCountMin = 0;
 
-export const getApiV1StatisticsOverview200ArchiveByStatusItemCountMin = 0;
-
 export const getApiV1StatisticsOverview200FileTotalMin = 0;
 
 export const getApiV1StatisticsOverview200FileDeletedMin = 0;
@@ -36,10 +34,6 @@ export const GetApiV1StatisticsOverview200 = zod.object({
   "byType": zod.array(zod.object({
   "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
   "count": zod.int().min(getApiV1StatisticsOverview200ArchiveByTypeItemCountMin)
-})),
-  "byStatus": zod.array(zod.object({
-  "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
-  "count": zod.int().min(getApiV1StatisticsOverview200ArchiveByStatusItemCountMin)
 }))
 }),
   "file": zod.object({

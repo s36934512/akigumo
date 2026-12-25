@@ -49,9 +49,10 @@ export class ArchiveApi {
         return PostApiV1ArchiveReference200Item.array().parse(response);
     }
 
-    public async getById(archiveId: string) {
+    public async getById(archiveId: string, showDeleted = false) {
         const response = await this.defaultService.postApiV1ArchiveId({
             archiveId,
+            ...(showDeleted ? { showDeleted } : {}),
         });
 
         return PostApiV1ArchiveId200Item.parse(response[0]);

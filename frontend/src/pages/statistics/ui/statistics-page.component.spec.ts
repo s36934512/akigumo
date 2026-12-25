@@ -12,7 +12,6 @@ async function renderStatistics(
         total: 0,
         deleted: 0,
         byType: [],
-        byStatus: [],
     },
 ) {
     const overview = {
@@ -77,7 +76,6 @@ describe("StatisticsPageComponent", () => {
                 total: 0,
                 deleted: 0,
                 byType: [{ type: "WORK", count: 0 }],
-                byStatus: [],
             });
 
             expect(getMetric(host, "Archive 類型分布", "WORK")).toBe("0 (0%)");
@@ -91,7 +89,6 @@ describe("StatisticsPageComponent", () => {
                     { type: "SERIES", count: 2 },
                     { type: "WORK", count: 1 },
                 ],
-                byStatus: [],
             });
 
             expect(getMetric(host, "Archive 類型分布", "WORK")).toBe("1 (33%)");

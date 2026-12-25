@@ -4,7 +4,6 @@
  * My API
  * OpenAPI spec version: 1.0.0
  */
-import type { PostApiV1ArchiveId200ItemArchiveStatus } from './postApiV1ArchiveId200ItemArchiveStatus';
 import type { PostApiV1ArchiveId200ItemArchiveType } from './postApiV1ArchiveId200ItemArchiveType';
 
 export type PostApiV1ArchiveId200ItemArchive = {
@@ -14,11 +13,6 @@ export type PostApiV1ArchiveId200ItemArchive = {
   description: string | null;
   metadata?: unknown;
   type: PostApiV1ArchiveId200ItemArchiveType;
-  status: PostApiV1ArchiveId200ItemArchiveStatus;
-  /** @nullable */
-  publishedDate: string | null;
   createdAt: string;
   updatedAt: string;
-  /** @nullable */
-  deletedAt: string | null;
 };

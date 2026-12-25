@@ -28,12 +28,10 @@ function configureRoutes() {
                     id: archiveId,
                     name: archiveId === firstId ? "Book A" : "Book B",
                     type: "WORK",
-                    status: "ACTIVE",
+                    metadata: null,
                     description: null,
-                    publishedDate: null,
                     createdAt: "2026-01-01T00:00:00Z",
                     updatedAt: "2026-01-01T00:00:00Z",
-                    deletedAt: null,
                 },
                 currentFileId: null,
                 conceptList: [],
@@ -63,7 +61,7 @@ function configureRoutes() {
     const getOverview = vi
         .fn<() => Promise<GetApiV1StatisticsOverview200>>()
         .mockResolvedValue({
-            archive: { total: 0, deleted: 0, byType: [], byStatus: [] },
+            archive: { total: 0, deleted: 0, byType: [] },
             file: { total: 0, deleted: 0, totalSize: "0", byMimeType: [] },
             concept: { total: 0, deleted: 0, verified: 0, unverified: 0 },
         });

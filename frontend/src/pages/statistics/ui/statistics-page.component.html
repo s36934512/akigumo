@@ -53,7 +53,7 @@
             </section>
         </div>
 
-        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4">
             <section class="rounded-lg border p-4">
                 <h2 class="text-lg font-semibold">Archive 類型分布</h2>
 
@@ -75,21 +75,6 @@
                                     [style.width.%]="percentage"
                                 ></div>
                             </div>
-                        </div>
-                    } @empty {
-                        <p class="text-sm text-gray-500">沒有資料</p>
-                    }
-                </div>
-            </section>
-
-            <section class="rounded-lg border p-4">
-                <h2 class="text-lg font-semibold">Archive 狀態分布</h2>
-
-                <div class="mt-4 flex flex-col gap-3">
-                    @for (item of data.archive.byStatus; track item.status) {
-                        <div class="flex items-center justify-between">
-                            <span class="text-sm">{{ item.status }}</span>
-                            <span class="text-sm font-medium">{{ item.count }}</span>
                         </div>
                     } @empty {
                         <p class="text-sm text-gray-500">沒有資料</p>

@@ -16,13 +16,8 @@ export type PostApiV1ArchiveQuery200 = {
   description: string | null;
   metadata?: unknown;
   type: 'WORK' | 'SERIES' | 'COLLECTION' | 'FILE_CONTAINER';
-  status: 'ONGOING' | 'COMPLETED' | 'HIATUS' | 'UPCOMING' | 'DRAFT' | 'PRIVATE' | 'ACTIVE' | 'ARCHIVED' | 'LOCKED' | 'HIDDEN' | 'PROCESSING' | 'DELETED' | 'FAILED';
-  /** @nullable */
-  publishedDate: string | null;
   createdAt: string;
   updatedAt: string;
-  /** @nullable */
-  deletedAt: string | null;
 };
   placement: {
   parent: {

@@ -1,3 +1,4 @@
+import neo4j from "neo4j-driver";
 import { z } from "zod";
 
 import { driver } from "#app/infrastructure/database/neo4j.js";
@@ -65,8 +66,8 @@ export async function getTrashChildrenFromGraph(
             deletionId,
             parentId,
             selectedArchiveIdList,
-            skip: (page - 1) * pageSize,
-            pageSize,
+            skip: neo4j.int((page - 1) * pageSize),
+            pageSize: neo4j.int(pageSize),
         },
         {
             database: "neo4j",

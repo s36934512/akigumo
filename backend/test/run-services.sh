@@ -30,6 +30,7 @@ trap 'exit 130' INT TERM
     mkdir -p node_modules
     cp -a /deps/* node_modules/
     node ../node_modules/prisma/build/index.js migrate deploy
+    node ../node_modules/prisma/build/index.js migrate diff --from-config-datasource --to-schema prisma/models --exit-code
     # npm may hoist Vitest to the workspace root on a clean install.
     vitest_dir=$(dirname "$(node -p "require.resolve(\"vitest/package.json\")")")
     exec node "$vitest_dir/vitest.mjs" run --no-color "$@"

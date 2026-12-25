@@ -7,10 +7,6 @@ const ArchiveTypeStatisticSchema = z.object({
     count: z.int().nonnegative(),
 });
 
-const ArchiveStatusStatisticSchema = z.object({
-    count: z.int().nonnegative(),
-});
-
 const MimeTypeStatisticSchema = z.object({
     mimeType: z.string().nullable(),
     count: z.int().nonnegative(),
@@ -22,7 +18,6 @@ export const StatisticsOverviewSchema = z.object({
         total: z.int().nonnegative(),
         deleted: z.int().nonnegative(),
         byType: ArchiveTypeStatisticSchema.array(),
-        byStatus: ArchiveStatusStatisticSchema.array(),
     }),
 
     file: z.object({

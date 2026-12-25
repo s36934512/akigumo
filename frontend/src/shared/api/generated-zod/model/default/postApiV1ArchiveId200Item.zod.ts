@@ -13,11 +13,8 @@ export const PostApiV1ArchiveId200Item = zod.object({
   "description": zod.string().nullable(),
   "metadata": zod.unknown().optional(),
   "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
-  "status": zod.enum(['ONGOING', 'COMPLETED', 'HIATUS', 'UPCOMING', 'DRAFT', 'PRIVATE', 'ACTIVE', 'ARCHIVED', 'LOCKED', 'HIDDEN', 'PROCESSING', 'DELETED', 'FAILED']),
-  "publishedDate": zod.iso.datetime({"offset":true}).nullable(),
   "createdAt": zod.iso.datetime({"offset":true}),
-  "updatedAt": zod.iso.datetime({"offset":true}),
-  "deletedAt": zod.iso.datetime({"offset":true}).nullable()
+  "updatedAt": zod.iso.datetime({"offset":true})
 }),
   "currentFileId": zod.uuid().nullable(),
   "currentFileFormat": zod.object({

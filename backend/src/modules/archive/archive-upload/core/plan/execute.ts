@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import fs from "fs-extra";
 import { HTTPException } from "hono/http-exception";
+import type { Prisma } from "#app/generated/prisma/client.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { enqueueBatch } from "#app/infrastructure/search-sync/repository/search-sync-outbox-repository.js";
 import { TMP_PROCESS } from "#app/infrastructure/storage/paths.js";
@@ -73,7 +74,10 @@ export async function confirmPlan(row: PlanRow, selected: string[]) {
                 await tx.$queryRaw`SELECT id FROM archive WHERE id=${data.target.archiveId}::uuid FOR UPDATE`;
             if ((await readDependencies(data, tx)).stamp !== data.stamp)
                 throw conflict("目標內容或順序已改變，請取消並重新產生計畫");
-            const fileList = [];
+            const fileList: Prisma.FileCreateManyInput[] = [];
+            const archiveList: (Prisma.ArchiveCreateManyInput & {
+                id: string;
+            })[] = [];
             for (const item of list) {
                 const physicalPath = path.join(
                     TMP_PROCESS,
@@ -105,27 +109,20 @@ export async function confirmPlan(row: PlanRow, selected: string[]) {
                     },
                     createdByWorkflowId: runId,
                 });
+                if (version) continue;
+                archiveList.push({
+                    id: item.id,
+                    name: item.name,
+                    type: "FILE_CONTAINER",
+                });
+                if (item.workId) {
+                    archiveList.push({
+                        id: item.workId,
+                        name: item.workName ?? item.name,
+                        type: "WORK",
+                    });
+                }
             }
-            const archiveList = version
-                ? []
-                : list.flatMap((i) => [
-                      {
-                          id: i.id,
-                          name: i.name,
-                          type: "FILE_CONTAINER" as const,
-                          status: "PROCESSING" as const,
-                      },
-                      ...(i.workId
-                          ? [
-                                {
-                                    id: i.workId,
-                                    name: i.workName ?? i.name,
-                                    type: "WORK" as const,
-                                    status: "PROCESSING" as const,
-                                },
-                            ]
-                          : []),
-                  ]);
             await tx.file.createMany({ data: fileList });
             if (archiveList.length)
                 await tx.archive.createMany({ data: archiveList });

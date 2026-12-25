@@ -27,21 +27,18 @@ import {
     seedPlacement,
 } from "../support/archive.js";
 
-test.each([
-    ["WORK", "DRAFT"],
-    ["SERIES", "DRAFT"],
-    ["COLLECTION", "ACTIVE"],
-] as const)(
-    "creates %s with initial status %s and one search intent",
-    async (type, status) => {
+test.each(["WORK", "SERIES", "COLLECTION"] as const)(
+    "creates %s with nullable defaults and one search intent",
+    async (type) => {
         const { id } = await createArchive({ type, name: "New" });
-        expect(
-            await prisma.archive.findUnique({ where: { id } }),
-        ).toMatchObject({
-            status,
+        expect(await prisma.archive.findUnique({ where: { id } })).toEqual({
+            id,
             type,
             name: "New",
-            deletedAt: null,
+            description: null,
+            metadata: null,
+            createdAt: expect.any(Date),
+            updatedAt: expect.any(Date),
         });
         expect(await prisma.searchSyncOutbox.findMany()).toMatchObject([
             {
@@ -130,6 +127,14 @@ test("partial and duplicate restore only resolve selected items in the matching 
     expect(await read()).toEqual(itemList);
     await updateArchiveDeletion([{ ...result, remainingArchiveIdList: [] }]);
     expect(await restoreArchiveDeletion([command])).toEqual([]);
+    expect(
+        await prisma.archiveDeletion.findUniqueOrThrow({
+            where: { id: deletionId },
+        }),
+    ).toMatchObject({
+        restoredAt: expect.any(Date),
+        permanentlyDeletedAt: null,
+    });
 });
 test("fully resolved deletion leaves the active trash listing", async () => {
     const { deletionId } = await createArchiveDeletion({

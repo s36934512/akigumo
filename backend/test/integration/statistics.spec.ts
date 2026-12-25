@@ -1,14 +1,15 @@
+import { randomUUID } from "node:crypto";
 import { expect, test } from "vitest";
-
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { StatisticsOverviewSchema } from "#app/modules/statistics/statistics-overview/api/schema.js";
 import { queryStatisticsOverview } from "#app/modules/statistics/statistics-overview/core/service.js";
+import { seedArchive, seedPlacement } from "../support/archive.js";
 
 test("empty overview has no groups and a decimal zero size", async () => {
     expect(
         StatisticsOverviewSchema.parse(await queryStatisticsOverview()),
     ).toEqual({
-        archive: { total: 0, deleted: 0, byType: [], byStatus: [] },
+        archive: { total: 0, deleted: 0, byType: [] },
         file: { total: 0, deleted: 0, totalSize: "0", byMimeType: [] },
         concept: { total: 0, deleted: 0, verified: 0, unverified: 0 },
     });
@@ -23,12 +24,11 @@ test("groups active records only, keeping null MIME, exact bytes and independent
             { deletedAt, size: 10n },
         ],
     });
-    await prisma.archive.createMany({
-        data: [
-            { name: "A", type: "WORK", status: "DRAFT" },
-            { name: "B", type: "WORK", status: "DRAFT", deletedAt },
-        ],
-    });
+    const sharedId = await seedArchive("A");
+    const removedId = await seedArchive("B", "COLLECTION");
+    await seedPlacement(null, sharedId, "a0");
+    await seedPlacement(removedId, sharedId, "a1", randomUUID());
+    await seedPlacement(null, removedId, "a2", randomUUID());
     await prisma.concept.createMany({
         data: [
             { name: "A", verifiedAt: new Date() },
@@ -36,14 +36,13 @@ test("groups active records only, keeping null MIME, exact bytes and independent
             { name: "C", verifiedAt: new Date(), deletedAt },
         ],
     });
-    const result = StatisticsOverviewSchema.parse(
-        await queryStatisticsOverview(),
-    );
+    const overview = await queryStatisticsOverview();
+    expect(overview.archive).not.toHaveProperty("byStatus");
+    const result = StatisticsOverviewSchema.parse(overview);
     expect(result.archive).toEqual({
         total: 1,
         deleted: 1,
         byType: [{ type: "WORK", count: 1 }],
-        byStatus: [{ status: "DRAFT", count: 1 }],
     });
     expect(result.file).toEqual({
         total: 3,

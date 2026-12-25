@@ -4,7 +4,6 @@
  * My API
  * OpenAPI spec version: 1.0.0
  */
-import type { GetApiV1StatisticsOverview200ArchiveByStatusItem } from './getApiV1StatisticsOverview200ArchiveByStatusItem';
 import type { GetApiV1StatisticsOverview200ArchiveByTypeItem } from './getApiV1StatisticsOverview200ArchiveByTypeItem';
 
 export type GetApiV1StatisticsOverview200Archive = {
@@ -13,5 +12,4 @@ export type GetApiV1StatisticsOverview200Archive = {
   /** @minimum 0 */
   deleted: number;
   byType: GetApiV1StatisticsOverview200ArchiveByTypeItem[];
-  byStatus: GetApiV1StatisticsOverview200ArchiveByStatusItem[];
 };

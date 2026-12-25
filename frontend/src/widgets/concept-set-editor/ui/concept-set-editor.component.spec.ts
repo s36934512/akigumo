@@ -13,7 +13,7 @@ const [first, second, a, b, c, d, workflowId] = Array.from(
     (_, index) => "00000000-0000-4000-8000-00000000000" + index,
 );
 const date = "2026-01-01T00:00:00Z";
-const base = { createdAt: date, updatedAt: date, deletedAt: null, description: null };
+const base = { createdAt: date, updatedAt: date, description: null };
 function detail(id: string, member: boolean) {
     return {
         archive: {
@@ -21,8 +21,7 @@ function detail(id: string, member: boolean) {
             id,
             name: id,
             type: "FILE_CONTAINER",
-            status: "ACTIVE",
-            publishedDate: null,
+            metadata: null,
         },
         currentFileId: null,
         conceptList: [
@@ -30,6 +29,7 @@ function detail(id: string, member: boolean) {
                 type: member ? null : "pair",
                 concept: {
                     ...base,
+                    deletedAt: null,
                     id: a,
                     name: "Cloud",
                     version: 1,

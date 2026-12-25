@@ -45,10 +45,10 @@ export class ArchiveQuery {
         });
     }
 
-    public detail(archiveId: string) {
+    public detail(archiveId: string, showDeleted = false) {
         return queryOptions({
-            queryKey: archiveDetailQueryKey(archiveId),
-            queryFn: () => this.archiveApi.getById(archiveId),
+            queryKey: archiveDetailQueryKey(archiveId, showDeleted),
+            queryFn: () => this.archiveApi.getById(archiveId, showDeleted),
         });
     }
 

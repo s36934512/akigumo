@@ -148,15 +148,18 @@ async function upload(
         .map((item) => item.id);
     const response = await command(plan.planId, "CONFIRM", selected);
     expect(response.status).toBe(200);
-    await waitForPlan(plan.planId, "COMPLETED");
+    const completed = await waitForPlan(plan.planId, "COMPLETED");
+    expect(completed.itemList.find((item) => item.id === id)?.result).toBe(
+        "SUCCESS",
+    );
     expect((await command(plan.planId, "CONFIRM", selected)).status).toBe(200);
     expect(Buffer.from(await (await get("/raw/" + id)).arrayBuffer())).toEqual(
         data,
     );
     if (operation !== "NEW_VERSION")
         expect(
-            (await prisma.archive.findUniqueOrThrow({ where: { id } })).status,
-        ).toBe("ACTIVE");
+            await prisma.archive.findUniqueOrThrow({ where: { id } }),
+        ).toMatchObject({ id, type: "FILE_CONTAINER", metadata: null });
     return id;
 }
 test.each(["COLLECTION", "SERIES"] as const)(

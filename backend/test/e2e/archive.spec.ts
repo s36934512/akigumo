@@ -43,7 +43,11 @@ test("creates a root work, attaches it twice without duplicating or losing eithe
     const work = await prisma.archive.findFirstOrThrow({
         where: { name: "Autumn" },
     });
-    expect(work.status).toBe("DRAFT");
+    expect(work).toMatchObject({
+        type: "WORK",
+        description: null,
+        metadata: null,
+    });
     const childArchiveIdList = [work.id];
     for (let n = 0; n < 2; n++)
         expect(
@@ -210,7 +214,7 @@ test.each([
     async (parentType, type) => {
         const parentId = await seedArchive("Parent", parentType);
         await seedPlacement(null, parentId, "a0");
-        await submit("/archive/create", {
+        const outcome = await submit("/archive/create", {
             name: "Forbidden",
             type,
             parentList: [archiveParent(parentId)],
@@ -220,6 +224,8 @@ test.each([
             { parentId },
         );
         expect(records).toHaveLength(0);
+        expect(outcome.status).toBe("FAILED");
+        expect(await prisma.archive.count({ where: { name: "Forbidden" } })).toBe(0);
     },
 );
 test("create supports a WORK shared by SERIES and COLLECTION without implicit ROOT", async () => {

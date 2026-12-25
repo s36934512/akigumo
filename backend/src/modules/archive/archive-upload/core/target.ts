@@ -16,12 +16,7 @@ export async function validateUploadTarget(
         APPEND_FILES: ["WORK"],
         NEW_VERSION: ["FILE_CONTAINER"],
     }[target.operation];
-    if (
-        !archive ||
-        archive.deletedAt ||
-        ["LOCKED", "DELETED", "FAILED"].includes(archive.status) ||
-        !allowedTypeList.includes(archive.type)
-    ) {
+    if (!archive || !allowedTypeList.includes(archive.type)) {
         throw new HTTPException(400, {
             message: "上傳目標不存在、不可用或類型不符",
         });

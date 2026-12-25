@@ -65,7 +65,7 @@ export class ConceptSetEditorStore {
         const detailMap = new Map(detailList.map((item) => [item.archive.id, item]));
         const archiveList = archiveIdList.map((id) => {
             const detail = detailMap.get(id);
-            if (!detail || detail.archive.deletedAt) throw new Error("Archive unavailable");
+            if (!detail) throw new Error("Archive unavailable");
             return detail;
         });
         const original = new Map<string, Set<string>>();
