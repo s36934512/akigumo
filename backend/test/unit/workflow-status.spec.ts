@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, expect, test, vi } from "vitest";
 
-import { handleArchiveAttach } from "#app/modules/archive/archive-attach/attach/attach.handler.js";
+import { archiveAttachStatusRouter } from "#app/modules/archive/archive-attach/attach/attach.handler.js";
 import { getWorkflowStatus } from "#app/workflow/status/service.js";
 
 const findUnique = vi.hoisted(() => vi.fn());
@@ -40,7 +40,7 @@ test("attach returns only the public status for the requested workflow", async (
         status: "RUNNING",
         lastError: "internal error",
     });
-    const response = await handleArchiveAttach.request(path);
+    const response = await archiveAttachStatusRouter.request(path);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ status: "FAILED" });
     expect(findUnique).toHaveBeenCalledWith({
@@ -51,11 +51,11 @@ test("attach returns only the public status for the requested workflow", async (
 
 test("attach returns 404 when no workflow matches both filters", async () => {
     findUnique.mockResolvedValue(null);
-    expect((await handleArchiveAttach.request(path)).status).toBe(404);
+    expect((await archiveAttachStatusRouter.request(path)).status).toBe(404);
 });
 
 test("attach rejects invalid workflow IDs before querying", async () => {
-    const response = await handleArchiveAttach.request(
+    const response = await archiveAttachStatusRouter.request(
         "/archive/attach/invalid",
     );
     expect(response.status).toBe(400);
@@ -63,7 +63,7 @@ test("attach rejects invalid workflow IDs before querying", async () => {
 });
 
 test("attach preserves the workflow status OpenAPI contract", () => {
-    const document = handleArchiveAttach.getOpenAPIDocument({
+    const document = archiveAttachStatusRouter.getOpenAPIDocument({
         openapi: "3.0.0",
         info: { title: "Test", version: "1" },
     });

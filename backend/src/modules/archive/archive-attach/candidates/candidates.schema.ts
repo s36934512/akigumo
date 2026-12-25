@@ -1,4 +1,5 @@
 import { z } from "zod";
+
 import {
     ArchiveIdListSchema,
     ArchiveParentSchema,
@@ -11,6 +12,8 @@ export const CandidateRequestSchema = z.object({
     ]),
     candidateIdList: z.uuid().array(),
 });
+export type CandidateRequest = z.infer<typeof CandidateRequestSchema>;
+
 export const CandidateResponseSchema = z.object({
     targetNameList: z.string().array(),
     candidateList: z

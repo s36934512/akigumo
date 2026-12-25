@@ -1,10 +1,11 @@
-import type { HttpBindings } from "@hono/node-server";
-import type { RouteHandler } from "@hono/zod-openapi";
+import { createRouter } from "#app/infrastructure/http/router.js";
 
-import type { candidateRoute } from "./candidates.route.js";
+import { candidateRoute } from "./candidates.route.js";
 import { getAttachCandidateList } from "./candidates.service.js";
 
-export const handleAttachCandidates: RouteHandler<
-    typeof candidateRoute,
-    { Bindings: HttpBindings }
-> = async (c) => c.json(await getAttachCandidateList(c.req.valid("json")), 200);
+export const archiveAttachCandidatesRouter = createRouter().openapi(
+    candidateRoute,
+    async (c) => {
+        return c.json(await getAttachCandidateList(c.req.valid("json")), 200);
+    },
+);

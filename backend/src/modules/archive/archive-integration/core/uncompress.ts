@@ -3,10 +3,7 @@ import { z } from "@hono/zod-openapi";
 import fs from "fs-extra";
 import pLimit from "p-limit";
 
-import {
-    ArchiveStatusSchema,
-    ArchiveTypeSchema,
-} from "#app/generated/zod/schemas/index.js";
+import { ArchiveTypeSchema } from "#app/generated/zod/schemas/index.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { logger } from "#app/infrastructure/logger/index.js";
 import { enqueueBatch } from "#app/infrastructure/search-sync/repository/search-sync-outbox-repository.js";
@@ -21,7 +18,6 @@ export const ArchiveCreateInputSchema = z.object({
     id: z.uuid(),
     name: z.string(),
     type: ArchiveTypeSchema,
-    status: ArchiveStatusSchema,
 });
 
 export type ArchiveCreateInput = z.infer<typeof ArchiveCreateInputSchema>;
