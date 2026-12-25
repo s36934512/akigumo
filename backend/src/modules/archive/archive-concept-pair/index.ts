@@ -1,6 +1,9 @@
-import { archiveConceptPairRouter } from "./api/handler.js";
-import { archiveConceptPairProcessor } from "./core/processor/archive-concept-pair.js";
-import { machine, WORKFLOW_TYPE } from "./machine/machine.js";
+import { archiveConceptPairRouter } from "./archive-concept-pair.handler.js";
+import { archiveConceptPairWorkflowInputProcessor } from "./archive-concept-pair.workflow-input.js";
+import {
+    machine,
+    WORKFLOW_TYPE,
+} from "./workflow/archive-concept-pair.machine.js";
 
 export const capability = {
     workflows: [
@@ -10,7 +13,7 @@ export const capability = {
         },
     ],
 
-    processors: [archiveConceptPairProcessor],
+    processors: [archiveConceptPairWorkflowInputProcessor],
 
     routes: [archiveConceptPairRouter],
 };

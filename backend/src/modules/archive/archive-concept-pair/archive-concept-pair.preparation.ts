@@ -8,7 +8,7 @@ import type {
 } from "#app/modules/ontology/schema/index.js";
 import { normalizeValue } from "#app/utils/object.js";
 
-import type { ArchiveConceptPair } from "../api/schema.js";
+import type { ArchiveConceptPair } from "./archive-concept-pair.schema.js";
 
 type IdObject = { id: string };
 
@@ -87,7 +87,7 @@ function buildConceptPool(normalizedInput: NormalizedInput) {
             conceptPool.push({
                 id: officialId,
                 ...conceptDataWithoutId,
-            } as ConceptRegistryWithId);
+            });
 
             officialIdByHash.set(hash, officialId);
             officialIdByTempId.set(concept.temporaryId, officialId);

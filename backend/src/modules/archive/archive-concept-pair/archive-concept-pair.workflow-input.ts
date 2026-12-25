@@ -7,13 +7,13 @@ import {
     ConceptRegistryWithIdSchema,
 } from "#app/modules/ontology/schema/index.js";
 
-import { ArchiveConceptPairSchema } from "../../api/schema.js";
-import { prepareArchiveConceptPair } from "../preparation.js";
-import { createConceptBatch } from "../service.js";
+import { prepareArchiveConceptPair } from "./archive-concept-pair.preparation.js";
+import { ArchiveConceptPairSchema } from "./archive-concept-pair.schema.js";
+import { createConceptBatch } from "./archive-concept-pair.service.js";
 
 export const ARCHIVE_CONCEPT_PAIR = "ARCHIVE_CONCEPT_PAIR";
 
-export const archiveConceptPairProcessor = defineProcessor(
+export const archiveConceptPairWorkflowInputProcessor = defineProcessor(
     ARCHIVE_CONCEPT_PAIR,
     ArchiveConceptPairSchema.array(),
     async (input) => {

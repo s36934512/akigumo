@@ -10,7 +10,7 @@ import {
 } from "#app/modules/ontology/schema/index.js";
 import { MachineContextSchema } from "#app/workflow/index.js";
 
-import { ArchiveConceptPairEvent } from "../core/processor/archive-concept-pair.js";
+import { ArchiveConceptPairEvent } from "../archive-concept-pair.workflow-input.js";
 
 const ContextSchema = MachineContextSchema.extend({
     conceptPool: ConceptRegistryWithIdSchema.array().nullable(),
