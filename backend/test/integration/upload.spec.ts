@@ -5,7 +5,7 @@ import path from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { TMP_TUS } from "#app/infrastructure/storage/paths.js";
-import { handleArchiveIntent } from "#app/modules/archive/archive-upload/api/handler.js";
+import { archiveUploadIntentRouter } from "#app/modules/archive/archive-upload/api/handler.js";
 import { ResponseSchema } from "#app/modules/archive/archive-upload/api/schema.js";
 import { startPlanMaintenance } from "#app/modules/archive/archive-upload/core/plan/service.js";
 import {
@@ -20,7 +20,7 @@ beforeAll(async () => {
     await mkdir(TMP_TUS, { recursive: true });
 });
 function upload(fileList: object[]) {
-    return handleArchiveIntent.request("/archive/intent", {
+    return archiveUploadIntentRouter.request("/archive/intent", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ parent: root, fileList }),

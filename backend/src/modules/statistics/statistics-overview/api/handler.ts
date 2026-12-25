@@ -1,13 +1,13 @@
-import type { HttpBindings } from "@hono/node-server";
-import { OpenAPIHono } from "@hono/zod-openapi";
+import { createRouter } from "#app/infrastructure/http/router.js";
 
 import { queryStatisticsOverview } from "../core/service.js";
 import { route } from "./route.js";
 
-const app = new OpenAPIHono<{ Bindings: HttpBindings }>();
+export const statisticsOverviewRouter = createRouter().openapi(
+    route,
+    async (c) => {
+        const result = await queryStatisticsOverview();
 
-export const handleStatisticsOverview = app.openapi(route, async (c) => {
-    const result = await queryStatisticsOverview();
-
-    return c.json(result, 200);
-});
+        return c.json(result, 200);
+    },
+);

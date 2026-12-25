@@ -1,5 +1,5 @@
-import { handleSearchRoute } from "./api/handler.js";
+import { globalSearchRouter } from "./api/handler.js";
 
 export const capability = {
-    routes: [handleSearchRoute],
+    routes: [globalSearchRouter],
 };

@@ -1,5 +1,4 @@
-import type { HttpBindings } from "@hono/node-server";
-import { OpenAPIHono } from "@hono/zod-openapi";
+import { createRouter } from "#app/infrastructure/http/router.js";
 
 import { assertNever } from "#app/utils/assert-never.js";
 
@@ -7,9 +6,7 @@ import { getTrashChildren, getTrashRootList } from "../core/service.js";
 import { route } from "./route.js";
 import { QueryArchiveTrashTypeSchema } from "./schema.js";
 
-const app = new OpenAPIHono<{ Bindings: HttpBindings }>();
-
-export const handleArchiveTrash = app.openapi(route, async (c) => {
+export const archiveTrashRouter = createRouter().openapi(route, async (c) => {
     const payload = c.req.valid("json");
 
     switch (payload.type) {

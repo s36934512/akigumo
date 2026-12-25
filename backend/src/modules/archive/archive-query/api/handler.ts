@@ -1,12 +1,9 @@
-import type { HttpBindings } from "@hono/node-server";
-import { OpenAPIHono } from "@hono/zod-openapi";
+import { createRouter } from "#app/infrastructure/http/router.js";
 
 import { queryArchive } from "../core/service.js";
 import { route } from "./route.js";
 
-const app = new OpenAPIHono<{ Bindings: HttpBindings }>();
-
-export const handleArchiveQuery = app.openapi(route, async (c) => {
+export const archiveQueryRouter = createRouter().openapi(route, async (c) => {
     const payload = c.req.valid("json");
 
     const result = await queryArchive(payload);

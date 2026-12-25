@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
-import { handleSearchRoute } from "#app/modules/search/api/handler.js";
+import { globalSearchRouter } from "#app/modules/search/api/handler.js";
 
 const { archiveSearch, conceptSearch, graph, findArchive, findConcept } =
     vi.hoisted(() => ({
@@ -35,7 +35,7 @@ vi.mock("#app/infrastructure/database/prisma.js", () => ({
 }));
 
 function requestSearch(body: object = {}) {
-    return handleSearchRoute.request("/search", {
+    return globalSearchRouter.request("/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ keyword: "  cloud  ", ...body }),

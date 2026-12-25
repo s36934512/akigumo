@@ -8,7 +8,7 @@ import type {
 } from "#app/modules/ontology/schema/index.js";
 import { normalizeValue } from "#app/utils/object.js";
 
-import type { ArchiveConcept } from "../api/schema.js";
+import type { ArchiveConcept } from "./associate.schema.js";
 
 // ==========================================
 // 1. 補全與標準化階段 (Normalizer)

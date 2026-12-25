@@ -2,8 +2,8 @@ import { assertEvent } from "xstate";
 
 import { isWorkflowFailureEvent } from "#app/workflow/index.js";
 
-import { ArchiveConceptEvent } from "../core/processor/archive-concept.js";
-import type { MachineEvents } from "./schema.js";
+import { ArchiveConceptEvent } from "../archive-concept.workflow-input.js";
+import type { MachineEvents } from "./archive-concept.workflow-schema.js";
 
 export const machineActions = {
     handleAssociationSuccess({ event }: { event: MachineEvents }) {

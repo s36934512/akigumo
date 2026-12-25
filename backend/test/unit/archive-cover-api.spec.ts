@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { createActor } from "xstate";
 
-import { handleArchiveCover } from "#app/modules/archive/archive-cover/api/handler.js";
+import { archiveCoverUpdateRouter } from "#app/modules/archive/archive-cover/api/handler.js";
 import { getArchiveCover } from "#app/modules/archive/archive-cover/core/service.js";
 import {
     machine,
@@ -31,7 +31,7 @@ test("rejects unrelated containers and queues the validated list as one graph in
     });
     vi.mocked(publishWorkflow).mockResolvedValue(archiveId);
     function update(orderedContainerIdList: string[]) {
-        return handleArchiveCover.request("/archive/cover/update", {
+        return archiveCoverUpdateRouter.request("/archive/cover/update", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ archiveId, orderedContainerIdList }),

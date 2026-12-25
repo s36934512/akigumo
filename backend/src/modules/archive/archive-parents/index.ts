@@ -1,5 +1,5 @@
-import { handleArchiveParents } from "./api/handler.js";
+import { archiveParentsRouter } from "./api/handler.js";
 
 export const capability = {
-    routes: [handleArchiveParents],
+    routes: [archiveParentsRouter],
 };

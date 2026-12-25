@@ -1,4 +1,7 @@
-import { handleArchiveReorder } from "./api/handler.js";
+import {
+    archiveReorderRouter,
+    archiveReorderStatusRouter,
+} from "./api/handler.js";
 import { archiveReorderProcessor } from "./core/processor/reorder.js";
 import { machine, WORKFLOW_TYPE } from "./machine/machine.js";
 
@@ -12,5 +15,5 @@ export const capability = {
 
     processors: [archiveReorderProcessor],
 
-    routes: [handleArchiveReorder],
+    routes: [archiveReorderRouter, archiveReorderStatusRouter],
 };

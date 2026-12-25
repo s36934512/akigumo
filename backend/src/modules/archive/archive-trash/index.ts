@@ -1,5 +1,5 @@
-import { handleArchiveTrash } from "./api/handler.js";
+import { archiveTrashRouter } from "./api/handler.js";
 
 export const capability = {
-    routes: [handleArchiveTrash],
+    routes: [archiveTrashRouter],
 };

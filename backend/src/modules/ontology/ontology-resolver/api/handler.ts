@@ -1,15 +1,15 @@
-import type { HttpBindings } from "@hono/node-server";
-import { OpenAPIHono } from "@hono/zod-openapi";
+import { createRouter } from "#app/infrastructure/http/router.js";
 
 import { ontologyResolverProcessor } from "../core/processors/resolver.js";
 import { route } from "./route.js";
 
-const app = new OpenAPIHono<{ Bindings: HttpBindings }>();
+export const ontologyResolverRouter = createRouter().openapi(
+    route,
+    async (c) => {
+        const body = c.req.valid("json");
 
-export const handleOntologyResolver = app.openapi(route, async (c) => {
-    const body = c.req.valid("json");
+        const result = await ontologyResolverProcessor(body);
 
-    const result = await ontologyResolverProcessor(body);
-
-    return c.json({ operation: body.operation, data: result }, 200);
-});
+        return c.json({ operation: body.operation, data: result }, 200);
+    },
+);

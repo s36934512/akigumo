@@ -3,7 +3,7 @@ import { beforeAll, expect, test } from "vitest";
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { initializeSearchIndex } from "#app/infrastructure/meilisearch/index.js";
-import { handleSearchRoute } from "#app/modules/search/api/handler.js";
+import { globalSearchRouter } from "#app/modules/search/api/handler.js";
 import { findSearchArchiveList } from "#app/modules/search/core/graph-repository.js";
 import { initializeArchiveSearchIndex } from "#app/modules/search/index/archive/settings.js";
 import { initializeConceptSearchIndex } from "#app/modules/search/index/ontology/settings.js";
@@ -74,7 +74,7 @@ test("merges field and concept matches across live parents and ignores deleted p
         { direct, related, deleted, description, concept },
     );
     async function search(includeConceptArchives: boolean, input = keyword) {
-        const response = await handleSearchRoute.request("/search", {
+        const response = await globalSearchRouter.request("/search", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ keyword: input, includeConceptArchives }),

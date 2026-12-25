@@ -1,4 +1,7 @@
-import { handleArchiveIntent } from "./api/handler.js";
+import {
+    archiveUploadIntentRouter,
+    archiveUploadPlanRouter,
+} from "./api/handler.js";
 import { archiveUploadFinishedProcessor } from "./core/processor/upload-finished.js";
 import { archiveUploadIntentWorkflowInputProcessor } from "./core/processor/workflow-input.js";
 import { machine, WORKFLOW_TYPE } from "./machine/machine.js";
@@ -16,5 +19,5 @@ export const capability = {
         archiveUploadIntentWorkflowInputProcessor,
     ],
 
-    routes: [handleArchiveIntent],
+    routes: [archiveUploadIntentRouter, archiveUploadPlanRouter],
 };

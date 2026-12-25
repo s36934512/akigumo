@@ -1,4 +1,4 @@
-import { handleOntologyAssociation } from "./api/handler.js";
+import { ontologyAssociationRouter } from "./api/handler.js";
 import { ontologyAssociationProcessor } from "./core/processor/association.js";
 import { machine, WORKFLOW_TYPE } from "./machine/machine.js";
 
@@ -12,5 +12,5 @@ export const capability = {
 
     processors: [ontologyAssociationProcessor],
 
-    routes: [handleOntologyAssociation],
+    routes: [ontologyAssociationRouter],
 };

@@ -4,8 +4,8 @@ import { createActor } from "xstate";
 import { ZodError } from "zod";
 
 import { TaskSchema } from "#app/kernel/index.js";
-import { archiveConceptProcessor } from "#app/modules/archive/archive-concept/core/processor/archive-concept.js";
-import { machine as archiveMachine } from "#app/modules/archive/archive-concept/machine/machine.js";
+import { archiveConceptProcessor } from "#app/modules/archive/archive-concept/archive-concept.workflow-input.js";
+import { machine as archiveMachine } from "#app/modules/archive/archive-concept/workflow/archive-concept.machine.js";
 import { createGraphSyncProcessor } from "#app/modules/graph/graph-sync/index.js";
 import { conceptAssociationTask } from "#app/modules/graph/graph-sync/task/concept-association.js";
 import { ontologyAssociationProcessor } from "#app/modules/ontology/ontology-association/core/processor/association.js";

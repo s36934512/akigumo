@@ -1,10 +1,10 @@
 import { defineEventContract } from "#app/contracts/index.js";
 import { defineProcessor } from "#app/kernel/index.js";
 import { ConceptAssociationSyncSchema } from "#app/modules/ontology/schema/index.js";
-
-import { ArchiveConceptSchema, BatchRequestSchema } from "../../api/schema.js";
-import { prepareArchiveConcept } from "../preparation.js";
-import { createConceptBatch } from "../service.js";
+import { prepareArchiveConcept } from "./associate/associate.preparation.js";
+import { ArchiveConceptSchema } from "./associate/associate.schema.js";
+import { createConceptBatch } from "./associate/associate.service.js";
+import { BatchRequestSchema } from "./batch/batch.schema.js";
 
 export const ARCHIVE_CONCEPT = "ARCHIVE_CONCEPT";
 

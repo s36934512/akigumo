@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
-import { handleArchiveParents } from "#app/modules/archive/archive-parents/api/handler.js";
+import { archiveParentsRouter } from "#app/modules/archive/archive-parents/api/handler.js";
 import type { ArchiveParent } from "#app/modules/archive/schema/index.js";
 
 const { executeQuery, findMany } = vi.hoisted(() => ({
@@ -20,7 +20,7 @@ const secondId = "30000000-0000-4000-8000-000000000003";
 const root = { type: "ROOT" } as const;
 
 function requestParents(id = archiveId) {
-    return handleArchiveParents.request("/archive/parents", {
+    return archiveParentsRouter.request("/archive/parents", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ archiveId: id }),

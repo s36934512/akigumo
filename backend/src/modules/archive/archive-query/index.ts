@@ -1,5 +1,5 @@
-import { handleArchiveQuery } from "./api/handler.js";
+import { archiveQueryRouter } from "./api/handler.js";
 
 export const capability = {
-    routes: [handleArchiveQuery],
+    routes: [archiveQueryRouter],
 };

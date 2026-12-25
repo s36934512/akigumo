@@ -1,5 +1,4 @@
-import type { HttpBindings } from "@hono/node-server";
-import { OpenAPIHono } from "@hono/zod-openapi";
+import { createRouter } from "#app/infrastructure/http/router.js";
 
 import {
     archiveDownloadProcessor,
@@ -9,9 +8,7 @@ import { createContentDisposition } from "./helper/content-disposition.js";
 import { streamFile } from "./helper/stream-file.js";
 import { downloadRoute, rawRoute } from "./route.js";
 
-const app = new OpenAPIHono<{ Bindings: HttpBindings }>();
-
-export const handleArchiveRaw = app.openapi(rawRoute, async (c) => {
+export const archiveRawRouter = createRouter().openapi(rawRoute, async (c) => {
     const { fileId } = c.req.valid("param");
 
     const result = await archiveRawProcessor(fileId);
@@ -31,25 +28,28 @@ export const handleArchiveRaw = app.openapi(rawRoute, async (c) => {
     );
 });
 
-export const handleArchiveDownload = app.openapi(downloadRoute, async (c) => {
-    const { fileId } = c.req.valid("param");
+export const archiveDownloadRouter = createRouter().openapi(
+    downloadRoute,
+    async (c) => {
+        const { fileId } = c.req.valid("param");
 
-    const result = await archiveDownloadProcessor(fileId);
+        const result = await archiveDownloadProcessor(fileId);
 
-    if (!result) {
-        return c.json({ error: "File not accessible" }, 404);
-    }
+        if (!result) {
+            return c.json({ error: "File not accessible" }, 404);
+        }
 
-    c.header("Content-Type", result.mimeType);
-    c.header(
-        "Content-Disposition",
-        createContentDisposition(result.originalName || "download"),
-    );
+        c.header("Content-Type", result.mimeType);
+        c.header(
+            "Content-Disposition",
+            createContentDisposition(result.originalName || "download"),
+        );
 
-    return streamFile(
-        c,
-        result.filePath,
-        c.req.header("Range"),
-        c.req.header("If-Range"),
-    );
-});
+        return streamFile(
+            c,
+            result.filePath,
+            c.req.header("Range"),
+            c.req.header("If-Range"),
+        );
+    },
+);

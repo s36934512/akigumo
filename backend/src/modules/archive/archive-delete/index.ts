@@ -1,4 +1,4 @@
-import { handleArchiveDelete } from "./api/handler.js";
+import { archiveDeleteRouter } from "./api/handler.js";
 import { archiveDeleteProcessor } from "./core/processor/delete.js";
 import { machine, WORKFLOW_TYPE } from "./machine/machine.js";
 
@@ -12,5 +12,5 @@ export const capability = {
 
     processors: [archiveDeleteProcessor],
 
-    routes: [handleArchiveDelete],
+    routes: [archiveDeleteRouter],
 };

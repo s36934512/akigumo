@@ -2,7 +2,6 @@ import { prisma } from "#app/infrastructure/database/prisma.js";
 import { enqueue } from "#app/infrastructure/search-sync/repository/search-sync-outbox-repository.js";
 
 import type { CreateArchiveInput } from "../api/schema.js";
-import { getInitialArchiveStatus } from "./status.js";
 
 export async function createArchive({ type, name }: CreateArchiveInput) {
     return prisma.$transaction(async (tx) => {
@@ -10,7 +9,6 @@ export async function createArchive({ type, name }: CreateArchiveInput) {
             data: {
                 type,
                 name,
-                status: getInitialArchiveStatus(type),
             },
             select: {
                 id: true,

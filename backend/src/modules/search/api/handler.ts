@@ -1,12 +1,9 @@
-import type { HttpBindings } from "@hono/node-server";
-import { OpenAPIHono } from "@hono/zod-openapi";
+import { createRouter } from "#app/infrastructure/http/router.js";
 
 import { searchGlobal } from "../core/service.js";
 import { route } from "./route.js";
 
-const app = new OpenAPIHono<{ Bindings: HttpBindings }>();
-
-export const handleSearchRoute = app.openapi(route, async (c) => {
+export const globalSearchRouter = createRouter().openapi(route, async (c) => {
     try {
         return c.json(await searchGlobal(c.req.valid("json")), 200);
     } catch (error) {

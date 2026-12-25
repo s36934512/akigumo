@@ -1,18 +1,14 @@
-import type { HttpBindings } from "@hono/node-server";
-import { OpenAPIHono } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
-
-import { prisma } from "#app/infrastructure/database/prisma.js";
+import { createRouter } from "#app/infrastructure/http/router.js";
 import { getArchiveOrderList } from "#app/modules/archive/archive-order/core/service.js";
 import { publishWorkflow } from "#app/workflow/index.js";
+import { createWorkflowStatusHandler } from "#app/workflow/status/handler.js";
 
 import { ARCHIVE_REORDER } from "../core/processor/reorder.js";
 import { WORKFLOW_TYPE } from "../machine/machine.js";
 import { route, statusRoute } from "./route.js";
 
-const app = new OpenAPIHono<{ Bindings: HttpBindings }>();
-
-export const handleArchiveReorder = app.openapi(route, async (c) => {
+export const archiveReorderRouter = createRouter().openapi(route, async (c) => {
     const payload = c.req.valid("json");
     const { collectionRevision, orderedChildIdList } =
         await getArchiveOrderList(payload);
@@ -36,18 +32,7 @@ export const handleArchiveReorder = app.openapi(route, async (c) => {
     return c.json({ workflowId }, 202);
 });
 
-app.openapi(statusRoute, async (c) => {
-    const { workflowId } = c.req.valid("param");
-    const state = await prisma.workflowState.findUnique({
-        where: { id: workflowId, workflowType: WORKFLOW_TYPE },
-        select: { status: true, lastError: true },
-    });
-    if (!state) throw new HTTPException(404);
-    const status =
-        state.status === "SUCCESS"
-            ? "SUCCESS"
-            : state.status === "FAILED" || state.lastError
-              ? "FAILED"
-              : "PENDING";
-    return c.json({ status }, 200);
-});
+export const archiveReorderStatusRouter = createRouter().openapi(
+    statusRoute,
+    createWorkflowStatusHandler(WORKFLOW_TYPE),
+);

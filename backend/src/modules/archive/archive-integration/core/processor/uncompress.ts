@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { defineEventContract } from "#app/contracts/index.js";
 import type { Prisma } from "#app/generated/prisma/client.js";
-import { ArchiveStatus, ArchiveType } from "#app/generated/prisma/enums.js";
+import { ArchiveType } from "#app/generated/prisma/enums.js";
 import { FileCreateInputObjectZodSchema } from "#app/generated/zod/schemas/index.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import * as Paths from "#app/infrastructure/storage/paths.js";
@@ -81,7 +81,6 @@ export const archiveUncompressProcessor = defineProcessor(
                 id: f.id,
                 name: f.originalName,
                 type: ArchiveType.FILE_CONTAINER,
-                status: ArchiveStatus.PROCESSING,
             });
 
             if (!result.success) {
