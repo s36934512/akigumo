@@ -47,34 +47,24 @@ export const PostApiV1ArchiveCoverUpdateResponse = zod.object({
 })
 
 /**
- * 將所有子項目加入每個 Parent，保留原有位置。單一 parent 欄位僅供舊版使用。
+ * 將所有子項目加入每個 Parent，保留原有位置。
  * @summary 將既有 Archive 附加至 Parent
  */
-export const postApiV1ArchiveAttachBodyOneParentListMin = 1;
+export const postApiV1ArchiveAttachBodyParentListMin = 1;
 
-export const postApiV1ArchiveAttachBodyOneChildArchiveIdListMin = 1;
-
-export const postApiV1ArchiveAttachBodyTwoChildArchiveIdListMin = 1;
+export const postApiV1ArchiveAttachBodyChildArchiveIdListMin = 1;
 
 
 
-export const PostApiV1ArchiveAttachBody = zod.union([zod.object({
+export const PostApiV1ArchiveAttachBody = zod.object({
   "parentList": zod.array(zod.union([zod.object({
   "type": zod.enum(['ROOT'])
 }),zod.object({
   "type": zod.enum(['ARCHIVE']),
   "archiveId": zod.uuid()
-})])).min(postApiV1ArchiveAttachBodyOneParentListMin),
-  "childArchiveIdList": zod.array(zod.uuid()).min(postApiV1ArchiveAttachBodyOneChildArchiveIdListMin)
-}),zod.object({
-  "parent": zod.union([zod.object({
-  "type": zod.enum(['ROOT'])
-}),zod.object({
-  "type": zod.enum(['ARCHIVE']),
-  "archiveId": zod.uuid()
-})]),
-  "childArchiveIdList": zod.array(zod.uuid()).min(postApiV1ArchiveAttachBodyTwoChildArchiveIdListMin)
-})])
+})])).min(postApiV1ArchiveAttachBodyParentListMin),
+  "childArchiveIdList": zod.array(zod.uuid()).min(postApiV1ArchiveAttachBodyChildArchiveIdListMin)
+})
 
 export const PostApiV1ArchiveAttachResponse = zod.object({
   "workflowId": zod.uuid()

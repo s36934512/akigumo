@@ -1,6 +1,9 @@
 import type { z } from "zod";
 import { driver } from "#app/infrastructure/database/neo4j.js";
-import { CandidateResponseSchema, type CandidateRequestSchema } from "../api/schema.js";
+import {
+    type CandidateRequestSchema,
+    CandidateResponseSchema,
+} from "./candidates.schema.js";
 
 // Preview only the visible page and retained selections. The worker repeats
 // these checks under the graph lock, including paths that Trash can restore.
@@ -46,7 +49,9 @@ export async function getAttachCandidateList({
         {
             parents: choosingParents,
             fixedIdList,
-            candidateIdList: choosingParents ? ["ROOT", ...candidateIdList] : candidateIdList,
+            candidateIdList: choosingParents
+                ? ["ROOT", ...candidateIdList]
+                : candidateIdList,
             idList: [...new Set([...fixedIdList, ...candidateIdList, "ROOT"])],
         },
     );

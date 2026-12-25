@@ -7,7 +7,7 @@ import {
 import { ArchiveParentSchema } from "#app/modules/archive/schema/index.js";
 import { MachineContextSchema } from "#app/workflow/index.js";
 
-import { ArchiveAttachEvent } from "../core/processor/workflow-input.js";
+import { ArchiveAttachEvent } from "../attach.workflow-input.js";
 
 const ContextSchema = MachineContextSchema.extend({
     parentList: ArchiveParentSchema.array().nullable(),

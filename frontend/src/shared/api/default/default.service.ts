@@ -208,11 +208,11 @@ export class DefaultService {
       );
     }
   /**
- * 將所有子項目加入每個 Parent，保留原有位置。單一 parent 欄位僅供舊版使用。
+ * 將所有子項目加入每個 Parent，保留原有位置。
  * @summary 將既有 Archive 附加至 Parent
  */
  postApiV1ArchiveAttach<TData = PostApiV1ArchiveAttach202>(
-    postApiV1ArchiveAttachBody?: PostApiV1ArchiveAttachBody,
+    postApiV1ArchiveAttachBody: PostApiV1ArchiveAttachBody,
     ) {
       return angularHttp<TData>(
       {url: `/api/v1/archive/attach`, method: 'POST',

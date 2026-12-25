@@ -31,7 +31,7 @@ setupFiles // backend/test/support/services.ts
 
 未靜態辨識
 
-<!-- sourceHash 25a135863a2fcce60d79ac6f4ccb37746c250def5d78c80fecfda94a2de94178 -->
+<!-- sourceHash 6ba3cd757d32271df6f4fca7aa2006a84909fc8305311b47ff49adfa7f742edd -->
 
 <a id="case-20752ead956114345df76b9adb0eb7cda684d30825e20529590ee9a5c31bd103"></a>
 
@@ -66,11 +66,11 @@ setupFiles // backend/test/support/services.ts
 ### Assertions 實際驗證的條件
 
 ```ts
-// L27
-expect((await send(path, input)).status).toBe(400)
 // L28
-expect(await prisma.workflowState.count()).toBe(0)
+expect((await send(path, input)).status).toBe(400)
 // L29
+expect(await prisma.workflowState.count()).toBe(0)
+// L30
 expect(await prisma.outbox.count()).toBe(0)
 ```
 
@@ -86,13 +86,13 @@ expect(await prisma.outbox.count()).toBe(0)
 useBackend()
 ```
 
-<!-- sourceHash 51a049a4bb7f66de251abf88c296fe09fbab4915fb1340f1003ffe6b59efc7af -->
+<!-- sourceHash 0e3629e8f803529ebf00dcead5f3aa079ef03f55fd51fcb4905a14f573310a62 -->
 
 <a id="case-7cd2cd003e7dd0df9a8bf871cc6458e9537ac3ac02aa2bbf1f8f52b63e1202c1"></a>
 
 ## creates a root work, attaches it twice without duplicating or losing either parent, and reorders one scope
 
-待分析 · backend/test/e2e/archive.spec.ts#L32 列 1
+待分析 · backend/test/e2e/archive.spec.ts#L33 列 1
 
 靜態擷取（static）　適用 hooks 未辨識
 
@@ -121,27 +121,30 @@ useBackend()
 ### Assertions 實際驗證的條件
 
 ```ts
-// L41
+// L42
 expect(created).toMatchObject({ status: "SUCCESS", lastError: null })
-// L45
+// L46
 expect(work.status).toBe("DRAFT")
-// L48
+// L49
 expect(
-            (await submit("/archive/attach", { parent, childArchiveIdList }))
+            (await submit("/archive/attach", {
+                parentList: [parent],
+                childArchiveIdList,
+            }))
                 .status,
         ).toBe("SUCCESS")
-// L53
+// L57
 expect(response.status).toBe(200)
-// L54
+// L58
 expect(parentResponse.parse(await response.json()).parentList).toEqual([
         root,
         { ...parent, archiveType: "COLLECTION", name: "Collection" },
     ])
-// L60
-expect(result.status).toBe(200)
-// L63
-expect(await readOrder()).toEqual([sibling, work.id])
 // L64
+expect(result.status).toBe(200)
+// L67
+expect(await readOrder()).toEqual([sibling, work.id])
+// L68
 expect(
         (
             await submit("/archive/reorder", {
@@ -150,9 +153,9 @@ expect(
             })
         ).status,
     ).toBe("SUCCESS")
-// L72
+// L76
 expect(await readOrder()).toEqual([work.id, sibling])
-// L73
+// L77
 expect(await prisma.archive.count()).toBe(3)
 ```
 
@@ -162,25 +165,25 @@ expect(await prisma.archive.count()).toBe(3)
 
 ### 尚未解析的資訊
 
-- L33　無法靜態確認 parentId 的值
+- L34　無法靜態確認 parentId 的值
 
 ```ts
 await seedArchive("Collection", "COLLECTION")
 ```
 
-- L34　無法靜態確認 sibling 的值
+- L35　無法靜態確認 sibling 的值
 
 ```ts
 await seedArchive("Sibling")
 ```
 
-- L36　無法靜態確認 parent 的值
+- L37　無法靜態確認 parent 的值
 
 ```ts
 archiveParent(parentId)
 ```
 
-- L37　無法靜態確認 created 的值
+- L38　無法靜態確認 created 的值
 
 ```ts
 await submit("/archive/create", {
@@ -189,7 +192,7 @@ await submit("/archive/create", {
     })
 ```
 
-- L42　無法靜態確認 work 的值
+- L43　無法靜態確認 work 的值
 
 ```ts
 await prisma.archive.findFirstOrThrow({
@@ -197,25 +200,25 @@ await prisma.archive.findFirstOrThrow({
     })
 ```
 
-- L46　無法靜態確認 childArchiveIdList 的值
+- L47　無法靜態確認 childArchiveIdList 的值
 
 ```ts
 [work.id]
 ```
 
-- L47　可變測資
+- L48　可變測資
 
 ```ts
 n = 0
 ```
 
-- L52　無法靜態確認 response 的值
+- L56　無法靜態確認 response 的值
 
 ```ts
 await send("/archive/parents", { archiveId: work.id })
 ```
 
-- L59　無法靜態確認 result 的值
+- L63　無法靜態確認 result 的值
 
 ```ts
 await send("/archive/order-list", { parent })
@@ -227,13 +230,13 @@ await send("/archive/order-list", { parent })
 useBackend()
 ```
 
-<!-- sourceHash 2d97a25c681ddd089399fff445c82245b8ad59c0d8a7cbde6c3e65822ce7354e -->
+<!-- sourceHash 6e61e5d14d2befa320261f2475cf17dc50e2b7e806cf3c416011e99fd6bd14e6 -->
 
 <a id="case-3f4a89aff341f9d5b41351f5a60de16419fb885e4c88dbb8602b0f347522b96a"></a>
 
 ## attaching an ancestor must not create a containment cycle
 
-待分析 · backend/test/e2e/archive.spec.ts#L76 列 1
+待分析 · backend/test/e2e/archive.spec.ts#L80 列 1
 
 靜態擷取（static）　適用 hooks 未辨識
 
@@ -262,7 +265,7 @@ useBackend()
 ### Assertions 實際驗證的條件
 
 ```ts
-// L88
+// L92
 expect({ cycles: records.length, status: outcome.status }).toEqual({
         cycles: 0,
         status: "FAILED",
@@ -275,28 +278,28 @@ expect({ cycles: records.length, status: outcome.status }).toEqual({
 
 ### 尚未解析的資訊
 
-- L77　無法靜態確認 a 的值
+- L81　無法靜態確認 a 的值
 
 ```ts
 await seedArchive("A", "COLLECTION")
 ```
 
-- L78　無法靜態確認 b 的值
+- L82　無法靜態確認 b 的值
 
 ```ts
 await seedArchive("B", "COLLECTION")
 ```
 
-- L80　無法靜態確認 outcome 的值
+- L84　無法靜態確認 outcome 的值
 
 ```ts
 await submit("/archive/attach", {
-        parent: archiveParent(b),
+        parentList: [archiveParent(b)],
         childArchiveIdList: [a],
     })
 ```
 
-- L84　無法靜態確認 { records } 的值
+- L88　無法靜態確認 { records } 的值
 
 ```ts
 await driver.executeQuery(
@@ -317,7 +320,7 @@ useBackend()
 
 ## missing Archive detail follows the documented 404 response
 
-待分析 · backend/test/e2e/archive.spec.ts#L94 列 1
+待分析 · backend/test/e2e/archive.spec.ts#L98 列 1
 
 靜態擷取（static）　適用 hooks 未辨識
 
@@ -346,7 +349,7 @@ useBackend()
 ### Assertions 實際驗證的條件
 
 ```ts
-// L95
+// L99
 expect(
         (await send("/archive/id", { archiveId: randomUUID() })).status,
     ).toBe(404)
@@ -370,7 +373,7 @@ useBackend()
 
 ## deleting a subtree preserves the external parent's shared descendants and a prior batch
 
-待分析 · backend/test/e2e/archive.spec.ts#L100 列 1
+待分析 · backend/test/e2e/archive.spec.ts#L104 列 1
 
 靜態擷取（static）　適用 hooks 未辨識
 
@@ -399,16 +402,16 @@ useBackend()
 ### Assertions 實際驗證的條件
 
 ```ts
-// L118
-expect(outcome.status).toBe("SUCCESS")
 // L122
+expect(outcome.status).toBe("SUCCESS")
+// L126
 expect(batch).toMatchObject({
         parentType: "ROOT",
         itemList: [{ archiveId: a, resolution: null }],
     })
-// L130
+// L134
 expect(edgeList).toHaveLength(6)
-// L131
+// L135
 expect(edgeList).toEqual(
         expect.arrayContaining([
             { parent: "ROOT", child: a, batch: batch.id, deleted: true },
@@ -427,43 +430,43 @@ expect(edgeList).toEqual(
 
 ### 尚未解析的資訊
 
-- L101　無法靜態確認 a 的值
+- L105　無法靜態確認 a 的值
 
 ```ts
 await seedArchive("Deleted", "COLLECTION")
 ```
 
-- L102　無法靜態確認 b 的值
+- L106　無法靜態確認 b 的值
 
 ```ts
 await seedArchive("Outside", "COLLECTION")
 ```
 
-- L103　無法靜態確認 shared 的值
+- L107　無法靜態確認 shared 的值
 
 ```ts
 await seedArchive("Shared", "SERIES")
 ```
 
-- L104　無法靜態確認 leaf 的值
+- L108　無法靜態確認 leaf 的值
 
 ```ts
 await seedArchive("Leaf")
 ```
 
-- L105　無法靜態確認 old 的值
+- L109　無法靜態確認 old 的值
 
 ```ts
 await seedArchive("Older")
 ```
 
-- L106　無法靜態確認 oldBatch 的值
+- L110　無法靜態確認 oldBatch 的值
 
 ```ts
 randomUUID()
 ```
 
-- L113　無法靜態確認 outcome 的值
+- L117　無法靜態確認 outcome 的值
 
 ```ts
 await submit(
@@ -473,7 +476,7 @@ await submit(
     )
 ```
 
-- L119　無法靜態確認 batch 的值
+- L123　無法靜態確認 batch 的值
 
 ```ts
 await prisma.archiveDeletion.findFirstOrThrow({
@@ -481,7 +484,7 @@ await prisma.archiveDeletion.findFirstOrThrow({
     })
 ```
 
-- L126　無法靜態確認 { records } 的值
+- L130　無法靜態確認 { records } 的值
 
 ```ts
 await driver.executeQuery(
@@ -489,7 +492,7 @@ await driver.executeQuery(
     )
 ```
 
-- L129　無法靜態確認 edgeList 的值
+- L133　無法靜態確認 edgeList 的值
 
 ```ts
 records.map((r) => r.toObject())
@@ -507,7 +510,7 @@ useBackend()
 
 ## partial restore reactivates only requested placements and reconciles the relational ledger
 
-待分析 · backend/test/e2e/archive.spec.ts#L142 列 1
+待分析 · backend/test/e2e/archive.spec.ts#L146 列 1
 
 靜態擷取（static）　適用 hooks 未辨識
 
@@ -536,20 +539,20 @@ useBackend()
 ### Assertions 實際驗證的條件
 
 ```ts
-// L162
+// L166
 expect(records.map((r) => r.toObject())).toEqual([
         { id: a, batch: null, deleted: false },
         { id: b, batch: batch.id, deleted: true },
         { id: other, batch: otherId, deleted: true },
     ])
-// L167
-expect.soft(outcome).toMatchObject({ status: "SUCCESS", lastError: null })
 // L171
+expect.soft(outcome).toMatchObject({ status: "SUCCESS", lastError: null })
+// L175
 expect(itemList.find((item) => item.archiveId === a)).toMatchObject({
         resolution: "RESTORED",
         resolvedAt: expect.any(Date),
     })
-// L175
+// L179
 expect(itemList.find((item) => item.archiveId === b)).toMatchObject({
         resolution: null,
         resolvedAt: null,
@@ -562,25 +565,25 @@ expect(itemList.find((item) => item.archiveId === b)).toMatchObject({
 
 ### 尚未解析的資訊
 
-- L143　無法靜態確認 a 的值
+- L147　無法靜態確認 a 的值
 
 ```ts
 await seedArchive("A")
 ```
 
-- L144　無法靜態確認 b 的值
+- L148　無法靜態確認 b 的值
 
 ```ts
 await seedArchive("B")
 ```
 
-- L145　無法靜態確認 other 的值
+- L149　無法靜態確認 other 的值
 
 ```ts
 await seedArchive("Earlier")
 ```
 
-- L146　無法靜態確認 batch 的值
+- L150　無法靜態確認 batch 的值
 
 ```ts
 await prisma.archiveDeletion.create({
@@ -591,13 +594,13 @@ await prisma.archiveDeletion.create({
     })
 ```
 
-- L152　無法靜態確認 otherId 的值
+- L156　無法靜態確認 otherId 的值
 
 ```ts
 randomUUID()
 ```
 
-- L156　無法靜態確認 outcome 的值
+- L160　無法靜態確認 outcome 的值
 
 ```ts
 await submit("/archive/restore", [
@@ -605,7 +608,7 @@ await submit("/archive/restore", [
     ])
 ```
 
-- L159　無法靜態確認 { records } 的值
+- L163　無法靜態確認 { records } 的值
 
 ```ts
 await driver.executeQuery(
@@ -613,7 +616,7 @@ await driver.executeQuery(
     )
 ```
 
-- L168　無法靜態確認 itemList 的值
+- L172　無法靜態確認 itemList 的值
 
 ```ts
 await prisma.archiveDeletionItem.findMany({
@@ -633,7 +636,7 @@ useBackend()
 
 ## out-of-scope exclusion leaves the entire batch deleted
 
-待分析 · backend/test/e2e/archive.spec.ts#L180 列 1
+待分析 · backend/test/e2e/archive.spec.ts#L184 列 1
 
 靜態擷取（static）　適用 hooks 未辨識
 
@@ -662,11 +665,11 @@ useBackend()
 ### Assertions 實際驗證的條件
 
 ```ts
-// L189
+// L193
 expect(outcome.status).toBe("FAILED")
-// L194
+// L198
 expect(records.map((r) => r.get("batch"))).toEqual([batch.id])
-// L195
+// L199
 expect(await prisma.archiveDeletionItem.findFirst()).toMatchObject({
         archiveId: id,
         resolvedAt: null,
@@ -679,13 +682,13 @@ expect(await prisma.archiveDeletionItem.findFirst()).toMatchObject({
 
 ### 尚未解析的資訊
 
-- L181　無法靜態確認 id 的值
+- L185　無法靜態確認 id 的值
 
 ```ts
 await seedArchive("A")
 ```
 
-- L182　無法靜態確認 batch 的值
+- L186　無法靜態確認 batch 的值
 
 ```ts
 await prisma.archiveDeletion.create({
@@ -693,7 +696,7 @@ await prisma.archiveDeletion.create({
     })
 ```
 
-- L186　無法靜態確認 outcome 的值
+- L190　無法靜態確認 outcome 的值
 
 ```ts
 await submit("/archive/restore", [
@@ -701,7 +704,7 @@ await submit("/archive/restore", [
     ])
 ```
 
-- L190　無法靜態確認 { records } 的值
+- L194　無法靜態確認 { records } 的值
 
 ```ts
 await driver.executeQuery(
@@ -722,7 +725,7 @@ useBackend()
 
 ## create respects the current parent picker restriction %s → %s
 
-待分析 · backend/test/e2e/archive.spec.ts#L201 列 1 · each
+待分析 · backend/test/e2e/archive.spec.ts#L205 列 1 · each
 
 靜態擷取（static）　適用 hooks 未辨識
 
@@ -738,7 +741,7 @@ useBackend()
 [
   {
     "name": "參數表",
-    "line": 201,
+    "line": 205,
     "value": [
       [
         "WORK",
@@ -768,7 +771,7 @@ useBackend()
 ### Assertions 實際驗證的條件
 
 ```ts
-// L218
+// L222
 expect(records).toHaveLength(0)
 ```
 
@@ -778,13 +781,13 @@ expect(records).toHaveLength(0)
 
 ### 尚未解析的資訊
 
-- L207　無法靜態確認 parentId 的值
+- L211　無法靜態確認 parentId 的值
 
 ```ts
 await seedArchive("Parent", parentType)
 ```
 
-- L214　無法靜態確認 { records } 的值
+- L218　無法靜態確認 { records } 的值
 
 ```ts
 await driver.executeQuery(
@@ -805,7 +808,7 @@ useBackend()
 
 ## create supports a WORK shared by SERIES and COLLECTION without implicit ROOT
 
-待分析 · backend/test/e2e/archive.spec.ts#L221 列 1
+待分析 · backend/test/e2e/archive.spec.ts#L225 列 1
 
 靜態擷取（static）　適用 hooks 未辨識
 
@@ -834,9 +837,9 @@ useBackend()
 ### Assertions 實際驗證的條件
 
 ```ts
-// L232
+// L236
 expect(outcome.status).toBe("SUCCESS")
-// L237
+// L241
 expect(parentResponse.parse(await response.json()).parentList).toEqual([
         {
             ...archiveParent(collection),
@@ -853,25 +856,25 @@ expect(parentResponse.parse(await response.json()).parentList).toEqual([
 
 ### 尚未解析的資訊
 
-- L222　無法靜態確認 series 的值
+- L226　無法靜態確認 series 的值
 
 ```ts
 await seedArchive("Series", "SERIES")
 ```
 
-- L223　無法靜態確認 collection 的值
+- L227　無法靜態確認 collection 的值
 
 ```ts
 await seedArchive("Collection", "COLLECTION")
 ```
 
-- L226　無法靜態確認 parentList 的值
+- L230　無法靜態確認 parentList 的值
 
 ```ts
 [archiveParent(series), archiveParent(collection)]
 ```
 
-- L227　無法靜態確認 outcome 的值
+- L231　無法靜態確認 outcome 的值
 
 ```ts
 await submit("/archive/create", {
@@ -881,7 +884,7 @@ await submit("/archive/create", {
     })
 ```
 
-- L233　無法靜態確認 work 的值
+- L237　無法靜態確認 work 的值
 
 ```ts
 await prisma.archive.findFirstOrThrow({
@@ -889,7 +892,7 @@ await prisma.archive.findFirstOrThrow({
     })
 ```
 
-- L236　無法靜態確認 response 的值
+- L240　無法靜態確認 response 的值
 
 ```ts
 await send("/archive/parents", { archiveId: work.id })
@@ -907,7 +910,7 @@ useBackend()
 
 ## reorder accepts the complete active list even with a deleted placement
 
-待分析 · backend/test/e2e/archive.spec.ts#L246 列 1
+待分析 · backend/test/e2e/archive.spec.ts#L250 列 1
 
 靜態擷取（static）　適用 hooks 未辨識
 
@@ -936,9 +939,9 @@ useBackend()
 ### Assertions 實際驗證的條件
 
 ```ts
-// L257
+// L261
 expect(await order()).toEqual([a, c])
-// L262
+// L266
 expect({ status: result.status, order: await order() }).toEqual({
         status: "SUCCESS",
         order: [c, a],
@@ -951,25 +954,25 @@ expect({ status: result.status, order: await order() }).toEqual({
 
 ### 尚未解析的資訊
 
-- L247　無法靜態確認 a 的值
+- L251　無法靜態確認 a 的值
 
 ```ts
 await seedArchive("A")
 ```
 
-- L248　無法靜態確認 b 的值
+- L252　無法靜態確認 b 的值
 
 ```ts
 await seedArchive("B")
 ```
 
-- L249　無法靜態確認 c 的值
+- L253　無法靜態確認 c 的值
 
 ```ts
 await seedArchive("C")
 ```
 
-- L258　無法靜態確認 result 的值
+- L262　無法靜態確認 result 的值
 
 ```ts
 await submit("/archive/reorder", {
@@ -990,7 +993,7 @@ useBackend()
 
 ## concurrent reorders of the same snapshot commit once under the parent lock
 
-待分析 · backend/test/e2e/archive.spec.ts#L268 列 1
+待分析 · backend/test/e2e/archive.spec.ts#L272 列 1
 
 靜態擷取（static）　適用 hooks 未辨識
 
@@ -1006,7 +1009,7 @@ useBackend()
 [
   {
     "name": "workflowIdList",
-    "line": 281,
+    "line": 285,
     "value": []
   }
 ]
@@ -1027,16 +1030,16 @@ useBackend()
 ### Assertions 實際驗證的條件
 
 ```ts
-// L291
+// L295
 expect(response.status).toBe(202)
-// L304
+// L308
 expect
         .poll(async () => (await readStatusList()).sort(), {
             timeout: 15000,
             interval: 200,
         })
         .toEqual(["FAILED", "SUCCESS"])
-// L312
+// L316
 expect(await order.json()).toEqual({
         collectionRevision: "2",
         orderedChildIdList: orderList[winner],
@@ -1049,37 +1052,37 @@ expect(await order.json()).toEqual({
 
 ### 尚未解析的資訊
 
-- L269　無法靜態確認 a 的值
+- L273　無法靜態確認 a 的值
 
 ```ts
 await seedArchive("A")
 ```
 
-- L270　無法靜態確認 b 的值
+- L274　無法靜態確認 b 的值
 
 ```ts
 await seedArchive("B")
 ```
 
-- L271　無法靜態確認 c 的值
+- L275　無法靜態確認 c 的值
 
 ```ts
 await seedArchive("C")
 ```
 
-- L275　無法靜態確認 session 的值
+- L279　無法靜態確認 session 的值
 
 ```ts
 driver.session()
 ```
 
-- L276　無法靜態確認 tx 的值
+- L280　無法靜態確認 tx 的值
 
 ```ts
 session.beginTransaction()
 ```
 
-- L277　無法靜態確認 orderList 的值
+- L281　無法靜態確認 orderList 的值
 
 ```ts
 [
@@ -1088,7 +1091,7 @@ session.beginTransaction()
     ]
 ```
 
-- L286　無法靜態確認 response 的值
+- L290　無法靜態確認 response 的值
 
 ```ts
 await send("/archive/reorder", {
@@ -1098,13 +1101,13 @@ await send("/archive/reorder", {
             })
 ```
 
-- L310　無法靜態確認 winner 的值
+- L314　無法靜態確認 winner 的值
 
 ```ts
 (await readStatusList()).indexOf("SUCCESS")
 ```
 
-- L311　無法靜態確認 order 的值
+- L315　無法靜態確認 order 的值
 
 ```ts
 await send("/archive/order-list", { parent: root })
@@ -1122,7 +1125,7 @@ useBackend()
 
 ## reorder commits one revision, isolates shared placements and rejects stale or foreign IDs
 
-待分析 · backend/test/e2e/archive.spec.ts#L318 列 1
+待分析 · backend/test/e2e/archive.spec.ts#L322 列 1
 
 靜態擷取（static）　適用 hooks 未辨識
 
@@ -1151,28 +1154,28 @@ useBackend()
 ### Assertions 實際驗證的條件
 
 ```ts
-// L342
+// L346
 expect(snapshot.orderedChildIdList).toEqual(idList)
-// L359
+// L363
 expect(await (await get("/archive/reorder/" + result.id)).json()).toEqual({
         status: "SUCCESS",
     })
-// L362
+// L366
 expect(await readOrder(parentId)).toEqual({
         collectionRevision: "2",
         orderedChildIdList: input.orderedArchiveIdList,
     })
-// L366
+// L370
 expect(await readOrder(otherId)).toEqual(snapshot)
-// L367
+// L371
 expect((await readPage(cursor)).status).toBe(409)
-// L376
+// L380
 expect(records).toHaveLength(1)
-// L377
+// L381
 expect(
         (await send("/archive/reorder", { ...input, orderedArchiveIdList: idList })).status,
     ).toBe(409)
-// L384
+// L388
 expect(
             (
                 await send("/archive/reorder", {
@@ -1182,9 +1185,9 @@ expect(
                 })
             ).status,
         ).toBe(409)
-// L394
+// L398
 expect(await prisma.workflowState.count()).toBe(1)
-// L395
+// L399
 expect((await readOrder(parentId)).orderedChildIdList).toEqual(input.orderedArchiveIdList)
 ```
 
@@ -1194,55 +1197,55 @@ expect((await readOrder(parentId)).orderedChildIdList).toEqual(input.orderedArch
 
 ### 尚未解析的資訊
 
-- L319　無法靜態確認 parentId 的值
+- L323　無法靜態確認 parentId 的值
 
 ```ts
 await seedArchive("Parent", "COLLECTION")
 ```
 
-- L320　無法靜態確認 otherId 的值
+- L324　無法靜態確認 otherId 的值
 
 ```ts
 await seedArchive("Other", "COLLECTION")
 ```
 
-- L321　無法靜態確認 parent 的值
+- L325　無法靜態確認 parent 的值
 
 ```ts
 archiveParent(parentId)
 ```
 
-- L322　無法靜態確認 idList 的值
+- L326　無法靜態確認 idList 的值
 
 ```ts
 await Promise.all(["A", "B", "C", "D"].map((name) => seedArchive(name)))
 ```
 
-- L323　無法靜態確認 [a, b, c, d] 的值
+- L327　無法靜態確認 [a, b, c, d] 的值
 
 ```ts
 idList
 ```
 
-- L328　無法靜態確認 fileId 的值
+- L332　無法靜態確認 fileId 的值
 
 ```ts
 randomUUID()
 ```
 
-- L341　無法靜態確認 snapshot 的值
+- L345　無法靜態確認 snapshot 的值
 
 ```ts
 await readOrder(parentId)
 ```
 
-- L352　無法靜態確認 cursor 的值
+- L356　無法靜態確認 cursor 的值
 
 ```ts
 (await (await readPage()).json()).data.pagination.nextCursor
 ```
 
-- L353　無法靜態確認 input 的值
+- L357　無法靜態確認 input 的值
 
 ```ts
 {
@@ -1252,13 +1255,13 @@ await readOrder(parentId)
     }
 ```
 
-- L358　無法靜態確認 result 的值
+- L362　無法靜態確認 result 的值
 
 ```ts
 await submit("/archive/reorder", input)
 ```
 
-- L368　無法靜態確認 { records } 的值
+- L372　無法靜態確認 { records } 的值
 
 ```ts
 await driver.executeQuery(
@@ -1283,7 +1286,7 @@ useBackend()
 
 ## a membership change invalidates an HTTP cursor, malformed input is a client error
 
-待分析 · backend/test/e2e/archive.spec.ts#L398 列 1
+待分析 · backend/test/e2e/archive.spec.ts#L402 列 1
 
 靜態擷取（static）　適用 hooks 未辨識
 
@@ -1312,9 +1315,9 @@ useBackend()
 ### Assertions 實際驗證的條件
 
 ```ts
-// L407
+// L411
 expect(first.status).toBe(200)
-// L409
+// L413
 expect(page).toMatchObject({
         type: "LIST_ARCHIVE",
         data: {
@@ -1327,15 +1330,15 @@ expect(page).toMatchObject({
             pagination: { total: 2, nextCursor: expect.any(String) },
         },
     })
-// L421
+// L425
 expect((await read("bad")).status).toBe(400)
-// L422
+// L426
 expect(
         (await submit("/archive/create", { name: "New", type: "WORK" })).status,
     ).toBe("SUCCESS")
-// L426
+// L430
 expect(stale.status).toBe(409)
-// L427
+// L431
 expect(await stale.text()).toBe("CURSOR_STALE")
 ```
 
@@ -1345,37 +1348,37 @@ expect(await stale.text()).toBe("CURSOR_STALE")
 
 ### 尚未解析的資訊
 
-- L399　無法靜態確認 a 的值
+- L403　無法靜態確認 a 的值
 
 ```ts
 await seedArchive("A")
 ```
 
-- L400　無法靜態確認 b 的值
+- L404　無法靜態確認 b 的值
 
 ```ts
 await seedArchive("B")
 ```
 
-- L403　無法靜態確認 query 的值
+- L407　無法靜態確認 query 的值
 
 ```ts
 { type: "LIST_ARCHIVE", scope: root, pageSize: 1 }
 ```
 
-- L406　無法靜態確認 first 的值
+- L410　無法靜態確認 first 的值
 
 ```ts
 await read()
 ```
 
-- L408　無法靜態確認 page 的值
+- L412　無法靜態確認 page 的值
 
 ```ts
 await first.json()
 ```
 
-- L425　無法靜態確認 stale 的值
+- L429　無法靜態確認 stale 的值
 
 ```ts
 await read(page.data.pagination.nextCursor)
@@ -1393,7 +1396,7 @@ useBackend()
 
 ## cover update persists the selected order and clearing restores placement order
 
-待分析 · backend/test/e2e/archive.spec.ts#L429 列 1
+待分析 · backend/test/e2e/archive.spec.ts#L433 列 1
 
 靜態擷取（static）　適用 hooks 未辨識
 
@@ -1422,7 +1425,7 @@ useBackend()
 ### Assertions 實際驗證的條件
 
 ```ts
-// L445
+// L449
 expect(
             (
                 await submit("/archive/cover/update", {
@@ -1431,12 +1434,12 @@ expect(
                 })
             ).status,
         ).toBe("SUCCESS")
-// L455
+// L459
 expect(await update([b, a])).toMatchObject({
         custom: true,
         coverList: [{ containerId: b }, { containerId: a }],
     })
-// L459
+// L463
 expect(await update([])).toMatchObject({
         custom: false,
         coverList: [{ containerId: a }],
@@ -1449,25 +1452,25 @@ expect(await update([])).toMatchObject({
 
 ### 尚未解析的資訊
 
-- L430　無法靜態確認 archiveId 的值
+- L434　無法靜態確認 archiveId 的值
 
 ```ts
 await seedArchive("Work")
 ```
 
-- L431　無法靜態確認 a 的值
+- L435　無法靜態確認 a 的值
 
 ```ts
 await seedArchive("A", "FILE_CONTAINER")
 ```
 
-- L432　無法靜態確認 b 的值
+- L436　無法靜態確認 b 的值
 
 ```ts
 await seedArchive("B", "FILE_CONTAINER")
 ```
 
-- L436　無法靜態確認 file 的值
+- L440　無法靜態確認 file 的值
 
 ```ts
 await prisma.file.create({
@@ -1487,7 +1490,7 @@ useBackend()
 
 ## attach previews and commits the complete product once with independent positions
 
-待分析 · backend/test/e2e/archive.spec.ts#L465 列 1
+待分析 · backend/test/e2e/archive.spec.ts#L469 列 1
 
 靜態擷取（static）　適用 hooks 未辨識
 
@@ -1516,9 +1519,9 @@ useBackend()
 ### Assertions 實際驗證的條件
 
 ```ts
-// L478
+// L482
 expect(preview.status).toBe(200)
-// L479
+// L483
 expect(await preview.json()).toMatchObject({
         candidateList: expect.arrayContaining([
             { id: "ROOT", existingCount: 2 },
@@ -1526,7 +1529,7 @@ expect(await preview.json()).toMatchObject({
             { id: b, existingCount: 0 },
         ]),
     })
-// L490
+// L494
 expect(await children.json()).toEqual({
         targetNameList: ["B"],
         candidateList: expect.arrayContaining([
@@ -1534,13 +1537,13 @@ expect(await children.json()).toEqual({
             { id: y, existingCount: 0 },
         ]),
     })
-// L499
+// L503
 expect(state.status).toBe("SUCCESS")
-// L500
+// L504
 expect(await (await get("/archive/attach/" + state.id)).json()).toEqual({
             status: "SUCCESS",
         })
-// L511
+// L515
 expect(records.map((r) => [...r.values()])).toEqual([
         ["A", "X", "a5", 2],
         ["A", "Y", "a6", 2],
@@ -1555,43 +1558,43 @@ expect(records.map((r) => [...r.values()])).toEqual([
 
 ### 尚未解析的資訊
 
-- L466　無法靜態確認 a 的值
+- L470　無法靜態確認 a 的值
 
 ```ts
 await seedArchive("A", "COLLECTION")
 ```
 
-- L467　無法靜態確認 b 的值
+- L471　無法靜態確認 b 的值
 
 ```ts
 await seedArchive("B", "SERIES")
 ```
 
-- L468　無法靜態確認 x 的值
+- L472　無法靜態確認 x 的值
 
 ```ts
 await seedArchive("X")
 ```
 
-- L469　無法靜態確認 y 的值
+- L473　無法靜態確認 y 的值
 
 ```ts
 await seedArchive("Y")
 ```
 
-- L472　無法靜態確認 childArchiveIdList 的值
+- L476　無法靜態確認 childArchiveIdList 的值
 
 ```ts
 [x, y]
 ```
 
-- L473　無法靜態確認 parentList 的值
+- L477　無法靜態確認 parentList 的值
 
 ```ts
 [archiveParent(a), archiveParent(b)]
 ```
 
-- L474　無法靜態確認 preview 的值
+- L478　無法靜態確認 preview 的值
 
 ```ts
 await send("/archive/attach/candidates", {
@@ -1600,7 +1603,7 @@ await send("/archive/attach/candidates", {
     })
 ```
 
-- L486　無法靜態確認 children 的值
+- L490　無法靜態確認 children 的值
 
 ```ts
 await send("/archive/attach/candidates", {
@@ -1609,19 +1612,19 @@ await send("/archive/attach/candidates", {
     })
 ```
 
-- L497　可變測資
+- L501　可變測資
 
 ```ts
 i = 0
 ```
 
-- L498　無法靜態確認 state 的值
+- L502　無法靜態確認 state 的值
 
 ```ts
 await submit("/archive/attach", { parentList, childArchiveIdList })
 ```
 
-- L504　無法靜態確認 { records } 的值
+- L508　無法靜態確認 { records } 的值
 
 ```ts
 await driver.executeQuery(
@@ -1645,7 +1648,7 @@ useBackend()
 
 ## attach rejects a mixed invalid batch and keeps Trash markers and revisions intact
 
-待分析 · backend/test/e2e/archive.spec.ts#L519 列 1
+待分析 · backend/test/e2e/archive.spec.ts#L523 列 1
 
 靜態擷取（static）　適用 hooks 未辨識
 
@@ -1674,13 +1677,13 @@ useBackend()
 ### Assertions 實際驗證的條件
 
 ```ts
-// L544
-expect(state.status).toBe("FAILED")
 // L548
+expect(state.status).toBe("FAILED")
+// L552
 expect(records[0].get("markerList")).toEqual([deletionId])
-// L549
+// L553
 expect(Number(records[0].get("total"))).toBe(4)
-// L550
+// L554
 expect(Number(records[0].get("rev"))).toBe(1)
 ```
 
@@ -1690,55 +1693,55 @@ expect(Number(records[0].get("rev"))).toBe(1)
 
 ### 尚未解析的資訊
 
-- L520　無法靜態確認 a 的值
+- L524　無法靜態確認 a 的值
 
 ```ts
 await seedArchive("A", "COLLECTION")
 ```
 
-- L521　無法靜態確認 b 的值
+- L525　無法靜態確認 b 的值
 
 ```ts
 await seedArchive("B", "COLLECTION")
 ```
 
-- L522　無法靜態確認 c 的值
+- L526　無法靜態確認 c 的值
 
 ```ts
 await seedArchive("C", "COLLECTION")
 ```
 
-- L523　無法靜態確認 d 的值
+- L527　無法靜態確認 d 的值
 
 ```ts
 await seedArchive("D", "COLLECTION")
 ```
 
-- L524　無法靜態確認 work 的值
+- L528　無法靜態確認 work 的值
 
 ```ts
 await seedArchive("Work")
 ```
 
-- L525　無法靜態確認 series 的值
+- L529　無法靜態確認 series 的值
 
 ```ts
 await seedArchive("Series", "SERIES")
 ```
 
-- L526　無法靜態確認 file 的值
+- L530　無法靜態確認 file 的值
 
 ```ts
 await seedArchive("File", "FILE_CONTAINER")
 ```
 
-- L527　無法靜態確認 deletionId 的值
+- L531　無法靜態確認 deletionId 的值
 
 ```ts
 randomUUID()
 ```
 
-- L540　無法靜態確認 state 的值
+- L544　無法靜態確認 state 的值
 
 ```ts
 await submit("/archive/attach", {
@@ -1747,7 +1750,7 @@ await submit("/archive/attach", {
         })
 ```
 
-- L546　無法靜態確認 { records } 的值
+- L550　無法靜態確認 { records } 的值
 
 ```ts
 await driver.executeQuery(`MATCH (p)-[r:CONTAINS]->(c:Archive)
@@ -1766,7 +1769,7 @@ useBackend()
 
 ## attach serializes opposite concurrent edges and rejects a cycle across disjoint writes
 
-待分析 · backend/test/e2e/archive.spec.ts#L553 列 1
+待分析 · backend/test/e2e/archive.spec.ts#L557 列 1
 
 靜態擷取（static）　適用 hooks 未辨識
 
@@ -1795,7 +1798,7 @@ useBackend()
 ### Assertions 實際驗證的條件
 
 ```ts
-// L570
+// L574
 expect(resultList.map((result) => result.status).sort()).toEqual(["FAILED", "SUCCESS"])
 ```
 
@@ -1805,7 +1808,7 @@ expect(resultList.map((result) => result.status).sort()).toEqual(["FAILED", "SUC
 
 ### 尚未解析的資訊
 
-- L554　無法靜態確認 [a, b, c, d] 的值
+- L558　無法靜態確認 [a, b, c, d] 的值
 
 ```ts
 await Promise.all(
@@ -1813,7 +1816,7 @@ await Promise.all(
     )
 ```
 
-- L559　無法靜態確認 resultList 的值
+- L563　無法靜態確認 resultList 的值
 
 ```ts
 await Promise.all(
@@ -1841,7 +1844,7 @@ useBackend()
 
 ## attach handles one child with multiple parents and one parent with multiple children
 
-待分析 · backend/test/e2e/archive.spec.ts#L573 列 1
+待分析 · backend/test/e2e/archive.spec.ts#L577 列 1
 
 靜態擷取（static）　適用 hooks 未辨識
 
@@ -1870,7 +1873,7 @@ useBackend()
 ### Assertions 實際驗證的條件
 
 ```ts
-// L579
+// L583
 expect(
         (
             await submit("/archive/attach", {
@@ -1879,14 +1882,14 @@ expect(
             })
         ).status,
     ).toBe("SUCCESS")
-// L587
+// L591
 expect(
         (await submit("/archive/attach", { parentList: [parent], childArchiveIdList: [x, y] }))
             .status,
     ).toBe("SUCCESS")
-// L592
+// L596
 expect(parentResponse.parse(await response.json()).parentList).toHaveLength(3)
-// L594
+// L598
 expect(orderResponse.parse(await order.json()).orderedChildIdList).toEqual([x, y])
 ```
 
@@ -1896,43 +1899,43 @@ expect(orderResponse.parse(await order.json()).orderedChildIdList).toEqual([x, y
 
 ### 尚未解析的資訊
 
-- L574　無法靜態確認 a 的值
+- L578　無法靜態確認 a 的值
 
 ```ts
 await seedArchive("A", "COLLECTION")
 ```
 
-- L575　無法靜態確認 b 的值
+- L579　無法靜態確認 b 的值
 
 ```ts
 await seedArchive("B", "SERIES")
 ```
 
-- L576　無法靜態確認 x 的值
+- L580　無法靜態確認 x 的值
 
 ```ts
 await seedArchive("X")
 ```
 
-- L577　無法靜態確認 y 的值
+- L581　無法靜態確認 y 的值
 
 ```ts
 await seedArchive("Y")
 ```
 
-- L578　無法靜態確認 parent 的值
+- L582　無法靜態確認 parent 的值
 
 ```ts
 archiveParent(a)
 ```
 
-- L591　無法靜態確認 response 的值
+- L595　無法靜態確認 response 的值
 
 ```ts
 await send("/archive/parents", { archiveId: x })
 ```
 
-- L593　無法靜態確認 order 的值
+- L597　無法靜態確認 order 的值
 
 ```ts
 await send("/archive/order-list", { parent })

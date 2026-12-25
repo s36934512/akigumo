@@ -9,11 +9,11 @@ import {
     handleRetryableError,
 } from "#app/kernel/execution/failure.js";
 import { createDispatcher, type Task } from "#app/kernel/index.js";
-import { archiveAttachWorkflowInputProcessor } from "#app/modules/archive/archive-attach/core/processor/workflow-input.js";
+import { archiveAttachWorkflowInputProcessor } from "#app/modules/archive/archive-attach/attach/attach.workflow-input.js";
 import {
     machine,
     WORKFLOW_TYPE,
-} from "#app/modules/archive/archive-attach/machine/machine.js";
+} from "#app/modules/archive/archive-attach/attach/workflow/attach.machine.js";
 import { archiveCreateProcessor } from "#app/modules/archive/archive-create/core/processor/create.js";
 import {
     machine as createMachine,

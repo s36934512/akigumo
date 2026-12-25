@@ -20,7 +20,8 @@ test("rejects invalid writes before creating a workflow", async () => {
     for (const [path, input] of [
         ["/archive/create", { name: " ", type: "WORK" }],
         ["/archive/create", { name: "file", type: "FILE_CONTAINER" }],
-        ["/archive/attach", { parent: root, childArchiveIdList: [] }],
+        ["/archive/attach", { parentList: [root], childArchiveIdList: [] }],
+        ["/archive/attach", { parent: root, childArchiveIdList: [randomUUID()] }],
         ["/archive/reorder", { parent: root, orderedArchiveIdList: ["bad"] }],
         ["/archive/restore", []],
     ] as const)
@@ -46,7 +47,10 @@ test("creates a root work, attaches it twice without duplicating or losing eithe
     const childArchiveIdList = [work.id];
     for (let n = 0; n < 2; n++)
         expect(
-            (await submit("/archive/attach", { parent, childArchiveIdList }))
+            (await submit("/archive/attach", {
+                parentList: [parent],
+                childArchiveIdList,
+            }))
                 .status,
         ).toBe("SUCCESS");
     const response = await send("/archive/parents", { archiveId: work.id });
@@ -78,7 +82,7 @@ test("attaching an ancestor must not create a containment cycle", async () => {
     const b = await seedArchive("B", "COLLECTION");
     await seedPlacement(a, b, "a0");
     const outcome = await submit("/archive/attach", {
-        parent: archiveParent(b),
+        parentList: [archiveParent(b)],
         childArchiveIdList: [a],
     });
     const { records } = await driver.executeQuery(

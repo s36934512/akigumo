@@ -6,30 +6,20 @@
  */
 import * as zod from 'zod';
 
-export const postApiV1ArchiveAttachBodyOneParentListMin = 1;
+export const postApiV1ArchiveAttachBodyParentListMin = 1;
 
-export const postApiV1ArchiveAttachBodyOneChildArchiveIdListMin = 1;
-
-export const postApiV1ArchiveAttachBodyTwoChildArchiveIdListMin = 1;
+export const postApiV1ArchiveAttachBodyChildArchiveIdListMin = 1;
 
 
-export const PostApiV1ArchiveAttachBody = zod.union([zod.object({
+export const PostApiV1ArchiveAttachBody = zod.object({
   "parentList": zod.array(zod.union([zod.object({
   "type": zod.enum(['ROOT'])
 }),zod.object({
   "type": zod.enum(['ARCHIVE']),
   "archiveId": zod.uuid()
-})])).min(postApiV1ArchiveAttachBodyOneParentListMin),
-  "childArchiveIdList": zod.array(zod.uuid()).min(postApiV1ArchiveAttachBodyOneChildArchiveIdListMin)
-}),zod.object({
-  "parent": zod.union([zod.object({
-  "type": zod.enum(['ROOT'])
-}),zod.object({
-  "type": zod.enum(['ARCHIVE']),
-  "archiveId": zod.uuid()
-})]),
-  "childArchiveIdList": zod.array(zod.uuid()).min(postApiV1ArchiveAttachBodyTwoChildArchiveIdListMin)
-})])
+})])).min(postApiV1ArchiveAttachBodyParentListMin),
+  "childArchiveIdList": zod.array(zod.uuid()).min(postApiV1ArchiveAttachBodyChildArchiveIdListMin)
+})
 
 export type PostApiV1ArchiveAttachBody = zod.input<typeof PostApiV1ArchiveAttachBody>;
 export type PostApiV1ArchiveAttachBodyOutput = zod.output<typeof PostApiV1ArchiveAttachBody>;

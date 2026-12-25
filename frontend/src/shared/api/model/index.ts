@@ -35,7 +35,7 @@ export * from './patchApiV1ArchiveConceptBatchBody';
 export * from './patchApiV1ArchiveConceptBatchBodyChangeListItem';
 export * from './postApiV1ArchiveAttach202';
 export * from './postApiV1ArchiveAttachBody';
-export * from './postApiV1ArchiveAttachBodyParent';
+export * from './postApiV1ArchiveAttachBodyParentListItem';
 export * from './postApiV1ArchiveAttachCandidates200';
 export * from './postApiV1ArchiveAttachCandidates200CandidateListItem';
 export * from './postApiV1ArchiveAttachCandidatesBody';

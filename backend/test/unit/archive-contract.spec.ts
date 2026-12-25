@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "vitest";
 
-import { RequestSchema as attach } from "#app/modules/archive/archive-attach/api/schema.js";
+import { RequestSchema as attach } from "#app/modules/archive/archive-attach/attach/attach.schema.js";
 import { RequestBatchSchema as detail } from "#app/modules/archive/archive-by-id/api/schema.js";
 import { RequestSchema as create } from "#app/modules/archive/archive-create/api/schema.js";
 import { RequestSchema as remove } from "#app/modules/archive/archive-delete/api/schema.js";
@@ -39,7 +39,8 @@ test.each([[], [id, id], ["invalid"]].map((list) => ({ list })))(
     "rejects invalid selections $list across placement commands",
     ({ list }) => {
         expect(
-            attach.safeParse({ parent, childArchiveIdList: list }).success,
+            attach.safeParse({ parentList: [root], childArchiveIdList: list })
+                .success,
         ).toBe(false);
         expect(remove.safeParse({ parent, archiveIdList: list }).success).toBe(
             false,
@@ -101,25 +102,32 @@ test.each([null, -1, 1.2, "-1", "3.0", Number.MAX_SAFE_INTEGER + 1])(
     },
 );
 
-test("attach normalizes one legacy parent and rejects ambiguous, duplicate and cyclic inputs", async () => {
-    const { AttachInputSchema } = await import("#app/modules/archive/archive-attach/api/schema.js");
-    const childArchiveIdList = [randomUUID(), randomUUID()];
-    expect(AttachInputSchema.parse({ parent, childArchiveIdList })).toEqual({
-        parentList: [parent],
-        childArchiveIdList,
-    });
+test("attach preserves multiple parents and children", () => {
+    const payload = {
+        parentList: [root, parent],
+        childArchiveIdList: [randomUUID(), randomUUID()],
+    };
+    expect(attach.parse(payload)).toEqual(payload);
+});
+
+test.each([
+    { parent: root },
+    { parentList: [root], parent: root },
+    { parentList: [] },
+    { parentList: [root, root] },
+    { parentList: [parent, { ...parent }] },
+])("attach rejects invalid parents %j", (change) => {
     expect(
-        attach.parse({ parentList: [root, parent], childArchiveIdList }).childArchiveIdList,
-    ).toEqual(childArchiveIdList);
-    for (const parentList of [
-        [],
-        [root, root],
-        [parent, parent],
-        [{ ...parent, archiveId: childArchiveIdList[1] }],
-    ]) {
-        expect(attach.safeParse({ parentList, childArchiveIdList }).success).toBe(false);
-    }
-    expect(attach.safeParse({ parentList: [root], parent, childArchiveIdList }).success).toBe(
-        false,
-    );
+        attach.safeParse({ ...change, childArchiveIdList: [randomUUID()] })
+            .success,
+    ).toBe(false);
+});
+
+test("attach rejects a child matching any parent", () => {
+    expect(
+        attach.safeParse({
+            parentList: [root, parent],
+            childArchiveIdList: [randomUUID(), id],
+        }).success,
+    ).toBe(false);
 });

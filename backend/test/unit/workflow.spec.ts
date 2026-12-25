@@ -9,7 +9,7 @@ import {
 import { decodeStreamMessage } from "#app/infrastructure/redis-stream/decoder.js";
 import { NonRetryableError } from "#app/kernel/execution/error.js";
 import { toErrorDetail } from "#app/kernel/execution/error-detail.js";
-import { machine } from "#app/modules/archive/archive-attach/machine/machine.js";
+import { machine } from "#app/modules/archive/archive-attach/attach/workflow/attach.machine.js";
 
 const data = {
     parentList: [{ type: "ROOT" as const }],

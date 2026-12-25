@@ -1,9 +1,6 @@
 import { z } from "@hono/zod-openapi";
 
-import {
-    ArchiveStatusSchema,
-    ArchiveTypeSchema,
-} from "#app/generated/zod/schemas/index.js";
+import { ArchiveTypeSchema } from "#app/generated/zod/schemas/index.js";
 
 const ArchiveTypeStatisticSchema = z.object({
     type: ArchiveTypeSchema,
@@ -11,7 +8,6 @@ const ArchiveTypeStatisticSchema = z.object({
 });
 
 const ArchiveStatusStatisticSchema = z.object({
-    status: ArchiveStatusSchema,
     count: z.int().nonnegative(),
 });
 

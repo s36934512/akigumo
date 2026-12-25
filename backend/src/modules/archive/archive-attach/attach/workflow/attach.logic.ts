@@ -2,8 +2,8 @@ import { assertEvent } from "xstate";
 
 import { isWorkflowFailureEvent } from "#app/workflow/index.js";
 
-import { ArchiveAttachEvent } from "../core/processor/workflow-input.js";
-import type { MachineEvents } from "./schema.js";
+import { ArchiveAttachEvent } from "../attach.workflow-input.js";
+import type { MachineEvents } from "./attach.workflow-schema.js";
 
 export const machineActions = {
     handleAttachSuccess({ event }: { event: MachineEvents }) {

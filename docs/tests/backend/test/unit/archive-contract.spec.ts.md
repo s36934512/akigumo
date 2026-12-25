@@ -2,7 +2,7 @@
 
 ## 檔案概覽
 
-案例／已完成／待分析／過期／未解析項目　7 / 0 / 7 / 0 / 18
+案例／已完成／待分析／過期／未解析項目　9 / 0 / 9 / 0 / 21
 
 以宣告計數。參數表與動態註冊可能在執行時展開。靜態片段僅表示原始碼中出現的操作。
 
@@ -13,7 +13,7 @@
 ```ts
 import { randomUUID } from "node:crypto";
 import { expect, test } from "vitest";
-import { RequestSchema as attach } from "#app/modules/archive/archive-attach/api/schema.js"; // backend/src/modules/archive/archive-attach/api/schema.ts
+import { RequestSchema as attach } from "#app/modules/archive/archive-attach/attach/attach.schema.js"; // backend/src/modules/archive/archive-attach/attach/attach.schema.ts
 import { RequestBatchSchema as detail } from "#app/modules/archive/archive-by-id/api/schema.js"; // backend/src/modules/archive/archive-by-id/api/schema.ts
 import { RequestSchema as create } from "#app/modules/archive/archive-create/api/schema.js"; // backend/src/modules/archive/archive-create/api/schema.ts
 import { RequestSchema as remove } from "#app/modules/archive/archive-delete/api/schema.js"; // backend/src/modules/archive/archive-delete/api/schema.ts
@@ -197,7 +197,7 @@ expect(create.safeParse({ ...input, ...change }).success).toBe(false)
 randomUUID()
 ```
 
-<!-- sourceHash 4b10c02d4802a2f895ac2b5648ccc2be7f6b974ef10052dee352f5e31965c209 -->
+<!-- sourceHash 665d3e73d0463527b9d9670fd3876197e5f83cef8f761025f4128814db07f438 -->
 
 <a id="case-5c455f4af44f6d93f2efbb6716392098d3dc4ed17803c1d453c4c5c5abb92e5b"></a>
 
@@ -215,11 +215,21 @@ randomUUID()
 
 ### 靜態測資與常數初始值
 
-未靜態辨識
+```json
+[
+  {
+    "name": "root",
+    "line": 16,
+    "value": {
+      "type": "ROOT"
+    }
+  }
+]
+```
 
 **測資說明**　待補充
 
-共用 fixture 與 helper　L14、L15
+共用 fixture 與 helper　L14、L16、L15
 
 ### Mock 設定
 
@@ -234,17 +244,18 @@ randomUUID()
 ```ts
 // L41
 expect(
-            attach.safeParse({ parent, childArchiveIdList: list }).success,
+            attach.safeParse({ parentList: [root], childArchiveIdList: list })
+                .success,
         ).toBe(false)
-// L44
+// L45
 expect(remove.safeParse({ parent, archiveIdList: list }).success).toBe(
             false,
         )
-// L47
+// L48
 expect(
             reorder.safeParse({ parent, orderedArchiveIdList: list }).success,
         ).toBe(false)
-// L50
+// L51
 expect(
             detail.safeParse(list.map((archiveId) => ({ archiveId }))).success,
         ).toBe(false)
@@ -280,7 +291,7 @@ randomUUID()
 
 ## restore requires distinct batches and defaults to no exclusions
 
-待分析 · backend/test/unit/archive-contract.spec.ts#L55 列 1
+待分析 · backend/test/unit/archive-contract.spec.ts#L56 列 1
 
 靜態擷取（static）　適用 hooks 未辨識
 
@@ -309,11 +320,11 @@ randomUUID()
 ### Assertions 實際驗證的條件
 
 ```ts
-// L57
+// L58
 expect(restore.parse([batch])).toEqual([
         { ...batch, excludedArchiveIdList: [] },
     ])
-// L65
+// L66
 expect(restore.safeParse(value).success).toBe(false)
 ```
 
@@ -323,7 +334,7 @@ expect(restore.safeParse(value).success).toBe(false)
 
 ### 尚未解析的資訊
 
-- L56　無法靜態確認 batch 的值
+- L57　無法靜態確認 batch 的值
 
 ```ts
 { deletionId: id }
@@ -341,7 +352,7 @@ randomUUID()
 
 ## cursor fingerprint binds every filter, projection, scope and page size but ignores type order and token
 
-待分析 · backend/test/unit/archive-contract.spec.ts#L67 列 1
+待分析 · backend/test/unit/archive-contract.spec.ts#L68 列 1
 
 靜態擷取（static）　適用 hooks 未辨識
 
@@ -357,7 +368,7 @@ randomUUID()
 [
   {
     "name": "base",
-    "line": 68,
+    "line": 69,
     "value": {
       "type": "LIST_ARCHIVE",
       "scope": {
@@ -394,13 +405,13 @@ randomUUID()
 ### Assertions 實際驗證的條件
 
 ```ts
-// L77
+// L78
 expect(hash({ archiveType: ["SERIES", "WORK"], cursor: "token" })).toBe(
         hash({}),
     )
-// L88
+// L89
 expect(hash(change)).not.toBe(hash({}))
-// L90
+// L91
 expect(() => hash({ pageSize })).toThrow()
 ```
 
@@ -422,7 +433,7 @@ randomUUID()
 
 ## rejects invalid revision %s
 
-待分析 · backend/test/unit/archive-contract.spec.ts#L92 列 1 · each
+待分析 · backend/test/unit/archive-contract.spec.ts#L93 列 1 · each
 
 靜態擷取（static）　適用 hooks 未辨識
 
@@ -451,7 +462,7 @@ randomUUID()
 ### Assertions 實際驗證的條件
 
 ```ts
-// L95
+// L96
 expect(() =>
             createArchiveQueryRevision({
                 collectionRevision,
@@ -466,19 +477,19 @@ expect(() =>
 
 ### 尚未解析的資訊
 
-- L92　無法靜態確認 參數表 的值
+- L93　無法靜態確認 參數表 的值
 
 ```ts
 [null, -1, 1.2, "-1", "3.0", Number.MAX_SAFE_INTEGER + 1]
 ```
 
-<!-- sourceHash e1e38997c5a6d53117bef61dcf0671f2378f8be07803045cf61c1b83d9c8b87b -->
+<!-- sourceHash 03be2ee14cf02d87b5544485a2decb6ba09b4f8cdb4ce1ec6a55e6fcc8803cfe -->
 
-<a id="case-2b6392d57ab9a16ef79960cc62d2cbb4aeafe829713e90ed5b535d612e09e64e"></a>
+<a id="case-c667ba9ce47e681bd8c47c19680e25478831722cffc6a6339ab83b09029c9485"></a>
 
-## attach normalizes one legacy parent and rejects ambiguous, duplicate and cyclic inputs
+## attach preserves multiple parents and children
 
-待分析 · backend/test/unit/archive-contract.spec.ts#L104 列 1
+待分析 · backend/test/unit/archive-contract.spec.ts#L105 列 1
 
 靜態擷取（static）　適用 hooks 未辨識
 
@@ -504,7 +515,7 @@ expect(() =>
 
 **測資說明**　待補充
 
-共用 fixture 與 helper　L15、L16、L14
+共用 fixture 與 helper　L16、L15、L14
 
 ### Mock 設定
 
@@ -517,21 +528,8 @@ expect(() =>
 ### Assertions 實際驗證的條件
 
 ```ts
-// L107
-expect(AttachInputSchema.parse({ parent, childArchiveIdList })).toEqual({
-        parentList: [parent],
-        childArchiveIdList,
-    })
-// L111
-expect(
-        attach.parse({ parentList: [root, parent], childArchiveIdList }).childArchiveIdList,
-    ).toEqual(childArchiveIdList)
-// L120
-expect(attach.safeParse({ parentList, childArchiveIdList }).success).toBe(false)
-// L122
-expect(attach.safeParse({ parentList: [root], parent, childArchiveIdList }).success).toBe(
-        false,
-    )
+// L110
+expect(attach.parse(payload)).toEqual(payload)
 ```
 
 **業務規則**　待補充
@@ -540,23 +538,168 @@ expect(attach.safeParse({ parentList: [root], parent, childArchiveIdList }).succ
 
 ### 尚未解析的資訊
 
-- L105　無法靜態確認 { AttachInputSchema } 的值
+- L106　無法靜態確認 payload 的值
 
 ```ts
-await import("#app/modules/archive/archive-attach/api/schema.js")
+{
+        parentList: [root, parent],
+        childArchiveIdList: [randomUUID(), randomUUID()],
+    }
 ```
 
-- L105　動態匯入未追蹤
+- L15　無法靜態確認 parent 的值
 
 ```ts
-import("#app/modules/archive/archive-attach/api/schema.js")
+{ type: "ARCHIVE", archiveId: id }
 ```
 
-- L106　無法靜態確認 childArchiveIdList 的值
+- L14　無法靜態確認 id 的值
 
 ```ts
-[randomUUID(), randomUUID()]
+randomUUID()
 ```
+
+<!-- sourceHash be9633dbe9340f35315092bd99a05218f23c156f6433ab62909aec99d848fb50 -->
+
+<a id="case-0cabd0917e8a1b45ff13ba6f1e11c7aadf969d911c3102639d8b18c2f863a4ba"></a>
+
+## attach rejects invalid parents %j
+
+待分析 · backend/test/unit/archive-contract.spec.ts#L113 列 1 · each
+
+靜態擷取（static）　適用 hooks 未辨識
+
+語意來源　待補充
+
+**測試目的**　待補充
+
+**前置條件**　待補充
+
+### 靜態測資與常數初始值
+
+```json
+[
+  {
+    "name": "root",
+    "line": 16,
+    "value": {
+      "type": "ROOT"
+    }
+  }
+]
+```
+
+**測資說明**　待補充
+
+共用 fixture 與 helper　L16、L15、L14
+
+### Mock 設定
+
+未靜態辨識
+
+**操作步驟**　待補充
+
+**設計上的預期行為**　待補充
+
+### Assertions 實際驗證的條件
+
+```ts
+// L120
+expect(
+        attach.safeParse({ ...change, childArchiveIdList: [randomUUID()] })
+            .success,
+    ).toBe(false)
+```
+
+**業務規則**　待補充
+
+**Mock 限制與未驗證事項**　待補充
+
+### 尚未解析的資訊
+
+- L113　無法靜態確認 參數表 的值
+
+```ts
+[
+    { parent: root },
+    { parentList: [root], parent: root },
+    { parentList: [] },
+    { parentList: [root, root] },
+    { parentList: [parent, { ...parent }] },
+]
+```
+
+- L15　無法靜態確認 parent 的值
+
+```ts
+{ type: "ARCHIVE", archiveId: id }
+```
+
+- L14　無法靜態確認 id 的值
+
+```ts
+randomUUID()
+```
+
+<!-- sourceHash 568ca4e1010ae4c3f303498576dc2145f4ba9b0517c13bcee0bc81ade2f3f368 -->
+
+<a id="case-ef9149959662794b90cac31622aede89e52599cd7251f7ddefa946df2fda26b7"></a>
+
+## attach rejects a child matching any parent
+
+待分析 · backend/test/unit/archive-contract.spec.ts#L126 列 1
+
+靜態擷取（static）　適用 hooks 未辨識
+
+語意來源　待補充
+
+**測試目的**　待補充
+
+**前置條件**　待補充
+
+### 靜態測資與常數初始值
+
+```json
+[
+  {
+    "name": "root",
+    "line": 16,
+    "value": {
+      "type": "ROOT"
+    }
+  }
+]
+```
+
+**測資說明**　待補充
+
+共用 fixture 與 helper　L16、L15、L14
+
+### Mock 設定
+
+未靜態辨識
+
+**操作步驟**　待補充
+
+**設計上的預期行為**　待補充
+
+### Assertions 實際驗證的條件
+
+```ts
+// L127
+expect(
+        attach.safeParse({
+            parentList: [root, parent],
+            childArchiveIdList: [randomUUID(), id],
+        }).success,
+    ).toBe(false)
+```
+
+**業務規則**　待補充
+
+**Mock 限制與未驗證事項**　待補充
+
+### 尚未解析的資訊
 
 - L15　無法靜態確認 parent 的值
 
