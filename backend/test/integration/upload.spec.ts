@@ -5,14 +5,14 @@ import path from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { TMP_TUS } from "#app/infrastructure/storage/paths.js";
-import { archiveUploadIntentRouter } from "#app/modules/archive/archive-upload/api/handler.js";
-import { ResponseSchema } from "#app/modules/archive/archive-upload/api/schema.js";
-import { startPlanMaintenance } from "#app/modules/archive/archive-upload/core/plan/service.js";
+import { archiveUploadIntentRouter } from "#app/modules/archive/archive-upload/intent/intent.handler.js";
+import { ResponseSchema } from "#app/modules/archive/archive-upload/intent/intent.schema.js";
+import { startPlanMaintenance } from "#app/modules/archive/archive-upload/plan/plan.service.js";
 import {
     bindTransfer,
     encodePlan,
     loadPlan,
-} from "#app/modules/archive/archive-upload/core/plan/store.js";
+} from "#app/modules/archive/archive-upload/plan/plan.store.js";
 
 import { root } from "../support/archive.js";
 

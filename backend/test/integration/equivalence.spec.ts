@@ -4,8 +4,8 @@ import type { Prisma } from "#app/generated/prisma/client.js";
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { getArchiveByConcept } from "#app/modules/archive/archive-by-concept/archive-by-concept.service.js";
-import { ListArchiveQuerySchema } from "#app/modules/archive/archive-query/contracts/query/list-archive.js";
-import { listArchive } from "#app/modules/archive/archive-query/query/list-archive/service.js";
+import { ListArchiveQuerySchema } from "#app/modules/archive/archive-query/list-archive/list-archive.request-schema.js";
+import { listArchive } from "#app/modules/archive/archive-query/list-archive/list-archive.service.js";
 import {
     getEquivalence,
     resolveEquivalentConceptIdList,

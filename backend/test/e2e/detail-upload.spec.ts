@@ -8,12 +8,12 @@ import { expect, test } from "vitest";
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { TMP_TUS } from "#app/infrastructure/storage/paths.js";
-import { PlanResponse } from "#app/modules/archive/archive-upload/core/plan/schema.js";
+import { PlanResponse } from "#app/modules/archive/archive-upload/plan/plan.schema.js";
 import {
     loadPlan,
     planDir,
     stagedPath,
-} from "#app/modules/archive/archive-upload/core/plan/store.js";
+} from "#app/modules/archive/archive-upload/plan/plan.store.js";
 import {
     archiveParent,
     seedArchive,

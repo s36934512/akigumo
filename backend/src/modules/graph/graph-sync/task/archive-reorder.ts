@@ -1,4 +1,4 @@
-import { ArchiveReorderSchema } from "#app/modules/archive/archive-reorder/api/schema.js";
+import { ArchiveReorderSchema } from "#app/modules/archive/archive-reorder/archive-reorder.schema.js";
 
 import { buildGraphOperation } from "../core/operation.js";
 import { defineGraphSyncTask } from "../core/task.js";

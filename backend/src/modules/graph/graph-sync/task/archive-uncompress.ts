@@ -2,7 +2,7 @@ import { z } from "zod";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { generatePositions } from "#app/infrastructure/ordering/fractional-index.js";
 import { NonRetryableError } from "#app/kernel/index.js";
-import { validateUploadTarget } from "#app/modules/archive/archive-upload/core/target.js";
+import { validateUploadTarget } from "#app/modules/archive/archive-upload/plan/plan.target.js";
 import { UploadTargetSchema } from "#app/modules/archive/schema/upload.js";
 import { buildGraphOperation } from "../core/operation.js";
 import { defineGraphSyncTask } from "../core/task.js";

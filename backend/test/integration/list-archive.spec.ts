@@ -9,13 +9,13 @@ import { prisma } from "#app/infrastructure/database/prisma.js";
 import {
     type ListArchiveQuery,
     ListArchiveQuerySchema,
-} from "#app/modules/archive/archive-query/contracts/query/list-archive.js";
+} from "#app/modules/archive/archive-query/list-archive/list-archive.request-schema.js";
 import {
     createArchiveQueryHash,
     decodeArchiveCursor,
     encodeArchiveCursor,
-} from "#app/modules/archive/archive-query/query/list-archive/cursor.js";
-import { listArchive } from "#app/modules/archive/archive-query/query/list-archive/service.js";
+} from "#app/modules/archive/archive-query/list-archive/list-archive.cursor.js";
+import { listArchive } from "#app/modules/archive/archive-query/list-archive/list-archive.service.js";
 
 test("bidirectional Archive pagination in a rolled-back Neo4j transaction", async ({
     onTestFinished,

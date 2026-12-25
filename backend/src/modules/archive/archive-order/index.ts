@@ -1,4 +1,4 @@
-import { archiveOrderRouter } from "./api/handler.js";
+import { archiveOrderRouter } from "./archive-order.handler.js";
 
 export const capability = {
     routes: [archiveOrderRouter],

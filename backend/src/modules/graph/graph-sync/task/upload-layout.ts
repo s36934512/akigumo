@@ -1,6 +1,6 @@
 import { prisma } from "#app/infrastructure/database/prisma.js";
-import { loadPlan } from "#app/modules/archive/archive-upload/core/plan/store.js";
-import { validateUploadTarget } from "#app/modules/archive/archive-upload/core/target.js";
+import { loadPlan } from "#app/modules/archive/archive-upload/plan/plan.store.js";
+import { validateUploadTarget } from "#app/modules/archive/archive-upload/plan/plan.target.js";
 import { ArchiveProjectionSchema } from "../factory/archive-projection.js";
 
 export async function buildUploadLayout(planId: string, fileIdList: string[]) {

@@ -3,13 +3,13 @@ import { expect, test } from "vitest";
 import {
     ArchiveListSortSchema,
     ListArchiveQuerySchema,
-} from "#app/modules/archive/archive-query/contracts/query/list-archive.js";
+} from "#app/modules/archive/archive-query/list-archive/list-archive.request-schema.js";
 import {
     createArchiveQueryHash,
     decodeArchiveCursor,
     encodeArchiveCursor,
-} from "#app/modules/archive/archive-query/query/list-archive/cursor.js";
-import { createArchiveSortPlan } from "#app/modules/archive/archive-query/query/list-archive/sort-plan.js";
+} from "#app/modules/archive/archive-query/list-archive/list-archive.cursor.js";
+import { createArchiveSortPlan } from "#app/modules/archive/archive-query/list-archive/list-archive.sort-plan.js";
 
 const query = ListArchiveQuerySchema.parse({
     type: "LIST_ARCHIVE",

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { resolveCoverGroup } from "#app/modules/archive/archive-cover/core/service.js";
+import { resolveCoverGroup } from "#app/modules/archive/archive-cover/archive-cover.service.js";
 import { archiveCoverTask } from "#app/modules/graph/graph-sync/task/archive-cover.js";
 
 function node(id: string, childList: string[], customList: string[] = []) {

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { test } from "vitest";
 
 import { driver } from "#app/infrastructure/database/neo4j.js";
-import { getArchiveParentsCypher } from "#app/modules/archive/archive-parents/core/cypher.js";
+import { getArchiveParentsCypher } from "#app/modules/archive/archive-parents/archive-parents.cypher.js";
 
 test("reads only active direct parents in a rolled-back Neo4j transaction", async ({
     onTestFinished,

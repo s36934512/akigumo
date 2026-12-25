@@ -1,5 +1,5 @@
 import { prisma } from "#app/infrastructure/database/prisma.js";
-import { findArchiveByIdList } from "#app/modules/archive/archive-query/query/list-archive/repository.js";
+import { findArchiveByIdList } from "#app/modules/archive/archive-query/list-archive/list-archive.repository.js";
 import { findCurrentFileFormatMap } from "#app/modules/archive/file-format.js";
 
 import type { GlobalSearchRequest, SearchMatch } from "../api/schema.js";

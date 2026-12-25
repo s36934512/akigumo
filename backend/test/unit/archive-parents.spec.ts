@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
-import { archiveParentsRouter } from "#app/modules/archive/archive-parents/api/handler.js";
+import { archiveParentsRouter } from "#app/modules/archive/archive-parents/archive-parents.handler.js";
 import type { ArchiveParent } from "#app/modules/archive/schema/index.js";
 
 const { executeQuery, findMany } = vi.hoisted(() => ({

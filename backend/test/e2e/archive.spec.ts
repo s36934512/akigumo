@@ -3,8 +3,8 @@ import { expect, test } from "vitest";
 
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
-import { ResponseSchema as orderResponse } from "#app/modules/archive/archive-order/api/schema.js";
-import { ResponseSchema as parentResponse } from "#app/modules/archive/archive-parents/api/schema.js";
+import { ResponseSchema as orderResponse } from "#app/modules/archive/archive-order/archive-order.schema.js";
+import { ResponseSchema as parentResponse } from "#app/modules/archive/archive-parents/archive-parents.schema.js";
 
 import {
     archiveParent,

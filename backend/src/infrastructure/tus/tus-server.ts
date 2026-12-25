@@ -3,7 +3,7 @@ import { Server } from "@tus/server";
 
 import { z } from "zod";
 import * as Paths from "#app/infrastructure/storage/paths.js";
-import { bindTransfer } from "#app/modules/archive/archive-upload/core/plan/store.js";
+import { bindTransfer } from "#app/modules/archive/archive-upload/plan/plan.store.js";
 
 import type { UploadFinishedQueue } from "../queue/port/upload-finished-queue.js";
 

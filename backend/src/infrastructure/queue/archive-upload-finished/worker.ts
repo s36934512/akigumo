@@ -4,7 +4,7 @@ import { z } from "zod";
 import { env } from "#app/config/env.js";
 import { queueConfig } from "#app/config/queue.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
-import { ARCHIVE_UPLOAD_FINISHED } from "#app/modules/archive/archive-upload/core/processor/upload-finished.js";
+import { ARCHIVE_UPLOAD_FINISHED } from "#app/modules/archive/archive-upload/finished/finished.processor.js";
 
 const UploadFinishedJobSchema = z.object({
     fileId: z.uuid(),

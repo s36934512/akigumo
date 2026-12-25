@@ -1,7 +1,7 @@
-import { archiveRestoreRouter } from "./api/handler.js";
-import { archiveRestoreProcessor } from "./core/processor/restore.js";
-import { archiveRestoreResultProcessor } from "./core/processor/restore-result.js";
-import { machine, WORKFLOW_TYPE } from "./machine/machine.js";
+import { archiveRestoreRouter } from "./archive-restore.handler.js";
+import { archiveRestoreProcessor } from "./archive-restore.workflow-input.js";
+import { archiveRestoreResultProcessor } from "./archive-restore.result-processor.js";
+import { machine, WORKFLOW_TYPE } from "./workflow/archive-restore.machine.js";
 
 export const capability = {
     workflows: [

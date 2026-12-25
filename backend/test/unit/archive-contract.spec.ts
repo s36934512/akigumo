@@ -4,12 +4,12 @@ import { expect, test } from "vitest";
 import { RequestSchema as attach } from "#app/modules/archive/archive-attach/attach/attach.schema.js";
 import { RequestBatchSchema as detail } from "#app/modules/archive/archive-by-id/archive-by-id.schema.js";
 import { RequestSchema as create } from "#app/modules/archive/archive-create/archive-create.schema.js";
-import { RequestSchema as remove } from "#app/modules/archive/archive-delete/api/schema.js";
-import { ListArchiveQuerySchema } from "#app/modules/archive/archive-query/contracts/query/list-archive.js";
-import { createArchiveQueryHash } from "#app/modules/archive/archive-query/query/list-archive/cursor.js";
-import { createArchiveQueryRevision } from "#app/modules/archive/archive-query/query/list-archive/revision.js";
-import { RequestSchema as reorder } from "#app/modules/archive/archive-reorder/api/schema.js";
-import { RequestSchema as restore } from "#app/modules/archive/archive-restore/api/schema.js";
+import { RequestSchema as remove } from "#app/modules/archive/archive-delete/archive-delete.schema.js";
+import { ListArchiveQuerySchema } from "#app/modules/archive/archive-query/list-archive/list-archive.request-schema.js";
+import { createArchiveQueryHash } from "#app/modules/archive/archive-query/list-archive/list-archive.cursor.js";
+import { createArchiveQueryRevision } from "#app/modules/archive/archive-query/list-archive/list-archive.revision.js";
+import { RequestSchema as reorder } from "#app/modules/archive/archive-reorder/archive-reorder.schema.js";
+import { RequestSchema as restore } from "#app/modules/archive/archive-restore/archive-restore.schema.js";
 
 const id = randomUUID();
 const parent = { type: "ARCHIVE", archiveId: id };

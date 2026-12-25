@@ -1,16 +1,16 @@
 import { expect, test, vi } from "vitest";
 import { createActor } from "xstate";
 
-import { archiveCoverUpdateRouter } from "#app/modules/archive/archive-cover/api/handler.js";
-import { getArchiveCover } from "#app/modules/archive/archive-cover/core/service.js";
+import { archiveCoverUpdateRouter } from "#app/modules/archive/archive-cover/update/update.handler.js";
+import { getArchiveCover } from "#app/modules/archive/archive-cover/archive-cover.service.js";
 import {
     machine,
     WORKFLOW_TYPE,
-} from "#app/modules/archive/archive-cover/machine/machine.js";
+} from "#app/modules/archive/archive-cover/workflow/archive-cover.machine.js";
 import { publishWorkflow } from "#app/workflow/index.js";
 
 vi.mock("#app/workflow/index.js", () => ({ publishWorkflow: vi.fn() }));
-vi.mock("#app/modules/archive/archive-cover/core/service.js", () => ({
+vi.mock("#app/modules/archive/archive-cover/archive-cover.service.js", () => ({
     getArchiveCover: vi.fn(),
 }));
 vi.mock("#app/modules/graph/graph-sync/index.js", async () => {

@@ -3,8 +3,8 @@ import { randomUUID } from "node:crypto";
 import { test } from "vitest";
 
 import { driver } from "#app/infrastructure/database/neo4j.js";
-import { ListArchiveQuerySchema } from "#app/modules/archive/archive-query/contracts/query/list-archive.js";
-import { findArchiveStructure } from "#app/modules/archive/archive-query/query/list-archive/graph-repository.js";
+import { ListArchiveQuerySchema } from "#app/modules/archive/archive-query/list-archive/list-archive.request-schema.js";
+import { findArchiveStructure } from "#app/modules/archive/archive-query/list-archive/list-archive.graph-repository.js";
 
 test("archive rows include conceptCount only when requested", async () => {
     const parentId = randomUUID();

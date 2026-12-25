@@ -3,22 +3,22 @@ import { expect, test } from "vitest";
 
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
-import { getArchiveCover } from "#app/modules/archive/archive-cover/core/service.js";
+import { getArchiveCover } from "#app/modules/archive/archive-cover/archive-cover.service.js";
 import { createArchive } from "#app/modules/archive/archive-create/archive-create.service.js";
-import { validateArchiveChildren } from "#app/modules/archive/archive-delete/core/graph-repository.js";
-import { createArchiveDeletion } from "#app/modules/archive/archive-delete/core/service.js";
-import { getArchiveOrderList } from "#app/modules/archive/archive-order/core/service.js";
-import { ListArchiveQuerySchema } from "#app/modules/archive/archive-query/contracts/query/list-archive.js";
-import { ListArchiveResultSchema } from "#app/modules/archive/archive-query/contracts/response/list-archive.js";
-import { listArchive } from "#app/modules/archive/archive-query/query/list-archive/service.js";
+import { validateArchiveChildren } from "#app/modules/archive/archive-delete/archive-delete.graph-repository.js";
+import { createArchiveDeletion } from "#app/modules/archive/archive-delete/archive-delete.service.js";
+import { getArchiveOrderList } from "#app/modules/archive/archive-order/archive-order.service.js";
+import { ListArchiveQuerySchema } from "#app/modules/archive/archive-query/list-archive/list-archive.request-schema.js";
+import { ListArchiveResultSchema } from "#app/modules/archive/archive-query/list-archive/list-archive.response-schema.js";
+import { listArchive } from "#app/modules/archive/archive-query/list-archive/list-archive.service.js";
 import {
     restoreArchiveDeletion,
     updateArchiveDeletion,
-} from "#app/modules/archive/archive-restore/core/service.js";
+} from "#app/modules/archive/archive-restore/archive-restore.service.js";
 import {
     getTrashChildren,
     getTrashRootList,
-} from "#app/modules/archive/archive-trash/core/service.js";
+} from "#app/modules/archive/archive-trash/archive-trash.service.js";
 
 import {
     archiveParent,

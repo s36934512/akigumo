@@ -1,9 +1,7 @@
-import {
-    archiveConceptRemoveBatchRouter,
-    archiveConceptRemoveRouter,
-} from "./api/handler.js";
-import { archiveConceptRemoveWorkflowInputProcessor } from "./core/processor/workflow-input.js";
-import { machine, WORKFLOW_TYPE } from "./machine/machine.js";
+import { archiveConceptRemoveBatchRouter } from "./batch/batch.handler.js";
+import { archiveConceptRemoveRouter } from "./remove/remove.handler.js";
+import { archiveConceptRemoveWorkflowInputProcessor } from "./archive-concept-remove.workflow-input.js";
+import { machine, WORKFLOW_TYPE } from "./workflow/archive-concept-remove.machine.js";
 
 export const capability = {
     workflows: [

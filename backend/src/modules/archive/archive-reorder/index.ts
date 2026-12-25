@@ -1,9 +1,9 @@
 import {
     archiveReorderRouter,
     archiveReorderStatusRouter,
-} from "./api/handler.js";
-import { archiveReorderProcessor } from "./core/processor/reorder.js";
-import { machine, WORKFLOW_TYPE } from "./machine/machine.js";
+} from "./archive-reorder.handler.js";
+import { archiveReorderProcessor } from "./archive-reorder.workflow-input.js";
+import { machine, WORKFLOW_TYPE } from "./workflow/archive-reorder.machine.js";
 
 export const capability = {
     workflows: [

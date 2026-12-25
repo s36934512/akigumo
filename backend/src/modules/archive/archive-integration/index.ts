@@ -1,20 +1,20 @@
+import { archiveIntegrationWorkflowInputProcessor } from "./archive-integration.workflow-input.js";
+import { archiveDispatchProcessor } from "./dispatch/dispatch.processor.js";
 import {
     archiveChildCompletionReportedProcessor,
-    archiveDispatchProcessor,
-    archiveIntegrationWorkflowInputProcessor,
     archiveNotifyProcessor,
-    archiveStorageProcessor,
-    archiveTranscodeProcessor,
-    archiveUncompressProcessor,
-} from "./core/processor/index.js";
+} from "./notify/notify.processor.js";
+import { archiveStorageProcessor } from "./storage/storage.processor.js";
+import { archiveTranscodeProcessor } from "./transcode/transcode.processor.js";
+import { archiveUncompressProcessor } from "./uncompress/uncompress.processor.js";
 
-import { machine } from "./machine/machine.js";
-import { WORKFLOW_TYPE } from "./workflow.js";
+import { machine } from "./workflow/archive-integration.machine.js";
+import { WORKFLOW_TYPE } from "./workflow/archive-integration.type.js";
 
 export {
     ARCHIVE_DISPATCH,
     ArchiveDispatchEvent,
-} from "./core/processor/dispatch.js";
+} from "./dispatch/dispatch.processor.js";
 
 export const capability = {
     workflows: [

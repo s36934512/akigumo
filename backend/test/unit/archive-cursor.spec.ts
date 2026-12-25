@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import {
     decodeArchiveCursor,
     encodeArchiveCursor,
-} from "#app/modules/archive/archive-query/query/list-archive/cursor.js";
+} from "#app/modules/archive/archive-query/list-archive/list-archive.cursor.js";
 
 test("preserves the exact revision and page boundary through a signed cursor", () => {
     const input = {

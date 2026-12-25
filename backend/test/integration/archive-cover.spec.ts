@@ -4,7 +4,7 @@ import { test } from "vitest";
 
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
-import { getArchiveCover } from "#app/modules/archive/archive-cover/core/service.js";
+import { getArchiveCover } from "#app/modules/archive/archive-cover/archive-cover.service.js";
 
 test("nested covers follow DISPLAY_AS and ignore deleted placements", async () => {
     const [owner, child, a, b, f, g, h] = Array.from({ length: 7 }, () =>

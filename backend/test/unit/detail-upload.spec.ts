@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, vi } from "vitest";
 import { createActor } from "xstate";
-import { machine as integration } from "#app/modules/archive/archive-integration/machine/machine.js";
-import { RequestSchema } from "#app/modules/archive/archive-upload/api/schema.js";
-import { machine as upload } from "#app/modules/archive/archive-upload/machine/machine.js";
+import { machine as integration } from "#app/modules/archive/archive-integration/workflow/archive-integration.machine.js";
+import { RequestSchema } from "#app/modules/archive/archive-upload/intent/intent.schema.js";
+import { machine as upload } from "#app/modules/archive/archive-upload/workflow/archive-upload.machine.js";
 
 vi.mock("#app/infrastructure/sse/index.js", () => ({
     sseEventPublisher: { publish: vi.fn() },
