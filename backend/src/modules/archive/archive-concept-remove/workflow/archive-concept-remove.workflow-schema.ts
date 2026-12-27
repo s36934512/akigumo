@@ -6,8 +6,8 @@ import {
 } from "#app/contracts/index.js";
 import { MachineContextSchema } from "#app/workflow/index.js";
 
-import { ArchiveConceptRemoveSchema } from "../remove/remove.schema.js";
 import { ArchiveConceptRemoveEvent } from "../archive-concept-remove.workflow-input.js";
+import { ArchiveConceptRemoveSchema } from "../remove/remove.schema.js";
 
 const ContextSchema = MachineContextSchema.extend({
     request: ArchiveConceptRemoveSchema.array().nullable(),

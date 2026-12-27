@@ -1,6 +1,6 @@
-import { ontologyAssociationRouter } from "./api/handler.js";
-import { ontologyAssociationProcessor } from "./core/processor/association.js";
-import { machine, WORKFLOW_TYPE } from "./machine/machine.js";
+import { ontologyAssociationRouter } from "./ontology-association.handler.js";
+import { ontologyAssociationProcessor } from "./ontology-association.workflow-input.js";
+import { machine, WORKFLOW_TYPE } from "./workflow/ontology-association.machine.js";
 
 export const capability = {
     workflows: [

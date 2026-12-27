@@ -30,7 +30,7 @@ export async function validateArchiveChildren(
     const result = await driver.executeQuery(
         isRoot ? validateRootChildrenCypher : validateArchiveChildrenCypher,
         {
-            ...(isRoot ? {} : { parentArchiveId: parent.archiveId }),
+            ...(isRoot ? {} : { parentId: parent.archiveId }),
             archiveIdList: uniqueArchiveIdList,
         },
         { database: "neo4j" },

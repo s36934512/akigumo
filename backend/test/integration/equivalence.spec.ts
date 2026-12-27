@@ -9,8 +9,8 @@ import { listArchive } from "#app/modules/archive/archive-query/list-archive/lis
 import {
     getEquivalence,
     resolveEquivalentConceptIdList,
-} from "#app/modules/ontology/ontology-equivalence/core/service.js";
-import { getNeighborsStructure } from "#app/modules/ontology/ontology-resolver/core/service.js";
+} from "#app/modules/ontology/ontology-equivalence/read/read.service.js";
+import { getNeighborsStructure } from "#app/modules/ontology/ontology-resolver/neighbors/neighbors.service.js";
 
 test("expands each condition before filtering, counting and paging", async () => {
     const [a, b, c, d, e, x, y, z, g] = Array.from({ length: 9 }, () =>

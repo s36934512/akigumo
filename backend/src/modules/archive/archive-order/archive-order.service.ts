@@ -1,11 +1,15 @@
 import { HTTPException } from "hono/http-exception";
+
 import { driver } from "#app/infrastructure/database/neo4j.js";
 
-import { type ArchiveOrderListQuery, ResponseSchema } from "./archive-order.schema.js";
 import {
     getChildArchiveListCypher,
     getRootArchiveListCypher,
 } from "./archive-order.cypher.js";
+import {
+    type ArchiveOrderListQuery,
+    ResponseSchema,
+} from "./archive-order.schema.js";
 
 export async function getArchiveOrderList(input: ArchiveOrderListQuery) {
     const { parent } = input;
@@ -23,5 +27,6 @@ export async function getArchiveOrderList(input: ArchiveOrderListQuery) {
 
     if (!records.length)
         throw new HTTPException(404, { message: "PARENT_NOT_FOUND" });
+
     return ResponseSchema.parse(records[0].toObject());
 }

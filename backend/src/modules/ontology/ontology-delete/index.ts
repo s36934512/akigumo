@@ -1,6 +1,6 @@
-import { ontologyDeleteRouter } from "./api/handler.js";
-import { ontologyDeleteProcessor } from "./core/processor/delete.js";
-import { machine, WORKFLOW_TYPE } from "./machine/machine.js";
+import { ontologyDeleteRouter } from "./ontology-delete.handler.js";
+import { ontologyDeleteProcessor } from "./ontology-delete.workflow-input.js";
+import { machine, WORKFLOW_TYPE } from "./workflow/ontology-delete.machine.js";
 
 export const capability = {
     workflows: [

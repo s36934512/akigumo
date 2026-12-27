@@ -8,8 +8,8 @@ import { archiveConceptProcessor } from "#app/modules/archive/archive-concept/ar
 import { machine as archiveMachine } from "#app/modules/archive/archive-concept/workflow/archive-concept.machine.js";
 import { createGraphSyncProcessor } from "#app/modules/graph/graph-sync/index.js";
 import { conceptAssociationTask } from "#app/modules/graph/graph-sync/task/concept-association.js";
-import { ontologyAssociationProcessor } from "#app/modules/ontology/ontology-association/core/processor/association.js";
-import { machine as ontologyMachine } from "#app/modules/ontology/ontology-association/machine/machine.js";
+import { ontologyAssociationProcessor } from "#app/modules/ontology/ontology-association/ontology-association.workflow-input.js";
+import { machine as ontologyMachine } from "#app/modules/ontology/ontology-association/workflow/ontology-association.machine.js";
 import { ConceptAssociationSyncSchema } from "#app/modules/ontology/schema/index.js";
 
 const transaction = vi.hoisted(() => ({

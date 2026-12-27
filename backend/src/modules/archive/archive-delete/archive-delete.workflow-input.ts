@@ -4,8 +4,8 @@ import { defineEventContract } from "#app/contracts/index.js";
 import { defineProcessor } from "#app/kernel/index.js";
 import { uniqueArray } from "#app/utils/array.js";
 
-import { ArchiveDeleteSchema } from "./archive-delete.schema.js";
 import { validateArchiveChildren } from "./archive-delete.graph-repository.js";
+import { ArchiveDeleteSchema } from "./archive-delete.schema.js";
 import { createArchiveDeletion } from "./archive-delete.service.js";
 
 export const ARCHIVE_DELETE = "ARCHIVE_DELETE";

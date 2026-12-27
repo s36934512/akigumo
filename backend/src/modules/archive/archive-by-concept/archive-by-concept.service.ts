@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
-import { resolveEquivalentConceptIdList } from "#app/modules/ontology/ontology-equivalence/core/service.js";
+import { resolveEquivalentConceptIdList } from "#app/modules/ontology/ontology-equivalence/read/read.service.js";
 
 import { query } from "./archive-by-concept.cypher.js";
 import type { ArchiveByConcept } from "./archive-by-concept.schema.js";

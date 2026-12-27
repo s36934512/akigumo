@@ -1,6 +1,6 @@
-import { ontologyPairRouter } from "./api/handler.js";
-import { ontologyPairProcessor } from "./core/processor/pair.js";
-import { machine, WORKFLOW_TYPE } from "./machine/machine.js";
+import { ontologyPairRouter } from "./ontology-pair.handler.js";
+import { ontologyPairProcessor } from "./ontology-pair.workflow-input.js";
+import { machine, WORKFLOW_TYPE } from "./workflow/ontology-pair.machine.js";
 
 export const capability = {
     workflows: [

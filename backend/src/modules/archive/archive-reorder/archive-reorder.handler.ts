@@ -1,18 +1,20 @@
 import { HTTPException } from "hono/http-exception";
+
 import { createRouter } from "#app/infrastructure/http/router.js";
 import { getArchiveOrderList } from "#app/modules/archive/archive-order/archive-order.service.js";
 import { publishWorkflow } from "#app/workflow/index.js";
 import { createWorkflowStatusHandler } from "#app/workflow/status/handler.js";
 
+import { route, statusRoute } from "./archive-reorder.route.js";
 import { ARCHIVE_REORDER } from "./archive-reorder.workflow-input.js";
 import { WORKFLOW_TYPE } from "./workflow/archive-reorder.machine.js";
-import { route, statusRoute } from "./archive-reorder.route.js";
 
 export const archiveReorderRouter = createRouter().openapi(route, async (c) => {
     const payload = c.req.valid("json");
     const { collectionRevision, orderedChildIdList } =
         await getArchiveOrderList(payload);
     const requestedSet = new Set(payload.orderedArchiveIdList);
+
     if (
         (payload.expectedCollectionRevision !== undefined &&
             payload.expectedCollectionRevision !== collectionRevision) ||

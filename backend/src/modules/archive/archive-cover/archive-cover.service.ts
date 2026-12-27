@@ -22,21 +22,29 @@ type CoverNode = z.infer<typeof nodeSchema>;
 
 async function readCoverTree(archiveId: string) {
     const session = driver.session({ database: "neo4j" });
+
     try {
         return await session.executeRead(async (tx) => {
             const nodeMap = new Map<string, CoverNode>();
             let idSet = new Set([archiveId]);
+
             while (idSet.size) {
                 const result = await tx.run(readLevel, { idList: [...idSet] });
+
                 const nextSet = new Set<string>();
+
                 for (const record of result.records) {
                     const node = nodeSchema.parse(record.toObject());
+
                     nodeMap.set(node.id, node);
+
                     if (!node.container)
                         for (const id of node.childList) nextSet.add(id);
                 }
+
                 idSet = new Set([...nextSet].filter((id) => !nodeMap.has(id)));
             }
+
             return nodeMap;
         });
     } finally {
@@ -52,6 +60,7 @@ async function getImagePathMap(nodeMap: Map<string, CoverNode>) {
     );
     const imagePathMap = new Map<string, string>();
     const idList = [...idSet];
+
     for (let start = 0; start < idList.length; start += 500) {
         const fileList = await prisma.file.findMany({
             where: {
@@ -61,10 +70,12 @@ async function getImagePathMap(nodeMap: Map<string, CoverNode>) {
             },
             select: { id: true, physicalPath: true },
         });
+
         for (const file of fileList) {
             if (file.physicalPath) imagePathMap.set(file.id, file.physicalPath);
         }
     }
+
     return imagePathMap;
 }
 
@@ -79,13 +90,17 @@ export function resolveCoverGroup(
         throw new HTTPException(404, {
             message: "Archive collection not found",
         });
+
     const imageMap = new Map<
         string,
         { containerId: string; fileId: string; name: string }
     >();
+
     for (const node of nodeMap.values()) {
         if (!node.container) continue;
+
         const fileId = node.fileList.find((id) => imageSet.has(id));
+
         if (fileId)
             imageMap.set(node.id, {
                 containerId: node.id,
@@ -93,20 +108,27 @@ export function resolveCoverGroup(
                 name: node.name ?? node.id,
             });
     }
+
     function getDescendants(root: string) {
         const visitedSet = new Set<string>();
         const stack = [root];
+
         while (stack.length) {
             const id = stack.pop();
+
             if (!id || visitedSet.has(id)) continue;
+
             visitedSet.add(id);
             const node = nodeMap.get(id);
+
             if (node && !node.container)
                 for (const child of [...node.childList].reverse())
                     stack.push(child);
         }
+
         return visitedSet;
     }
+
     const allowedSet = getDescendants(archiveId);
     const getImageList = (idList: Iterable<string>) =>
         [...idList].flatMap((id) => imageMap.get(id) ?? []);
@@ -114,9 +136,12 @@ export function resolveCoverGroup(
     // A nested group can only refer to images reachable from its own owner.
     let coverList: ReturnType<typeof getImageList> = [];
     let custom = false;
+
     for (const id of allowedSet) {
         const node = nodeMap.get(id);
+
         if (!node) continue;
+
         if (node.container) {
             coverList = getImageList([id]);
         } else if (node.customList.length) {
@@ -126,8 +151,10 @@ export function resolveCoverGroup(
             );
             custom = id === archiveId && coverList.length > 0;
         }
+
         if (coverList.length) break;
     }
+
     return {
         coverList,
         custom,
@@ -152,13 +179,17 @@ export async function getArchiveCover(
             includeCandidates,
         );
         const previousCount = validSet.size;
+
         await Promise.all(
             (result.candidateList ?? result.coverList).map((image) =>
                 limitAccess(async () => {
                     if (checkedSet.has(image.fileId)) return;
+
                     checkedSet.add(image.fileId);
                     const path = pathMap.get(image.fileId);
+
                     if (!path) return;
+
                     try {
                         await access(path);
                     } catch {
@@ -167,6 +198,7 @@ export async function getArchiveCover(
                 }),
             ),
         );
+
         if (validSet.size === previousCount) return result;
     }
 }

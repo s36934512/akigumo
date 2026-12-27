@@ -1,4 +1,4 @@
-import { ontologyQueryRouter } from "./api/handler.js";
+import { ontologyQueryRouter } from "./ontology-query.handler.js";
 
 export const capability = {
     routes: [ontologyQueryRouter],

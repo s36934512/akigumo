@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
-import { RelationshipSchema } from "#app/modules/ontology/ontology-relationship/api/schema.js";
-import { cypherQuery } from "#app/modules/ontology/ontology-relationship/core/cypher.js";
+import { RelationshipSchema } from "#app/modules/ontology/ontology-relationship/ontology-relationship.schema.js";
+import { cypherQuery } from "#app/modules/ontology/ontology-relationship/ontology-relationship.cypher.js";
 
 test("projects Neo4j relationship properties under the Archive relationship schema key", () => {
     const field = cypherQuery.match(/(\w+):\s*properties\(relationship\)/)?.[1];

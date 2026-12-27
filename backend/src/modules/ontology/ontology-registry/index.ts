@@ -1,6 +1,6 @@
-import { ontologyRegistryRouter } from "./api/handler.js";
-import { ontologyRegistryProcessor } from "./core/processor/registry.js";
-import { machine, WORKFLOW_TYPE } from "./machine/machine.js";
+import { ontologyRegistryRouter } from "./ontology-registry.handler.js";
+import { ontologyRegistryProcessor } from "./ontology-registry.workflow-input.js";
+import { machine, WORKFLOW_TYPE } from "./workflow/ontology-registry.machine.js";
 
 export const capability = {
     workflows: [

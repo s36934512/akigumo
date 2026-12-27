@@ -3,17 +3,15 @@ import { expect, test } from "vitest";
 
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
-import { deleteConceptList } from "#app/modules/ontology/ontology-delete/core/service.js";
-import { updateConceptList } from "#app/modules/ontology/ontology-editor/core/service.js";
-import { ListConceptQuerySchema } from "#app/modules/ontology/ontology-query/query/list-concept/schema.js";
-import { listConcept } from "#app/modules/ontology/ontology-query/query/list-concept/service.js";
-import { createConceptBatch } from "#app/modules/ontology/ontology-registry/core/service.js";
-import { ResponseSchema } from "#app/modules/ontology/ontology-relationship/api/schema.js";
-import { ontologyRelationshipProcessor } from "#app/modules/ontology/ontology-relationship/core/processors/relationship.js";
-import {
-    getNeighborsStructure,
-    getRootStructure,
-} from "#app/modules/ontology/ontology-resolver/core/service.js";
+import { deleteConceptList } from "#app/modules/ontology/ontology-delete/ontology-delete.service.js";
+import { updateConceptList } from "#app/modules/ontology/ontology-editor/ontology-editor.service.js";
+import { ListConceptQuerySchema } from "#app/modules/ontology/ontology-query/list-concept/list-concept.schema.js";
+import { listConcept } from "#app/modules/ontology/ontology-query/list-concept/list-concept.service.js";
+import { createConceptBatch } from "#app/modules/ontology/ontology-registry/ontology-registry.service.js";
+import { ResponseSchema } from "#app/modules/ontology/ontology-relationship/ontology-relationship.schema.js";
+import { ontologyRelationshipProcessor } from "#app/modules/ontology/ontology-relationship/ontology-relationship.processor.js";
+import { getNeighborsStructure } from "#app/modules/ontology/ontology-resolver/neighbors/neighbors.service.js";
+import { getRootStructure } from "#app/modules/ontology/ontology-resolver/root/root.service.js";
 
 import { seedArchive } from "../support/archive.js";
 

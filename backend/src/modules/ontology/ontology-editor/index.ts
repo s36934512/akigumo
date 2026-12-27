@@ -1,7 +1,7 @@
-import { ontologyEditorBatchRouter } from "./api/batch-handler.js";
-import { ontologyEditorRouter } from "./api/handler.js";
-import { ontologyEditorProcessor } from "./core/processor/editor.js";
-import { machine, WORKFLOW_TYPE } from "./machine/machine.js";
+import { ontologyEditorBatchRouter } from "./batch/batch.handler.js";
+import { ontologyEditorRouter } from "./edit/edit.handler.js";
+import { ontologyEditorProcessor } from "./ontology-editor.workflow-input.js";
+import { machine, WORKFLOW_TYPE } from "./workflow/ontology-editor.machine.js";
 
 export const capability = {
     workflows: [

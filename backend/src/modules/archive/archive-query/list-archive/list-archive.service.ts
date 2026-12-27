@@ -1,7 +1,7 @@
 import { HTTPException } from "hono/http-exception";
 import { ArchiveModelSchema } from "#app/generated/zod/schemas/index.js";
 import { findCurrentFileFormatMap } from "#app/modules/archive/file-format.js";
-import { resolveEquivalentConceptMap } from "#app/modules/ontology/ontology-equivalence/core/service.js";
+import { resolveEquivalentConceptMap } from "#app/modules/ontology/ontology-equivalence/read/read.service.js";
 
 import type { ListArchiveQuery } from "./list-archive.request-schema.js";
 import {

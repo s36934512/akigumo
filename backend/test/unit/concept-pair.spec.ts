@@ -3,8 +3,8 @@ import { expect, test } from "vitest";
 
 import { prepareArchiveConceptPair } from "#app/modules/archive/archive-concept-pair/archive-concept-pair.preparation.js";
 import { RequestSchema as archiveRequest } from "#app/modules/archive/archive-concept-pair/archive-concept-pair.schema.js";
-import { RequestSchema as conceptRequest } from "#app/modules/ontology/ontology-pair/api/schema.js";
-import { prepareConceptPair } from "#app/modules/ontology/ontology-pair/core/preparation.js";
+import { RequestSchema as conceptRequest } from "#app/modules/ontology/ontology-pair/ontology-pair.schema.js";
+import { prepareConceptPair } from "#app/modules/ontology/ontology-pair/ontology-pair.preparation.js";
 
 const targetList = [
     {

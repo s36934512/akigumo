@@ -5,7 +5,7 @@ import {
     generatePositions,
 } from "#app/infrastructure/ordering/fractional-index.js";
 import { resolveFileProcessingStrategy } from "#app/modules/archive/archive-integration/dispatch/dispatch.strategy.js";
-import { mapStatementToEdgeList } from "#app/modules/ontology/ontology-resolver/core/mapper/statement.mapper.js";
+import { mapStatementToEdgeList } from "#app/modules/ontology/ontology-resolver/neighbors/statement.mapper.js";
 import { createContentDisposition } from "#app/modules/system/archive/api/helper/content-disposition.js";
 import { normalizeValue } from "#app/utils/object.js";
 

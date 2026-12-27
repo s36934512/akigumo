@@ -1,10 +1,8 @@
 import neo4j from "neo4j-driver";
 import { expect, test, vi } from "vitest";
 
-import {
-    getNeighborsStructure,
-    getRootStructure,
-} from "#app/modules/ontology/ontology-resolver/core/service.js";
+import { getNeighborsStructure } from "#app/modules/ontology/ontology-resolver/neighbors/neighbors.service.js";
+import { getRootStructure } from "#app/modules/ontology/ontology-resolver/root/root.service.js";
 
 const executeQuery = vi.hoisted(() => vi.fn());
 vi.mock("#app/infrastructure/database/neo4j.js", () => ({
