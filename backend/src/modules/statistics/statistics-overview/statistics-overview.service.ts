@@ -1,9 +1,9 @@
 import { z } from "zod";
+
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 
 export async function queryStatisticsOverview() {
-    // A removed placement does not delete an archive shared by another parent.
     const { records } = await driver.executeQuery(
         `
         MATCH (parent)-[r:CONTAINS]->(a:Archive)
@@ -15,23 +15,26 @@ export async function queryStatisticsOverview() {
         {},
         { database: "neo4j" },
     );
+
     const deletedIdList = records.map((record) =>
         z.uuid().parse(record.get("id")),
     );
+
     const [
         archiveDeleted,
         archiveByType,
-        fileTotal,
+
         fileDeleted,
-        fileSize,
         fileByMimeType,
 
-        conceptTotal,
         conceptDeleted,
         conceptVerified,
         conceptUnverified,
     ] = await Promise.all([
-        prisma.archive.count({ where: { id: { in: deletedIdList } } }),
+        // Archive
+        prisma.archive.count({
+            where: { id: { in: deletedIdList } },
+        }),
         prisma.archive.groupBy({
             by: ["type"],
             where: { id: { notIn: deletedIdList } },
@@ -40,14 +43,7 @@ export async function queryStatisticsOverview() {
 
         // File
         prisma.file.count({
-            where: { deletedAt: null },
-        }),
-        prisma.file.count({
             where: { deletedAt: { not: null } },
-        }),
-        prisma.file.aggregate({
-            where: { deletedAt: null },
-            _sum: { size: true },
         }),
         prisma.file.groupBy({
             by: ["mimeType"],
@@ -57,9 +53,6 @@ export async function queryStatisticsOverview() {
         }),
 
         // Concept
-        prisma.concept.count({
-            where: { deletedAt: null },
-        }),
         prisma.concept.count({
             where: { deletedAt: { not: null } },
         }),
@@ -91,9 +84,14 @@ export async function queryStatisticsOverview() {
         },
 
         file: {
-            total: fileTotal,
+            total: fileByMimeType.reduce(
+                (total, group) => total + group._count._all,
+                0,
+            ),
             deleted: fileDeleted,
-            totalSize: (fileSize._sum.size ?? 0n).toString(),
+            totalSize: fileByMimeType
+                .reduce((total, group) => total + (group._sum.size ?? 0n), 0n)
+                .toString(),
             byMimeType: fileByMimeType.map(({ mimeType, _count, _sum }) => ({
                 mimeType,
                 count: _count._all,
@@ -102,7 +100,7 @@ export async function queryStatisticsOverview() {
         },
 
         concept: {
-            total: conceptTotal,
+            total: conceptVerified + conceptUnverified,
             deleted: conceptDeleted,
             verified: conceptVerified,
             unverified: conceptUnverified,
