@@ -6,6 +6,7 @@ import { v5 } from "uuid";
 import type { Prisma } from "#app/generated/prisma/client.js";
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
+import { isActiveContains, matchRoot } from "#app/modules/graph/cypher/archive.js";
 import { basename, TMP_TUS } from "#app/infrastructure/storage/paths.js";
 import { analyzeFile } from "../../archive-integration/dispatch/dispatch.file-analysis.js";
 import { resolveFileProcessingStrategy } from "../../archive-integration/dispatch/dispatch.strategy.js";
@@ -22,12 +23,12 @@ export async function readDependencies(
     const archive = target ? await validateUploadTarget(target, db) : null;
     const { records } = await driver.executeQuery(
         `
- ${target ? "MATCH (a:Archive {id:$id})" : 'MATCH (a:Root {singletonKey:"ROOT"})'}
+ ${target ? "MATCH (a:Archive {id:$id})" : matchRoot("a")}
  RETURN toString(coalesce(a._collectionRevision,1)) AS revision,
  [(a)-[:DISPLAY_AS]->(d:File) | d.id][0] AS displayId,
  COLLECT {
    MATCH (a)-[r:CONTAINS]->(c:Archive:FileContainer)
-   WHERE r.deletedAt IS NULL
+   WHERE ${isActiveContains("r")}
    WITH c WHERE $work
    RETURN c.id
  } AS childList`,

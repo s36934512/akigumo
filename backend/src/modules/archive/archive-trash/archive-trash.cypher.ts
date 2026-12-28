@@ -1,10 +1,16 @@
+import { isActiveContains } from "#app/modules/graph/cypher/archive.js";
+import {
+    matchDirectConcept,
+    matchValueConcept,
+} from "#app/modules/graph/cypher/concept.js";
+
 export const getArchiveGraphInfoCypher = `
     MATCH (i:Archive)
     WHERE i.id IN $archiveIdList
 
     OPTIONAL MATCH (i)-[:DISPLAY_AS]->(f:File)
 
-    OPTIONAL MATCH (i)-[:WITH]->(s)-[:WITH]->(cp:Concept)
+    OPTIONAL MATCH ${matchValueConcept("i", "s", "cp")}
 
     WITH i, f,
         collect(DISTINCT
@@ -14,7 +20,7 @@ export const getArchiveGraphInfoCypher = `
             END
         ) AS withConceptList
 
-    OPTIONAL MATCH (i)-[:HAS_CONCEPT]->(c:Concept)
+    OPTIONAL MATCH ${matchDirectConcept("i", "c")}
 
     WITH i, f, withConceptList,
         collect(DISTINCT
@@ -36,11 +42,11 @@ export const getArchiveGraphInfoCypher = `
 export const getChildrenCypher = `
     MATCH (:Archive { id: $parentId })-[r:CONTAINS]->(i:Archive)
     WHERE i.id IN $archiveIdList
-    AND r.deletedAt IS NULL
+    AND ${isActiveContains("r")}
 
     OPTIONAL MATCH (i)-[:DISPLAY_AS]->(f:File)
 
-    OPTIONAL MATCH (i)-[:WITH]->(s)-[:WITH]->(cp:Concept)
+    OPTIONAL MATCH ${matchValueConcept("i", "s", "cp")}
 
     WITH i, f, r.position AS position,
         collect(DISTINCT
@@ -50,7 +56,7 @@ export const getChildrenCypher = `
             END
         ) AS withConceptList
 
-    OPTIONAL MATCH (i)-[:HAS_CONCEPT]->(c:Concept)
+    OPTIONAL MATCH ${matchDirectConcept("i", "c")}
 
     WITH i, f, position, withConceptList,
         collect(DISTINCT
@@ -61,7 +67,7 @@ export const getChildrenCypher = `
         ) AS hasConceptList
 
     OPTIONAL MATCH (i)-[relationship:CONTAINS]->(child:Archive)
-    WHERE relationship.deletedAt IS NULL
+    WHERE ${isActiveContains("relationship")}
 
     WITH i, f, position, withConceptList, hasConceptList,
         count(DISTINCT child) AS count
@@ -123,7 +129,7 @@ export const getArchiveDeletionCountCypher = `
 
     AND NOT EXISTS {
         MATCH ()-[activeRelationship:CONTAINS]->(archive)
-        WHERE activeRelationship.deletedAt IS NULL
+        WHERE ${isActiveContains("activeRelationship")}
     }
 
     RETURN

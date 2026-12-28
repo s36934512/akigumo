@@ -1,15 +1,20 @@
+import {
+    isCurrentStatement,
+    isVisibleNode,
+} from "#app/modules/graph/cypher/concept.js";
+
 const rootFilter = `
     MATCH (c:Concept)
-    WHERE ($showDeleted OR NOT c:Delete)
+    WHERE ${isVisibleNode("c")}
         AND NOT EXISTS {
             MATCH (c)-[:WITH]-(s:Statement)
-            WHERE s.validTo IS NULL AND ($showDeleted OR NOT s:Delete)
+            WHERE ${isCurrentStatement("s")}
         }
 `;
 
 const hasKeyStatement = `EXISTS {
     MATCH (s:Statement)-[:ABOUT_KEY]->(c)
-    WHERE s.validTo IS NULL AND ($showDeleted OR NOT s:Delete)
+    WHERE ${isCurrentStatement("s")}
 }`;
 
 const isolatedFilter = `${rootFilter} AND NOT ${hasKeyStatement}`;

@@ -1,3 +1,15 @@
+import {
+    isDeletedContains,
+    isVisibleContains,
+    matchRoot,
+} from "#app/modules/graph/cypher/archive.js";
+import {
+    hasArchiveConcept,
+    isVisibleNode,
+    matchDirectConcept,
+    matchValueConcept,
+} from "#app/modules/graph/cypher/concept.js";
+
 import type { ArchiveStructureQuery } from "./list-archive.input.js";
 import type { ArchiveSortPlan } from "./list-archive.sort-plan.js";
 
@@ -20,16 +32,10 @@ function getScopeNodeCypher(scope: ArchiveStructureQuery["scope"]) {
 }
 
 function getWhereCypher() {
-    const matches = `(EXISTS {
-        MATCH (i)-[:HAS_CONCEPT]->(c:Concept)
-        WHERE c.id IN ids AND ($showDeleted OR NOT c:Delete)
-    } OR EXISTS {
-        MATCH (i)-[:WITH]->(s:Statement)-[:WITH|ABOUT_KEY]->(c:Concept)
-        WHERE c.id IN ids AND ($showDeleted OR (NOT s:Delete AND NOT c:Delete))
-    })`;
+    const matches = hasArchiveConcept("i", "s", "c", { idList: "ids" });
     return `
         WHERE
-            ($showDeleted OR r.deletedAt IS NULL)
+            ${isVisibleContains("r")}
             AND all(ids IN $conditionMap.and WHERE ${matches})
             AND (size($conditionMap.or)=0 OR any(ids IN $conditionMap.or WHERE ${matches}))
             AND none(ids IN $conditionMap.not WHERE ${matches})
@@ -58,13 +64,12 @@ function getConceptCypher(include: ArchiveStructureQuery["include"]) {
 
     return `
         CALL (i) {
-            OPTIONAL MATCH (i)-[:WITH]->(s)-[:WITH]->(cp:Concept)
+            OPTIONAL MATCH ${matchValueConcept("i", "s", "cp")}
             WHERE $showDeleted
                 OR (NOT s:Delete AND NOT cp:Delete)
 
             OPTIONAL MATCH (s)-[:ABOUT_KEY]->(kc:Concept)
-            WHERE $showDeleted
-                OR NOT kc:Delete
+            WHERE ${isVisibleNode("kc")}
 
             WITH i,
                 collect(DISTINCT
@@ -89,8 +94,8 @@ function getConceptCypher(include: ArchiveStructureQuery["include"]) {
             WITH i,
                 valueConceptList + keyConceptList AS withConceptList
 
-            OPTIONAL MATCH (i)-[:HAS_CONCEPT]->(c:Concept)
-            WHERE $showDeleted OR NOT c:Delete
+            OPTIONAL MATCH ${matchDirectConcept("i", "c")}
+            WHERE ${isVisibleNode("c")}
 
             WITH withConceptList,
                 collect(DISTINCT
@@ -113,7 +118,7 @@ function getConceptCypher(include: ArchiveStructureQuery["include"]) {
 
 function getScopeCypher(scope: ArchiveStructureQuery["scope"]) {
     return `
-        MATCH (root:Root { singletonKey: "ROOT" })
+        ${matchRoot("root")}
         ${getScopeNodeCypher(scope)}
     `;
 }
@@ -191,7 +196,7 @@ export function getArchiveStructureCypher({
                 ELSE head(COLLECT {
                     UNWIND placementList AS placement
                     RETURN placement
-                    ORDER BY placement.deletedAt IS NOT NULL, placement.position,
+                    ORDER BY ${isDeletedContains("placement")}, placement.position,
                              placement.deletedAt, placement.deletionId
                     LIMIT 1
                 })

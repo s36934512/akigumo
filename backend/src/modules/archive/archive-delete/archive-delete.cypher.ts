@@ -1,10 +1,15 @@
+import {
+    isActiveContains,
+    matchRoot,
+} from "#app/modules/graph/cypher/archive.js";
+
 const validateChildren = `
     UNWIND $archiveIdList AS archiveId
 
     OPTIONAL MATCH (parent)-[r:CONTAINS]->(child:Archive {
         id: archiveId
     })
-    WHERE r.deletedAt IS NULL
+    WHERE ${isActiveContains("r")}
 
     RETURN
         count(DISTINCT archiveId) AS requestedCount,
@@ -17,6 +22,6 @@ export const validateArchiveChildrenCypher = `
 `;
 
 export const validateRootChildrenCypher = `
-    MATCH (parent:Root {singletonKey: "ROOT"})
+    ${matchRoot("parent")}
     ${validateChildren}
 `;

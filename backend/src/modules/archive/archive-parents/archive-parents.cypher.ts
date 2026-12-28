@@ -1,10 +1,14 @@
+import {
+    hasRootLabel,
+    isActivePlacement,
+} from "#app/modules/graph/cypher/archive.js";
+
 export const getArchiveParentsCypher = `
     MATCH (child:Archive {id: $archiveId})<-[r:CONTAINS]-(parent)
-    WHERE r.deletedAt IS NULL
-        AND (parent:Archive OR (parent:Root AND parent.singletonKey = "ROOT"))
+    WHERE ${isActivePlacement("parent", "r")}
         
     RETURN DISTINCT CASE
-        WHEN parent:Root THEN {type: "ROOT"}
+        WHEN ${hasRootLabel("parent")} THEN {type: "ROOT"}
         ELSE {type: "ARCHIVE", archiveId: parent.id}
     END AS parent
 `;

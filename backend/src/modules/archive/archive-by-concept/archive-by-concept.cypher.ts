@@ -1,3 +1,5 @@
+import { hasArchivePlacement } from "#app/modules/graph/cypher/archive.js";
+
 export const query = `
     MATCH (c:Concept) WHERE c.id IN $conceptIdList
 
@@ -23,11 +25,7 @@ export const query = `
     UNWIND candidateArchiveList AS archive
 
     WITH DISTINCT archive
-    WHERE EXISTS {
-        MATCH (parent)-[r:CONTAINS]->(archive)
-        WHERE (parent:Archive OR (parent:Root AND parent.singletonKey = "ROOT"))
-            AND ($showDeleted OR r.deletedAt IS NULL)
-    }
+    WHERE ${hasArchivePlacement("archive", "parent", "r", "showDeleted")}
 
     WITH archive ORDER BY archive.id
     RETURN collect(archive.id) AS archiveList

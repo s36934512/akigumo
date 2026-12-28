@@ -1,14 +1,10 @@
 import { z } from "zod";
+import { hasArchivePlacement } from "#app/modules/graph/cypher/archive.js";
+import { hasArchiveConcept } from "#app/modules/graph/cypher/concept.js";
 
 import { driver } from "#app/infrastructure/database/neo4j.js";
 
-// Same live placement rule as archive-by-id. A deleted placement does not
-// invalidate another parent. Limit unique archives before collecting reasons.
-const visibleArchive = `EXISTS {
-    MATCH (parent)-[r:CONTAINS]->(a)
-    WHERE (parent:Archive OR (parent:Root AND parent.singletonKey = "ROOT"))
-        AND r.deletedAt IS NULL
-}`;
+const visibleArchive = hasArchivePlacement("a", "parent", "r");
 
 const relatedLimit = 100;
 
@@ -46,12 +42,7 @@ const query = `
     
     RETURN a.id AS id, truncated,
         head([(a)-[:DISPLAY_AS]->(f:File) | f.id]) AS currentFileId,
-        [id IN $conceptIdList WHERE EXISTS {
-            MATCH (a)-[:HAS_CONCEPT]->(c:Concept {id:id}) WHERE NOT c:Delete
-        } OR EXISTS {
-            MATCH (a)-[:WITH]->(s:Statement)-[:WITH|ABOUT_KEY]->(c:Concept {id:id})
-            WHERE NOT s:Delete AND NOT c:Delete
-        }] AS conceptIdList
+        [id IN $conceptIdList WHERE ${hasArchiveConcept("a", "s", "c", { id: "id" })}] AS conceptIdList
 `;
 
 const RowSchema = z.object({

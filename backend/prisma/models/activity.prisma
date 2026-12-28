@@ -7,7 +7,6 @@ enum ActivitySource {
     VIEWING_HISTORY
 }
 
-// IDs intentionally survive removal of the referenced archive or file.
 model ViewingProgress {
     archiveId     String   @id @map("archive_id") @db.Uuid
     sessionId     String   @map("session_id") @db.Uuid

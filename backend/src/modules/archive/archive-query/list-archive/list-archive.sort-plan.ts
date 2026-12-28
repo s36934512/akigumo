@@ -134,7 +134,7 @@ export function createArchiveSortPlan(
     }
 
     const orderByClause = sortPlanList
-        .map((item) => `${item.expression} ${item.direction.toUpperCase()}`)
+        .map((item) => `${item.expression} ${item.direction === "asc" ? "ASC" : "DESC"}`)
         .join(", ");
 
     const cursorPredicate = sortPlanList

@@ -2,9 +2,9 @@ import { createRouter } from "#app/infrastructure/http/router.js";
 
 import { publishWorkflow } from "#app/workflow/index.js";
 
+import { route } from "./ontology-registry.route.js";
 import { ONTOLOGY_REGISTRY } from "./ontology-registry.workflow-input.js";
 import { WORKFLOW_TYPE } from "./workflow/ontology-registry.machine.js";
-import { route } from "./ontology-registry.route.js";
 
 export const ontologyRegistryRouter = createRouter().openapi(
     route,

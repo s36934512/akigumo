@@ -2,6 +2,7 @@ import { HTTPException } from "hono/http-exception";
 import type { Prisma } from "#app/generated/prisma/client.js";
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
+import { isActivePlacement } from "#app/modules/graph/cypher/archive.js";
 import type { UploadTarget } from "../../schema/upload.js";
 
 export async function validateUploadTarget(
@@ -24,7 +25,7 @@ export async function validateUploadTarget(
     const result = await driver.executeQuery(
         `
         MATCH (p)-[r:CONTAINS]->(a:Archive {id:$id})
-        WHERE r.deletedAt IS NULL AND (p:Archive OR (p:Root AND p.singletonKey='ROOT'))
+        WHERE ${isActivePlacement("p", "r")}
         RETURN a.id LIMIT 1`,
         { id: archive.id },
         { database: "neo4j" },

@@ -1,5 +1,10 @@
+import {
+    isCurrentStatement,
+    isVisibleNode,
+} from "#app/modules/graph/cypher/concept.js";
+
 export const getNeighborsCypher = `
-    MATCH (c:Concept) WHERE c.id IN $conceptIdList AND ($showDeleted OR NOT c:Delete)
+    MATCH (c:Concept) WHERE c.id IN $conceptIdList AND ${isVisibleNode("c")}
 
     CALL (c) {
         MATCH (c)-[:WITH]->(s:Statement)
@@ -17,7 +22,7 @@ export const getNeighborsCypher = `
     }
 
     WITH DISTINCT s
-    WHERE s.validTo IS NULL AND ($showDeleted = true OR NOT s:Delete)
+    WHERE ${isCurrentStatement("s")}
 
     WITH
         s,
@@ -56,12 +61,11 @@ export const getNeighborsCypher = `
 export const getStatementParticipantCypher = `
     MATCH (s:Statement)
     WHERE s.id IN $statementIdList
-        AND s.validTo IS NULL
-        AND ($showDeleted = true OR NOT s:Delete)
+        AND ${isCurrentStatement("s")}
 
     CALL (s) {
         MATCH (subject:Concept)-[:WITH]->(s)
-        WHERE $showDeleted = true OR NOT subject:Delete
+        WHERE ${isVisibleNode("subject")}
 
         RETURN
             subject.id AS conceptId,
@@ -70,7 +74,7 @@ export const getStatementParticipantCypher = `
         UNION
 
         MATCH (s)-[:WITH]->(value:Concept)
-        WHERE $showDeleted = true OR NOT value:Delete
+        WHERE ${isVisibleNode("value")}
 
         RETURN
             value.id AS conceptId,
@@ -79,7 +83,7 @@ export const getStatementParticipantCypher = `
         UNION
 
         MATCH (s)-[:ABOUT_KEY]->(key:Concept)
-        WHERE $showDeleted = true OR NOT key:Delete
+        WHERE ${isVisibleNode("key")}
 
         RETURN
             key.id AS conceptId,

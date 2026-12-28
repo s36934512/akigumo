@@ -1,18 +1,26 @@
+import {
+    hasRootLabel,
+    isActiveContains,
+    isWorkCollectionOrSeries,
+    isDeletedContains,
+    matchRoot,
+} from "#app/modules/graph/cypher/archive.js";
+
 export const query = `
     UNWIND $idList AS id
 
     CALL (id) {
         MATCH (n:Archive {id:id})
-        WHERE (n:Work OR n:Collection OR n:Series)
+        WHERE ${isWorkCollectionOrSeries("n")}
             AND EXISTS {
                 MATCH ()-[r:CONTAINS]->(n)
-                WHERE r.deletedAt IS NULL
+                WHERE ${isActiveContains("r")}
             }
         RETURN n
 
         UNION
 
-        MATCH (n:Root {singletonKey:"ROOT"}) WHERE id = "ROOT"
+        ${matchRoot("n")} WHERE id = "ROOT"
         RETURN n
     }
 
@@ -27,9 +35,9 @@ export const query = `
         WITH candidate,
              CASE WHEN $parents THEN candidate ELSE fixed END AS p,
              CASE WHEN $parents THEN fixed ELSE candidate END AS c
-        WHERE (p:Root OR p:Collection OR (p:Series AND c:Work))
+        WHERE (${hasRootLabel("p")} OR p:Collection OR (p:Series AND c:Work))
             AND NOT EXISTS { MATCH (c)-[:CONTAINS*0..]->(p) }
-            AND NOT EXISTS { MATCH (p)-[d:CONTAINS]->(c) WHERE d.deletedAt IS NOT NULL }
+            AND NOT EXISTS { MATCH (p)-[d:CONTAINS]->(c) WHERE ${isDeletedContains("d")} }
 
         OPTIONAL MATCH (p)-[r:CONTAINS]->(c)
 

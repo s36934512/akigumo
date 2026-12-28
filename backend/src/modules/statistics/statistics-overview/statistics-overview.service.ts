@@ -2,12 +2,13 @@ import { z } from "zod";
 
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
+import { isArchiveParent } from "#app/modules/graph/cypher/archive.js";
 
 export async function queryStatisticsOverview() {
     const { records } = await driver.executeQuery(
         `
         MATCH (parent)-[r:CONTAINS]->(a:Archive)
-        WHERE parent:Archive OR (parent:Root AND parent.singletonKey = 'ROOT')
+        WHERE ${isArchiveParent("parent")}
         WITH a, count(r.deletedAt) AS removed, count(r) AS total
         WHERE removed = total
         RETURN a.id AS id

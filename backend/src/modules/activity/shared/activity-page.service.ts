@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
+import { isActivePlacement } from "#app/modules/graph/cypher/archive.js";
 
 export async function describeActivityList<T extends { archiveId: string }>(
     itemList: T[],
@@ -14,7 +15,7 @@ export async function describeActivityList<T extends { archiveId: string }>(
         }),
         driver.executeQuery(
             `UNWIND $idList AS id MATCH (p)-[r:CONTAINS]->(a:Archive {id:id})
- WHERE (p:Archive OR (p:Root AND p.singletonKey="ROOT")) AND r.deletedAt IS NULL
+ WHERE ${isActivePlacement("p", "r")}
  RETURN DISTINCT a.id AS archiveId`,
             { idList },
             { database: "neo4j" },
