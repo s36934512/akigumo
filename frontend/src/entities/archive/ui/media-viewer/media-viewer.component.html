@@ -19,12 +19,16 @@
                     [url]="source"
                     [name]="name()"
                     [compact]="compact()"
+                    (loaded)="record({ completed: lastFile() })"
                     (failed)="failed.set(true); imageError.emit()"
                 />
             }
             @case ("video") {
                 @defer (on immediate) {
-                    <entity-video-viewer data-interaction="media"
+                    <entity-video-viewer
+                        [positionMs]="initial()?.positionMs ?? null"
+                        (changed)="record($event)"
+                        data-interaction="media"
                         [url]="source"
                         [name]="name()"
                         (failed)="failed.set(true)"
@@ -35,9 +39,37 @@
                     <p role="status">無法載入影片播放器，請下載原始檔案。</p>
                 }
             }
+            @case ("audio") {
+                <audio
+                    controls
+                    preload="metadata"
+                    [src]="source"
+                    [attr.aria-label]="name()"
+                    (error)="failed.set(true)"
+                    (click)="$event.stopPropagation()"
+                    (dblclick)="$event.stopPropagation()"
+                    [trackPlayback]="initial()?.positionMs ?? null"
+                    (playbackChange)="record($event)"
+                ></audio>
+            }
+            @case ("pdf") {
+                @defer (on immediate) {
+                    <entity-pdf-viewer
+                        [url]="source"
+                        [name]="name()"
+                        [initialIndex]="initial()?.pageIndex ?? 0"
+                        (changed)="record($event)"
+                        (failed)="failed.set(true)"
+                    />
+                } @error {
+                    <p role="status">無法載入 PDF，請下載原始檔案。</p>
+                }
+            }
             @case ("model") {
                 @defer (on immediate) {
-                    <entity-model-viewer data-interaction="model"
+                    <entity-model-viewer
+                        (loaded)="record({})"
+                        data-interaction="model"
                         [url]="source"
                         [name]="name()"
                         (failed)="failed.set(true)"

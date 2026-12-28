@@ -3,6 +3,8 @@
         #detail
         class="block min-h-0 min-w-0 flex-1 overflow-hidden"
         [archiveId]="archiveId()"
+        [resume]="params().get('resume') === '1'"
+        [source]="source()"
         (back)="onBack()"
     >
         <widget-archive-collection

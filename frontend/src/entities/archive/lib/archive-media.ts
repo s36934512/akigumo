@@ -32,10 +32,7 @@ export function getArchiveMediaType(format?: ArchiveFileFormat): MediaType {
         return "unsupported";
     }
 
-    const extension = format.extensionCode
-        ?.trim()
-        .toLowerCase()
-        .replace(/^\./, "");
+    const extension = format.extensionCode?.trim().toLowerCase().replace(/^\./, "");
     if (extension && imageExtensionSet.has(extension)) return "image";
     if (extension === "mp4" || extension === "m4v") return "video/mp4";
     if (extension === "webm") return "video/webm";
@@ -58,16 +55,21 @@ function supportsWebGL() {
 
 export function selectMediaViewer(format?: ArchiveFileFormat) {
     const mediaType = getArchiveMediaType(format);
+    const mime = format?.mimeType?.split(";")[0].trim().toLowerCase();
+    const extension = format?.extensionCode?.toLowerCase().replace(/^\./, "");
+    const generic = !mime || mime === "application/octet-stream";
+    if (mime === "application/pdf" || (generic && extension === "pdf")) return "pdf";
+    if (
+        mime?.startsWith("audio/") ||
+        (generic && extension && ["mp3", "m4a", "ogg", "wav", "flac"].includes(extension))
+    )
+        return "audio";
     switch (mediaType) {
         case "video/mp4":
         case "video/webm": {
             const mime = format?.mimeType?.trim();
-            const type = mime?.toLowerCase().startsWith(mediaType)
-                ? mime
-                : mediaType;
-            return document.createElement("video").canPlayType?.(type)
-                ? "video"
-                : "unsupported";
+            const type = mime?.toLowerCase().startsWith(mediaType) ? mime : mediaType;
+            return document.createElement("video").canPlayType?.(type) ? "video" : "unsupported";
         }
         case "model":
             return supportsWebGL() ? "model" : "unsupported";
@@ -80,10 +82,7 @@ export function getArchiveDownloadUrl(fileId: string) {
     return `/api/v1/download/${encodeURIComponent(fileId)}`;
 }
 
-export function getArchiveRawUrl(
-    fileId: string | null,
-    errorFileId: string | null = null,
-) {
+export function getArchiveRawUrl(fileId: string | null, errorFileId: string | null = null) {
     if (!fileId || fileId === errorFileId) return null;
     return `/api/v1/raw/${encodeURIComponent(fileId)}`;
 }

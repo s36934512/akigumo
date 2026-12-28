@@ -1,0 +1,131 @@
+<main class="min-h-full bg-slate-50 p-6 text-slate-900">
+    <div class="mx-auto max-w-5xl">
+        <h1 class="mb-5 text-2xl font-semibold">活動 Activity</h1>
+        <nav aria-label="活動分類" class="flex flex-wrap gap-2 text-sm">
+            @for (option of tabList; track option[0]) {
+                <a
+                    routerLink="/activity"
+                    [queryParams]="{ tab: option[0], archiveId: filterId() || null }"
+                    [attr.aria-current]="tab() === option[0] ? 'page' : null"
+                    >{{ option[1] }}</a
+                >
+            }
+        </nav>
+        <form
+            class="my-5 flex flex-wrap items-center gap-3 text-sm"
+            (submit)="$event.preventDefault(); applyFilter(id.value)"
+        >
+            <input
+                #id
+                class="min-w-48 flex-1 bg-white"
+                [value]="filterId()"
+                aria-label="Archive ID"
+                placeholder="依 Archive ID 篩選"
+            />
+            @if (tab() === "impressions") {
+                <select
+                    #origin
+                    aria-label="曝光來源"
+                    class="bg-white"
+                    (change)="changeSource(origin.value)"
+                >
+                    <option value="">所有來源</option>
+                    @for (entry of sourceList; track entry[0]) {
+                        <option [value]="entry[0]" [selected]="entry[0] === source()">
+                            {{ entry[1] }}
+                        </option>
+                    }
+                </select>
+            }
+            <button type="submit">篩選</button>
+            <button type="button" (click)="id.value = ''; applyFilter(''); source.set(undefined)">
+                清除
+            </button>
+        </form>
+        @if (invalid()) {
+            <p role="alert">請輸入有效的 Archive UUID。</p>
+        }
+        @if (page.isPending()) {
+            <p role="status">載入中…</p>
+        } @else if (page.isError()) {
+            <p role="alert">
+                無法取得活動紀錄。 <button type="button" (click)="page.refetch()">重試</button>
+            </p>
+        } @else if (page.data(); as result) {
+            <ul class="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+                @for (item of result.list; track item.key) {
+                    <li
+                        class="flex flex-wrap items-center gap-4 p-4"
+                        [archiveImpression]="
+                            tab() === 'impressions' || !item.available ? '' : item.archiveId
+                        "
+                        [impressionSource]="
+                            tab() === 'history' ? 'VIEWING_HISTORY' : 'CONTINUE_WATCHING'
+                        "
+                        [impressionContext]="filterId() || 'all'"
+                    >
+                        <div class="min-w-40 flex-1 break-all">
+                            @if (item.available) {
+                                <a
+                                    class="font-semibold text-teal-900 underline"
+                                    [routerLink]="['/archive', item.archiveId]"
+                                    [queryParams]="{
+                                        source:
+                                            tab() === 'history'
+                                                ? 'VIEWING_HISTORY'
+                                                : tab() === 'continue'
+                                                  ? 'CONTINUE_WATCHING'
+                                                  : null,
+                                    }"
+                                    >{{ item.archiveName }}</a
+                                >
+                            } @else {
+                                <strong
+                                    >{{ item.archiveName || item.archiveId }}（無法開啟）</strong
+                                >
+                            }
+                            <p class="mt-1 text-sm text-slate-700">
+                                {{ item.description }} {{ item.status }}
+                            </p>
+                        </div>
+                        <time class="text-sm text-slate-700" [attr.datetime]="item.time">{{
+                            item.time | date: "yyyy/MM/dd HH:mm:ss"
+                        }}</time>
+                        @if (tab() === "continue") {
+                            <a
+                                class="rounded-lg bg-teal-800 px-4 py-2 text-sm text-white"
+                                [routerLink]="['/archive', item.archiveId]"
+                                [queryParams]="{ resume: 1, source: 'CONTINUE_WATCHING' }"
+                                >繼續觀看</a
+                            >
+                        }
+                        <a
+                            routerLink="/activity"
+                            class="text-sm text-teal-900 underline"
+                            [queryParams]="{
+                                tab: tab() === 'continue' ? 'history' : tab(),
+                                archiveId: item.archiveId,
+                            }"
+                            >此 Archive</a
+                        >
+                    </li>
+                } @empty {
+                    <li class="p-10 text-center text-slate-600">目前沒有符合條件的紀錄。</li>
+                }
+            </ul>
+            <div class="mt-5 flex items-center justify-end gap-3 text-sm">
+                <button type="button" [disabled]="offsetList().length === 1" (click)="previous()">
+                    上一頁
+                </button>
+                <span>第 {{ offsetList().length }} 頁</span>
+                <button
+                    type="button"
+                    [disabled]="result.next === null"
+                    (click)="result.next !== null && next(result.next)"
+                >
+                    下一頁
+                </button>
+            </div>
+        }
+    </div>
+</main>

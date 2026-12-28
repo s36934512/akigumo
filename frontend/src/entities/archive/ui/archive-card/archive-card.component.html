@@ -79,7 +79,7 @@
     <entity-archive-preview data-interaction="preview"
         [name]="preview.name() ?? archive().name"
         [url]="preview.url()"
-        [fileId]="preview.fileId()"
+        [fileId]="preview.fileId()" [archiveId]="preview.archiveId()" [source]="source()" [lastFile]="preview.lastFile()"
         [format]="preview.format()"
         (click)="archiveClick.emit(archive().id)"
         (dblclick)="archiveDoubleClick.emit(archive().id)"

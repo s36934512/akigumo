@@ -13,16 +13,22 @@ export const routes: Routes = [
             {
                 path: "explorer",
                 loadComponent: () =>
-                    import("#app/pages/explorer").then(
-                        (page) => page.ExplorerPageComponent,
-                    ),
+                    import("#app/pages/explorer").then((page) => page.ExplorerPageComponent),
+            },
+            {
+                path: "discover",
+                loadComponent: () =>
+                    import("#app/pages/discover").then((page) => page.DiscoverPageComponent),
+            },
+            {
+                path: "activity",
+                loadComponent: () =>
+                    import("#app/pages/activity").then((page) => page.ActivityPageComponent),
             },
             {
                 path: "ontology",
                 loadComponent: () =>
-                    import("#app/pages/concept").then(
-                        (page) => page.ConceptPageComponent,
-                    ),
+                    import("#app/pages/concept").then((page) => page.ConceptPageComponent),
             },
             {
                 path: "archive/:archiveId",
@@ -41,9 +47,7 @@ export const routes: Routes = [
             {
                 path: "statistics",
                 loadComponent: () =>
-                    import("#app/pages/statistics").then(
-                        (page) => page.StatisticsPageComponent,
-                    ),
+                    import("#app/pages/statistics").then((page) => page.StatisticsPageComponent),
             },
             {
                 path: "",

@@ -42,9 +42,7 @@ function renderViewer() {
 }
 
 it("falls back on decode errors and resets the error for the next file", async () => {
-    vi.spyOn(HTMLMediaElement.prototype, "canPlayType").mockReturnValue(
-        "maybe",
-    );
+    vi.spyOn(HTMLMediaElement.prototype, "canPlayType").mockReturnValue("maybe");
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
     vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
     const { host, fixture, showFile } = renderViewer();
@@ -140,3 +138,45 @@ it("rejects invalid GLB content without handing it to the renderer", async () =>
         expect(host.querySelector("model-viewer")).toBeNull();
     });
 });
+
+it.each(["audio/mpeg", "video/mp4"])(
+    "restores %s in milliseconds without treating metadata as playback",
+    async (mime) => {
+        vi.spyOn(HTMLMediaElement.prototype, "canPlayType").mockReturnValue("probably");
+        vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+        vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
+        const { ActivityApi } = await import("#app/entities/activity");
+        const save = vi.fn(async () => ({ count: 1 }));
+        TestBed.configureTestingModule({
+            providers: [{ provide: ActivityApi, useValue: { save } }],
+        });
+        const { fixture, host, showFile } = renderViewer();
+        fixture.componentRef.setInput("target", { fileId: "file", archiveId: "archive" });
+        fixture.componentRef.setInput("saved", {
+            fileId: "file",
+            positionMs: 12345,
+            pageIndex: null,
+            completed: false,
+        });
+        await showFile("/file", mime);
+        const media = host.querySelector<HTMLMediaElement>("audio,video");
+        if (!media) throw new Error("Missing player");
+        Object.defineProperty(media, "duration", { value: 60 });
+        media.dispatchEvent(new Event("loadedmetadata"));
+        expect(media.currentTime).toEqual(12.345);
+        expect(save).not.toHaveBeenCalled();
+        Object.defineProperty(media, "paused", { value: false });
+        media.dispatchEvent(new Event("play"));
+        media.currentTime = 18.5;
+        media.dispatchEvent(new Event("pause"));
+        expect(save).toHaveBeenLastCalledWith(
+            expect.objectContaining({ positionMs: 18500, pageIndex: null }),
+        );
+        media.dispatchEvent(new Event("ended"));
+        expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ completed: true }));
+        fixture.destroy();
+        expect(save).toHaveBeenLastCalledWith(
+            expect.objectContaining({ ended: true, completed: true }),
+        );
+    },
+);

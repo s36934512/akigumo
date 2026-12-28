@@ -18,7 +18,7 @@ import type {
   PostApiV1SearchBody
 } from '../model';
 
-import { angularHttp } from '../angular-http';
+import { angularHttp } from '.././angular-http';
 
 
 
@@ -31,7 +31,7 @@ import { angularHttp } from '../angular-http';
 export class SearchService {
   private readonly http = inject(HttpClient);
 /**
- * 每個索引取前 100 筆，另取最多 100 筆直接關聯 Archive。各組獨立限制，returnedCount 不代表總命中數。TEXT 表示無欄位位置資訊。
+ * 每個索引取前 100 筆，另取最多 100 筆直接關聯 Archive。各組獨立限制，returnedCount 不代表總命中數。UNSPECIFIED 表示無欄位位置資訊。
  * @summary 全域搜尋 Archive 與 Concept
  */
  postApiV1Search<TData = PostApiV1Search200>(

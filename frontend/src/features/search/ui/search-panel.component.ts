@@ -1,3 +1,4 @@
+import { ArchiveImpressionDirective } from "#app/entities/activity";
 import { Component, computed, inject, output, signal } from "@angular/core";
 import { toObservable, toSignal } from "@angular/core/rxjs-interop";
 import { Router } from "@angular/router";
@@ -10,7 +11,7 @@ import { SearchQuery } from "../query/search.query";
 
 @Component({
     selector: "feature-search-panel",
-    imports: [ArchiveListItemComponent],
+    imports: [ArchiveImpressionDirective, ArchiveListItemComponent],
     providers: [OverlayCoordinatorService],
     templateUrl: "./search-panel.component.html",
 })
@@ -60,7 +61,7 @@ export class SearchPanelComponent {
         this.close.emit();
 
         if (entityType === "archive") {
-            await this.router.navigate(["/archive", id]);
+            await this.router.navigate(["/archive", id], { state: { activitySource: "SEARCH" } });
             return;
         }
 

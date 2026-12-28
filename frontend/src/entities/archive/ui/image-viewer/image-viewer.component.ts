@@ -14,6 +14,7 @@ export class ImageViewerComponent {
     readonly url = input.required<string>();
     readonly name = input.required<string>();
     readonly compact = input.required<boolean>();
+    readonly loaded = output<void>();
     readonly failed = output<void>();
 
     protected readonly ready = signal(false);

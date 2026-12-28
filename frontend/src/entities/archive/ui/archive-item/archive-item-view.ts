@@ -1,3 +1,4 @@
+import type { ActivitySource } from "#app/entities/activity";
 import { computed, Directive, input, output, viewChild, inject, DestroyRef } from "@angular/core";
 
 import { OverlayPanelDirective } from "#app/shared/ui/overlay-panel";
@@ -15,6 +16,7 @@ import { type ArchiveDisplayItem, injectArchivePreviewModel } from "./archive-pr
     },
 })
 export abstract class ArchiveItemView {
+    readonly source = input<ActivitySource>("EXPLORER");
     readonly item = input.required<ArchiveDisplayItem>();
     readonly scope = input<ArchiveScope>();
     readonly selected = input(false);
@@ -28,10 +30,7 @@ export abstract class ArchiveItemView {
     protected readonly iconPath = computed(() =>
         getArchiveIconPath(this.archive().type, this.item().currentFileFormat),
     );
-    protected readonly preview = injectArchivePreviewModel(
-        this.item,
-        this.scope,
-    );
+    protected readonly preview = injectArchivePreviewModel(this.item, this.scope);
 
     private readonly panel = viewChild.required(OverlayPanelDirective);
     private readonly interaction = inject(InteractionService);

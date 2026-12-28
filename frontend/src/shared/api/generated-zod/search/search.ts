@@ -8,7 +8,7 @@ import * as zod from 'zod';
 
 
 /**
- * 每個索引取前 100 筆，另取最多 100 筆直接關聯 Archive。各組獨立限制，returnedCount 不代表總命中數。TEXT 表示無欄位位置資訊。
+ * 每個索引取前 100 筆，另取最多 100 筆直接關聯 Archive。各組獨立限制，returnedCount 不代表總命中數。UNSPECIFIED 表示無欄位位置資訊。
  * @summary 全域搜尋 Archive 與 Concept
  */
 export const postApiV1SearchBodyKeywordMin = 1;
@@ -56,7 +56,7 @@ export const PostApiV1SearchResponse = zod.object({
   "extensionCode": zod.string().nullable()
 }).optional(),
   "matchList": zod.array(zod.union([zod.object({
-  "source": zod.enum(['NAME', 'DESCRIPTION', 'TEXT'])
+  "source": zod.enum(['NAME', 'DESCRIPTION', 'UNSPECIFIED'])
 }),zod.object({
   "source": zod.enum(['CONCEPT']),
   "conceptId": zod.uuid(),

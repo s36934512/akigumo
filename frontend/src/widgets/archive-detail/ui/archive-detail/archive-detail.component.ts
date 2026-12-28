@@ -5,6 +5,7 @@ import {
     input,
     output,
     signal,
+    linkedSignal,
 } from "@angular/core";
 import { Button } from "@openng/optimus-ui/button";
 import { DialogModule } from "@openng/optimus-ui/dialog";
@@ -13,10 +14,11 @@ import { ProgressSpinner } from "@openng/optimus-ui/progressspinner";
 import { Tab, TabList, Tabs } from "@openng/optimus-ui/tabs";
 import { Tooltip } from "@openng/optimus-ui/tooltip";
 import { injectQuery } from "@tanstack/angular-query";
+import { ActivityApi, type ActivitySource } from "#app/entities/activity";
 import { ArchiveQuery } from "#app/entities/archive";
 import { EditArchiveCoverComponent } from "#app/features/edit-archive-cover";
 import { UploadDropDirective, UploadPlanComponent } from "#app/features/upload-file";
-import { ViewArchiveFileComponent } from "#app/features/view-archive-file";
+import { ArchiveReaderComponent } from "#app/features/view-archive-file";
 
 import { InteractionDialogDirective } from "#app/shared/ui/interaction-dialog";
 import { OverflowTextDirective } from "#app/shared/ui/overflow-text";
@@ -40,7 +42,7 @@ type ArchiveDetailSection = "info" | "content" | "children";
         Tab,
         Tooltip,
         ArchiveInfoComponent,
-        ViewArchiveFileComponent,
+        ArchiveReaderComponent,
         EditArchiveCoverComponent,
     ],
     providers: [DialogService],
@@ -53,13 +55,28 @@ export class ArchiveDetailComponent {
     readonly archiveId = input.required<string>();
     readonly back = output<void>();
 
-    protected readonly conceptDialogs = injectArchiveConceptDialogs(
-        this.archiveId,
-    );
-    protected readonly activeSection = signal<ArchiveDetailSection>("info");
-    protected readonly detailQuery = injectQuery(() =>
-        this.archiveQuery.detail(this.archiveId()),
-    );
+    protected readonly conceptDialogs = injectArchiveConceptDialogs(this.archiveId);
+    readonly resume = input(false);
+    readonly source = input<ActivitySource>();
+    private readonly activityApi = inject(ActivityApi);
+    protected readonly activeSection = linkedSignal<ArchiveDetailSection>(() => {
+        this.archiveId();
+        return this.resume() ? "content" : "info";
+    });
+    protected readonly progressQuery = injectQuery(() => {
+        const archiveId = this.archiveId();
+        return {
+            queryKey: ["activity", "resume", archiveId],
+            enabled: this.resume(),
+            retry: false,
+            gcTime: 0,
+            refetchOnWindowFocus: false,
+            refetchOnReconnect: false,
+            queryFn: async () =>
+                (await this.activityApi.progress({ archiveId, limit: 1 })).itemList[0] ?? null,
+        };
+    });
+    protected readonly detailQuery = injectQuery(() => this.archiveQuery.detail(this.archiveId()));
     protected readonly archiveDetail = this.detailQuery.data;
     readonly canAttachChildren = computed(() => {
         const type = this.archive()?.type;

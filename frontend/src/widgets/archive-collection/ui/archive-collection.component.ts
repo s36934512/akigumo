@@ -1,9 +1,11 @@
+import { ArchiveImpressionDirective } from "#app/entities/activity";
 import {
     CdkDrag,
     CdkDragPlaceholder,
     CdkDragPreview,
     CdkDropList,
 } from "@angular/cdk/drag-drop";
+import { Router } from "@angular/router";
 import { CdkScrollable } from "@angular/cdk/scrolling";
 import {
     afterNextRender,
@@ -61,6 +63,7 @@ import { ArchiveCollectionToolbarComponent } from "./archive-collection-toolbar/
 @Component({
     selector: "widget-archive-collection",
     imports: [
+        ArchiveImpressionDirective,
         CancellableDragDirective,
         ReorderArchiveComponent,
         ArchiveCardComponent,
@@ -96,13 +99,39 @@ export class ArchiveCollectionComponent {
     private readonly cardList = viewChildren(ArchiveCardComponent);
     private readonly listItemList = viewChildren(ArchiveListItemComponent);
     private anchorId?: string;
+    private readonly menu = viewChild.required<ElementRef<HTMLDialogElement>>("itemMenu");
+    protected readonly menuItem = signal<{ id: string; type: ArchiveType } | null>(null);
+    protected navigateFromMenu(path: string[], queryParams: Record<string, string>) {
+        this.menu().nativeElement.close();
+        void this.injector.get(Router).navigate(path, { queryParams });
+    }
+    private openItemMenu(event: Event) {
+        if (
+            this.selectionMode() ||
+            !(event instanceof MouseEvent) ||
+            !(event.target instanceof Element)
+        )
+            return false;
+        const target = event.target.closest<HTMLElement>("[data-interaction-item]");
+        if (!target || !this.host.contains(target)) return false;
+        const archive = this.archiveList().find(
+            (item) => item.archive.id === target.dataset["interactionItem"],
+        )?.archive;
+        if (!archive) return false;
+        this.menuItem.set(archive);
+        const menu = this.menu().nativeElement;
+        menu.style.left = `${Math.max(0, Math.min(event.clientX, window.innerWidth - 250))}px`;
+        menu.style.top = `${Math.max(0, Math.min(event.clientY, window.innerHeight - 180))}px`;
+        menu.showModal();
+        return true;
+    }
     private readonly marquee = viewChild(MarqueeSelectionDirective);
     readonly selection = inject(SelectionStore);
     protected readonly getArchiveIconPath = getArchiveIconPath;
 
     // Keep toolbar wrapping and live-region announcements stable until release.
     protected readonly toolbarSelectionCount = linkedSignal({
-        source: () => this.marquee()?.active() ? null : this.selection.selectedCount(),
+        source: () => (this.marquee()?.active() ? null : this.selection.selectedCount()),
         computation: (count, previous): number => count ?? previous?.value ?? 0,
     });
 
@@ -140,14 +169,13 @@ export class ArchiveCollectionComponent {
         include: { currentFile: true },
     }));
 
+    protected readonly displayContext = computed(() => JSON.stringify(this.baseFilter()));
     protected readonly filter = computed(() => ({
         ...this.baseFilter(),
         sort: this.sortList(),
     }));
 
-    private readonly maxPages = computed(() =>
-        this.loadMode() === "pagination" ? 1 : 5,
-    );
+    private readonly maxPages = computed(() => (this.loadMode() === "pagination" ? 1 : 5));
 
     protected readonly collectionQuery = injectInfiniteQuery(() =>
         this.archiveCollectionQuery.infiniteCollection(
@@ -166,21 +194,15 @@ export class ArchiveCollectionComponent {
     private readonly gridRange = computed(() => {
         const count = this.loadedList().length;
         const pagination = this.collectionQuery.data()?.pages[0]?.pagination;
-        if (this.viewMode() !== "grid" || !pagination)
-            return { start: 0, extra: 0 };
+        if (this.viewMode() !== "grid" || !pagination) return { start: 0, extra: 0 };
 
         const columns = this.columnCount();
         const offset =
-            this.loadMode() === "pagination"
-                ? (this.page() - 1) * pagination.pageSize
-                : 0;
-        const padding = (size: number) =>
-            (columns - (size % columns)) % columns;
+            this.loadMode() === "pagination" ? (this.page() - 1) * pagination.pageSize : 0;
+        const padding = (size: number) => (columns - (size % columns)) % columns;
         return {
             start: padding(offset),
-            extra: this.collectionQuery.hasNextPage()
-                ? padding(offset + count)
-                : 0,
+            extra: this.collectionQuery.hasNextPage() ? padding(offset + count) : 0,
         };
     });
 
@@ -188,10 +210,8 @@ export class ArchiveCollectionComponent {
 
     protected readonly nextRowPage = resource({
         params: () => {
-            if (!this.needsNextRow() || this.reorder()?.active())
-                return undefined;
-            const cursor = this.collectionQuery.data()?.pages.at(-1)
-                ?.pagination.nextCursor;
+            if (!this.needsNextRow() || this.reorder()?.active()) return undefined;
+            const cursor = this.collectionQuery.data()?.pages.at(-1)?.pagination.nextCursor;
             if (!cursor) return undefined;
             return {
                 cursor,
@@ -216,8 +236,7 @@ export class ArchiveCollectionComponent {
         const { start, extra } = this.gridRange();
         const archiveList = this.loadedList();
         const nextPage = this.rowPage();
-        if (!extra || !nextPage)
-            return start ? archiveList.slice(start) : archiveList;
+        if (!extra || !nextPage) return start ? archiveList.slice(start) : archiveList;
         return mergeArchiveList([{ archiveList }, nextPage]).slice(
             start,
             archiveList.length + extra,
@@ -226,8 +245,7 @@ export class ArchiveCollectionComponent {
 
     protected readonly canLoadNext = computed(() => {
         if (!this.collectionQuery.hasNextPage()) return false;
-        if (this.loadMode() === "pagination")
-            return this.page() < this.totalPage();
+        if (this.loadMode() === "pagination") return this.page() < this.totalPage();
         const nextPage = this.rowPage();
         return (
             !nextPage ||
@@ -249,40 +267,36 @@ export class ArchiveCollectionComponent {
             { filter, mode, pending, list },
             previous,
         ): ReturnType<typeof this.resultList> =>
-            pending &&
-            previous?.source.filter === filter &&
-            previous.source.mode === mode
+            pending && previous?.source.filter === filter && previous.source.mode === mode
                 ? previous.value
                 : list,
     }).asReadonly();
     readonly isEmpty = computed(() => !this.reorder()?.active() && this.archiveList().length === 0);
     readonly totalPage = computed(() => {
         const pagination = this.collectionQuery.data()?.pages[0]?.pagination;
-        if (!pagination || !pagination.total) return 0;
+        if (!pagination?.total) return 0;
         const columns = this.viewMode() === "grid" ? this.columnCount() : 1;
-        const lastRowStart =
-            Math.floor((pagination.total - 1) / columns) * columns;
+        const lastRowStart = Math.floor((pagination.total - 1) / columns) * columns;
         return Math.floor(lastRowStart / pagination.pageSize) + 1;
     });
 
     protected readonly page = linkedSignal({
-        source: () =>
-            this.collectionQuery.data()?.pages[0]?.pagination.hasPreviousPage,
-        computation: (hasPrevious, previous): number =>
-            hasPrevious ? (previous?.value ?? 1) : 1,
+        source: () => this.collectionQuery.data()?.pages[0]?.pagination.hasPreviousPage,
+        computation: (hasPrevious, previous): number => (hasPrevious ? (previous?.value ?? 1) : 1),
     });
     protected readonly isLoading = computed(
-        () =>
-            this.collectionQuery.isFetching() || !!this.reorder()?.preparing(),
+        () => this.collectionQuery.isFetching() || !!this.reorder()?.preparing(),
     );
 
     constructor() {
         // The detail page projects the collection only while the children tab is visible.
-        const active = () => this.host.isConnected && !this.reorder()?.active() && !this.isDraggingFiles();
+        const active = () =>
+            this.host.isConnected && !this.reorder()?.active() && !this.isDraggingFiles();
         injectInteraction({
             kind: "collection",
             active,
             handlers: {
+                CONTEXT_MENU: (event) => this.openItemMenu(event),
                 SELECT_ALL: () => {
                     const idList = this.archiveList().map((item) => item.archive.id);
                     if (!idList.length) return false;
@@ -299,17 +313,21 @@ export class ArchiveCollectionComponent {
                     return true;
                 },
                 RENAME_ARCHIVE: () => {
-                    if (!this.selection.hasExactlyOneSelected() || this.selectionMode()) return false;
+                    if (!this.selection.hasExactlyOneSelected() || this.selectionMode())
+                        return false;
                     window.alert("目前無法儲存 Archive 名稱，暫時不支援重新命名。");
                     return true;
                 },
             },
         });
-        injectInteraction({
-            kind: "selection",
-            active,
-            handlers: { CANCEL_CURRENT_ACTION: () => this.selection.clearSelection() },
-        }, this.selection.hasSelection);
+        injectInteraction(
+            {
+                kind: "selection",
+                active,
+                handlers: { CANCEL_CURRENT_ACTION: () => this.selection.clearSelection() },
+            },
+            this.selection.hasSelection,
+        );
 
         // Keep the existing input for hosts that supply selection snapshots.
         effect(() => {
@@ -360,8 +378,10 @@ export class ArchiveCollectionComponent {
     }
 
     private selectItem(event: Event, range: boolean) {
-        const element = event.target instanceof Element
-            ? event.target.closest<HTMLElement>("[data-interaction-item]") : null;
+        const element =
+            event.target instanceof Element
+                ? event.target.closest<HTMLElement>("[data-interaction-item]")
+                : null;
         const id = element?.dataset["interactionItem"];
         if (!element || !this.host.contains(element) || !id) return false;
         if (!range) {
@@ -375,7 +395,9 @@ export class ArchiveCollectionComponent {
         const anchor = idList.indexOf(this.anchorId ?? this.selection.singleSelectedId() ?? "");
         if (anchor === -1) this.anchorId = id;
         const start = anchor === -1 ? index : anchor;
-        this.selection.setSelected(idList.slice(Math.min(start, index), Math.max(start, index) + 1));
+        this.selection.setSelected(
+            idList.slice(Math.min(start, index), Math.max(start, index) + 1),
+        );
         return true;
     }
 
@@ -417,10 +439,7 @@ export class ArchiveCollectionComponent {
             void this.previousPage();
         } else if (
             edge !== "top" &&
-            viewport.scrollHeight -
-                viewport.scrollTop -
-                viewport.clientHeight <=
-            80
+            viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight <= 80
         ) {
             void this.loadNextPage();
         }
@@ -437,15 +456,12 @@ export class ArchiveCollectionComponent {
     private async loadCollectionPage(previous: boolean): Promise<void> {
         const direction = previous ? "previous" : "next";
         if (this.activeDirection) {
-            this.pendingDirection =
-                direction !== this.activeDirection ? direction : undefined;
+            this.pendingDirection = direction !== this.activeDirection ? direction : undefined;
             return;
         }
         if (
             this.isLoading() ||
-            (previous
-                ? !this.collectionQuery.hasPreviousPage()
-                : !this.canLoadNext())
+            (previous ? !this.collectionQuery.hasPreviousPage() : !this.canLoadNext())
         )
             return;
         const filter = this.filter();
@@ -457,11 +473,9 @@ export class ArchiveCollectionComponent {
         const top = viewport.getBoundingClientRect().top;
         const anchor =
             mode === "infinite"
-                ? Array.from(
-                      viewport.querySelectorAll(
-                          ".archive-collection__drag-item",
-                      ),
-                  ).find((item) => item.getBoundingClientRect().bottom > top)
+                ? Array.from(viewport.querySelectorAll(".archive-collection__drag-item")).find(
+                      (item) => item.getBoundingClientRect().bottom > top,
+                  )
                 : undefined;
         const offset = anchor?.getBoundingClientRect().top;
         const currentPage = this.page();
@@ -488,13 +502,9 @@ export class ArchiveCollectionComponent {
         const scrollDelta = viewport.scrollTop - initialScrollTop;
         afterNextRender(
             () => {
-                if (filter !== this.filter() || mode !== this.loadMode())
-                    return;
+                if (filter !== this.filter() || mode !== this.loadMode()) return;
                 if (anchor?.isConnected && offset !== undefined) {
-                    viewport.scrollTop +=
-                        anchor.getBoundingClientRect().top -
-                        offset +
-                        scrollDelta;
+                    viewport.scrollTop += anchor.getBoundingClientRect().top - offset + scrollDelta;
                 }
                 this.activeDirection = undefined;
                 if (this.pendingDirection) this.onCollectionScroll(viewport);
@@ -534,9 +544,8 @@ export class ArchiveCollectionComponent {
             width: "32rem",
             modal: true,
             inputValues: {
-                parent: scope.type === "ROOT"
-                    ? scope
-                    : { type: "ARCHIVE", archiveId: scope.parentId },
+                parent:
+                    scope.type === "ROOT" ? scope : { type: "ARCHIVE", archiveId: scope.parentId },
                 archiveIdList: [...selectedSet],
             },
         });
@@ -562,7 +571,8 @@ export class ArchiveCollectionComponent {
 
     protected onAttachArchive(): void {
         const scope = this.scope();
-        const parent = scope.type === "ROOT" ? scope : {type:"ARCHIVE",archiveId:scope.parentId};
+        const parent =
+            scope.type === "ROOT" ? scope : { type: "ARCHIVE", archiveId: scope.parentId };
         this.dialogService.open(AttachArchiveDialogComponent, {
             header: "加入既有子項目",
             width: "40rem",

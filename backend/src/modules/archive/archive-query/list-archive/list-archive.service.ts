@@ -1,9 +1,8 @@
 import { HTTPException } from "hono/http-exception";
 import { ArchiveModelSchema } from "#app/generated/zod/schemas/index.js";
 import { findCurrentFileFormatMap } from "#app/modules/archive/file-format.js";
+import type { ArchiveParent } from "#app/modules/archive/schema/index.js";
 import { resolveEquivalentConceptMap } from "#app/modules/ontology/ontology-equivalence/read/read.service.js";
-
-import type { ListArchiveQuery } from "./list-archive.request-schema.js";
 import {
     createArchiveQueryHash,
     decodeArchiveCursor,
@@ -11,6 +10,7 @@ import {
 } from "./list-archive.cursor.js";
 import { findArchiveStructure } from "./list-archive.graph-repository.js";
 import { findArchiveByIdList } from "./list-archive.repository.js";
+import type { ListArchiveQuery } from "./list-archive.request-schema.js";
 import { assertArchiveQueryRevision } from "./list-archive.revision.js";
 
 export async function expandConceptFilter({
@@ -74,67 +74,14 @@ export async function listArchive(query: ListArchiveQuery) {
         throw new Error("Archive query did not return the required total.");
     }
 
-    // PostgreSQL Hydration
-    const idList = structure.archiveList.map((item) => item.id);
-
-    const [archiveModelList, fileFormatMap] = await Promise.all([
-        findArchiveByIdList(idList),
-        findCurrentFileFormatMap(
-            query.include.currentFile ? structure.archiveList : [],
-        ),
-    ]);
-
-    const archiveMap = new Map(
-        archiveModelList.map((archive) => [archive.id, archive]),
+    const parent: ArchiveParent =
+        query.scope.type === "PARENT"
+            ? { type: "ARCHIVE", archiveId: query.scope.parentId }
+            : { type: "ROOT" };
+    const archiveList = await hydrateArchiveList(
+        structure.archiveList.map((item) => ({ ...item, parent })),
+        query.include,
     );
-
-    // Validate hydration in Neo4j order.
-    const archiveList = structure.archiveList.map((item) => {
-        const archive = archiveMap.get(item.id);
-
-        if (!archive || !ArchiveModelSchema.safeParse(archive).success) {
-            throw new HTTPException(503, {
-                message: "ARCHIVE_PROJECTION_STALE",
-            });
-        }
-
-        return {
-            archive,
-
-            placement: {
-                parent:
-                    query.scope.type === "PARENT"
-                        ? {
-                              type: "ARCHIVE" as const,
-                              archiveId: query.scope.parentId,
-                          }
-                        : {
-                              type: "ROOT" as const,
-                          },
-
-                position: item.position,
-
-                deletionId: item.deletionId,
-
-                deletedAt: item.deletedAt,
-            },
-
-            ...(query.include.currentFile && {
-                currentFileId: item.currentFileId ?? null,
-                currentFileFormat: item.currentFileId
-                    ? fileFormatMap.get(item.currentFileId)
-                    : undefined,
-            }),
-
-            ...(query.include.conceptList && {
-                conceptList: item.conceptList ?? [],
-            }),
-
-            ...(query.include.conceptCount && {
-                conceptCount: item.conceptCount ?? 0,
-            }),
-        };
-    });
 
     // Create cursors from the displayed page
     const firstItem = structure.archiveList.at(0);
@@ -183,4 +130,64 @@ export async function listArchive(query: ListArchiveQuery) {
             hasNextPage: nextCursor !== null,
         },
     };
+}
+
+type ArchiveStructure = Omit<
+    Awaited<ReturnType<typeof findArchiveStructure>>["archiveList"][number],
+    "cursorValueList"
+> & { parent: ArchiveParent };
+export async function hydrateArchiveList(
+    structureList: ArchiveStructure[],
+    include: ListArchiveQuery["include"],
+) {
+    // PostgreSQL Hydration
+    const idList = structureList.map((item) => item.id);
+
+    const [archiveModelList, fileFormatMap] = await Promise.all([
+        findArchiveByIdList(idList),
+        findCurrentFileFormatMap(include.currentFile ? structureList : []),
+    ]);
+
+    const archiveMap = new Map(
+        archiveModelList.map((archive) => [archive.id, archive]),
+    );
+
+    // Validate hydration in Neo4j order.
+    return structureList.map((item) => {
+        const archive = archiveMap.get(item.id);
+
+        if (!archive || !ArchiveModelSchema.safeParse(archive).success) {
+            throw new HTTPException(503, {
+                message: "ARCHIVE_PROJECTION_STALE",
+            });
+        }
+
+        return {
+            archive,
+
+            placement: {
+                parent: item.parent,
+                position: item.position,
+
+                deletionId: item.deletionId,
+
+                deletedAt: item.deletedAt,
+            },
+
+            ...(include.currentFile && {
+                currentFileId: item.currentFileId ?? null,
+                currentFileFormat: item.currentFileId
+                    ? fileFormatMap.get(item.currentFileId)
+                    : undefined,
+            }),
+
+            ...(include.conceptList && {
+                conceptList: item.conceptList ?? [],
+            }),
+
+            ...(include.conceptCount && {
+                conceptCount: item.conceptCount ?? 0,
+            }),
+        };
+    });
 }

@@ -31,6 +31,9 @@ Object.defineProperty(BigInt.prototype, "toJSON", {
 async function resetFixtures() {
     // Only authenticated, ephemeral databases. Preserve the worker's singleton Root.
     await prisma.$transaction([
+        prisma.archiveImpression.deleteMany(),
+        prisma.viewingHistory.deleteMany(),
+        prisma.viewingProgress.deleteMany(),
         prisma.outbox.deleteMany(),
         prisma.workflowState.deleteMany(),
         prisma.searchSyncOutbox.deleteMany(),

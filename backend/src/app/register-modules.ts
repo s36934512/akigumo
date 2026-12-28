@@ -3,9 +3,11 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 
 import type { ProcessorDefinition } from "#app/kernel/execution/processor.js";
 import { registerProcessor } from "#app/kernel/index.js";
+import { capabilityList as activityCapabilityList } from "#app/modules/activity/index.js";
 import { capabilityList as archiveCapabilityList } from "#app/modules/archive/index.js";
 import { capabilityList as graphCapabilityList } from "#app/modules/graph/index.js";
 import { capabilityList as ontologyCapabilityList } from "#app/modules/ontology/index.js";
+import { capabilityList as recommendationCapabilityList } from "#app/modules/recommendation/index.js";
 import { capability as searchCapability } from "#app/modules/search/index.js";
 import { capabilityList as statisticsCapabilityList } from "#app/modules/statistics/index.js";
 import { capabilityList as systemCapabilityList } from "#app/modules/system/index.js";
@@ -22,8 +24,10 @@ type ModuleCapability = {
 
 const capabilityList: ModuleCapability[] = [
     ...archiveCapabilityList,
+    ...activityCapabilityList,
     ...graphCapabilityList,
     ...ontologyCapabilityList,
+    ...recommendationCapabilityList,
     searchCapability,
     ...statisticsCapabilityList,
     ...systemCapabilityList,

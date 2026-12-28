@@ -54,7 +54,12 @@
                         Archive · {{ group.returnedCount }}
                     </h2>
                     @for (item of group.resultList; track item.archive.id) {
-                        <div class="relative border-b border-zinc-100 pb-3 hover:bg-zinc-50">
+                        <div
+                            class="relative border-b border-zinc-100 pb-3 hover:bg-zinc-50"
+                            [archiveImpression]="item.archive.id"
+                            impressionSource="SEARCH"
+                            [impressionContext]="'global/' + debouncedQueryText().trim()"
+                        >
                             <entity-archive-list-item [item]="item" [overlayDisabled]="true" />
                             <div class="flex flex-wrap gap-2 px-4 text-xs text-zinc-700">
                                 <span class="font-semibold">{{ item.archive.type }}</span>
@@ -67,8 +72,8 @@
                                             @case ("DESCRIPTION") {
                                                 描述
                                             }
-                                            @case ("TEXT") {
-                                                文字匹配
+                                            @case ("UNSPECIFIED") {
+                                                未指定欄位
                                             }
                                             @case ("CONCEPT") {
                                                 Concept · {{ match.name }}

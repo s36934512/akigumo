@@ -31,7 +31,7 @@ export const PostApiV1Search200 = zod.object({
   "extensionCode": zod.string().nullable()
 }).optional(),
   "matchList": zod.array(zod.union([zod.object({
-  "source": zod.enum(['NAME', 'DESCRIPTION', 'TEXT'])
+  "source": zod.enum(['NAME', 'DESCRIPTION', 'UNSPECIFIED'])
 }),zod.object({
   "source": zod.enum(['CONCEPT']),
   "conceptId": zod.uuid(),

@@ -34,7 +34,7 @@ function createPage(id: string, nextCursor: string | null = null) {
     };
 }
 
-function createPreviewModel(initialItem: ArchiveListItem) {
+function createPreviewModel(initialItem: ArchiveListItem, resumeFileId?:string) {
     const item = signal(initialItem);
     const scope = signal<ArchiveScope | undefined>(undefined);
     const query = vi.fn();
@@ -48,7 +48,7 @@ function createPreviewModel(initialItem: ArchiveListItem) {
         ],
     });
     const preview = TestBed.runInInjectionContext(() =>
-        injectArchivePreviewModel(item, scope),
+        injectArchivePreviewModel(item, scope, resumeFileId?signal(resumeFileId):undefined),
     );
     return { item, scope, preview, query, getCover };
 }
@@ -421,3 +421,27 @@ describe("preview boundaries and replacement", () => {
         expect(preview.name()).toBe("new-second");
     });
 });
+
+it.each([
+    ["saved", "saved"],
+    ["removed", "first"],
+])(
+    "resumes %s by stable file ID after reordering or falls back safely",
+    async (saved, expected) => {
+        const { preview, query } = createPreviewModel(createItem("work", null), saved);
+        query
+            .mockResolvedValueOnce(createPage("first", "next"))
+            .mockResolvedValueOnce({
+                ...createPage("second"),
+                archiveList: [createItem("other", "second"), createItem("child", "saved")],
+            });
+        preview.open();
+        TestBed.tick();
+        await vi.waitFor(() => {
+            TestBed.tick();
+            expect(preview.fileId()).toEqual(expected);
+        });
+        expect(preview.archiveId()).toEqual("work");
+        expect(query.mock.calls.map(([, cursor]) => cursor)).toEqual([null, "next"]);
+    },
+);

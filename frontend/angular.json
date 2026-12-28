@@ -28,6 +28,16 @@
                             {
                                 "glob": "**/*",
                                 "input": "public"
+                            },
+                            {
+                                "glob": "build/pdf.worker.min.mjs",
+                                "input": ".angular/pdfjs",
+                                "output": "pdfjs"
+                            },
+                            {
+                                "glob": "{wasm,cmaps,standard_fonts}/**/*",
+                                "input": ".angular/pdfjs",
+                                "output": "pdfjs"
                             }
                         ],
                         "styles": ["src/tailwind.css", "src/styles.scss"],

@@ -782,6 +782,179 @@ export const PostApiV1ArchiveUploadPlanResponse = zod.object({
 })
 
 /**
+ * @summary 儲存觀看進度與工作階段
+ */
+export const postApiV1ActivityProgressSaveBodySequenceMin = 0;
+export const postApiV1ActivityProgressSaveBodySequenceMax = 2147483647;
+
+export const postApiV1ActivityProgressSaveBodyPageIndexMin = 0;
+export const postApiV1ActivityProgressSaveBodyPageIndexMax = 2147483647;
+
+export const postApiV1ActivityProgressSaveBodyPositionMsMin = 0;
+export const postApiV1ActivityProgressSaveBodyPositionMsMax = 2147483647;
+
+
+
+export const PostApiV1ActivityProgressSaveBody = zod.object({
+  "sessionId": zod.uuid(),
+  "archiveId": zod.uuid(),
+  "fileId": zod.uuid(),
+  "sequence": zod.int().min(postApiV1ActivityProgressSaveBodySequenceMin).max(postApiV1ActivityProgressSaveBodySequenceMax),
+  "source": zod.enum(['EXPLORER', 'SEARCH', 'RANDOM_RECOMMENDATION', 'ONTOLOGY', 'CONTINUE_WATCHING', 'VIEWING_HISTORY']).optional(),
+  "startedAt": zod.iso.datetime({"offset":true}),
+  "lastActiveAt": zod.iso.datetime({"offset":true}),
+  "ended": zod.boolean(),
+  "pageIndex": zod.int().min(postApiV1ActivityProgressSaveBodyPageIndexMin).max(postApiV1ActivityProgressSaveBodyPageIndexMax).nullable(),
+  "positionMs": zod.int().min(postApiV1ActivityProgressSaveBodyPositionMsMin).max(postApiV1ActivityProgressSaveBodyPositionMsMax).nullable(),
+  "completed": zod.boolean()
+})
+
+export const postApiV1ActivityProgressSaveResponseCountMin = 0;
+
+
+
+export const PostApiV1ActivityProgressSaveResponse = zod.object({
+  "count": zod.int().min(postApiV1ActivityProgressSaveResponseCountMin)
+})
+
+/**
+ * @summary 繼續觀看
+ */
+export const postApiV1ActivityProgressListBodyOffsetDefault = 0;
+export const postApiV1ActivityProgressListBodyOffsetMin = 0;
+export const postApiV1ActivityProgressListBodyOffsetMax = 2147483647;
+
+export const postApiV1ActivityProgressListBodyLimitDefault = 30;
+export const postApiV1ActivityProgressListBodyLimitMin = 1;
+export const postApiV1ActivityProgressListBodyLimitMax = 100;
+
+
+
+export const PostApiV1ActivityProgressListBody = zod.object({
+  "archiveId": zod.uuid().optional(),
+  "offset": zod.int().min(postApiV1ActivityProgressListBodyOffsetMin).max(postApiV1ActivityProgressListBodyOffsetMax).default(postApiV1ActivityProgressListBodyOffsetDefault),
+  "limit": zod.int().min(postApiV1ActivityProgressListBodyLimitMin).max(postApiV1ActivityProgressListBodyLimitMax).default(postApiV1ActivityProgressListBodyLimitDefault)
+})
+
+export const PostApiV1ActivityProgressListResponse = zod.object({
+  "nextOffset": zod.int().nullable(),
+  "itemList": zod.array(zod.object({
+  "archiveId": zod.string(),
+  "sessionId": zod.string(),
+  "fileId": zod.string(),
+  "pageIndex": zod.int().nullable(),
+  "positionMs": zod.int().nullable(),
+  "completed": zod.boolean(),
+  "firstViewedAt": zod.iso.datetime({"offset":true}),
+  "lastViewedAt": zod.iso.datetime({"offset":true}),
+  "startedAt": zod.iso.datetime({"offset":true}),
+  "archiveName": zod.string().nullable(),
+  "available": zod.boolean()
+}))
+})
+
+/**
+ * @summary 觀看紀錄
+ */
+export const postApiV1ActivityHistoryBodyOffsetDefault = 0;
+export const postApiV1ActivityHistoryBodyOffsetMin = 0;
+export const postApiV1ActivityHistoryBodyOffsetMax = 2147483647;
+
+export const postApiV1ActivityHistoryBodyLimitDefault = 30;
+export const postApiV1ActivityHistoryBodyLimitMin = 1;
+export const postApiV1ActivityHistoryBodyLimitMax = 100;
+
+
+
+export const PostApiV1ActivityHistoryBody = zod.object({
+  "archiveId": zod.uuid().optional(),
+  "offset": zod.int().min(postApiV1ActivityHistoryBodyOffsetMin).max(postApiV1ActivityHistoryBodyOffsetMax).default(postApiV1ActivityHistoryBodyOffsetDefault),
+  "limit": zod.int().min(postApiV1ActivityHistoryBodyLimitMin).max(postApiV1ActivityHistoryBodyLimitMax).default(postApiV1ActivityHistoryBodyLimitDefault)
+})
+
+export const PostApiV1ActivityHistoryResponse = zod.object({
+  "nextOffset": zod.int().nullable(),
+  "itemList": zod.array(zod.object({
+  "id": zod.string(),
+  "archiveId": zod.string(),
+  "source": zod.union([zod.literal('EXPLORER'),zod.literal('SEARCH'),zod.literal('RANDOM_RECOMMENDATION'),zod.literal('ONTOLOGY'),zod.literal('CONTINUE_WATCHING'),zod.literal('VIEWING_HISTORY'),zod.literal(null)]).nullable(),
+  "startedAt": zod.iso.datetime({"offset":true}),
+  "lastActiveAt": zod.iso.datetime({"offset":true}),
+  "endedAt": zod.iso.datetime({"offset":true}).nullable(),
+  "sequence": zod.int(),
+  "fileId": zod.string(),
+  "pageIndex": zod.int().nullable(),
+  "positionMs": zod.int().nullable(),
+  "completed": zod.boolean(),
+  "archiveName": zod.string().nullable(),
+  "available": zod.boolean()
+}))
+})
+
+/**
+ * @summary 批次記錄曝光
+ */
+export const postApiV1ActivityImpressionsBatchBodyEventListItemContextMin = 1;
+export const postApiV1ActivityImpressionsBatchBodyEventListItemContextMax = 400;
+
+export const postApiV1ActivityImpressionsBatchBodyEventListMin = 1;
+export const postApiV1ActivityImpressionsBatchBodyEventListMax = 100;
+
+
+
+export const PostApiV1ActivityImpressionsBatchBody = zod.object({
+  "eventList": zod.array(zod.object({
+  "archiveId": zod.uuid(),
+  "sessionId": zod.uuid(),
+  "source": zod.enum(['EXPLORER', 'SEARCH', 'RANDOM_RECOMMENDATION', 'ONTOLOGY', 'CONTINUE_WATCHING', 'VIEWING_HISTORY']),
+  "context": zod.string().min(postApiV1ActivityImpressionsBatchBodyEventListItemContextMin).max(postApiV1ActivityImpressionsBatchBodyEventListItemContextMax),
+  "occurredAt": zod.iso.datetime({"offset":true})
+})).min(postApiV1ActivityImpressionsBatchBodyEventListMin).max(postApiV1ActivityImpressionsBatchBodyEventListMax)
+})
+
+export const postApiV1ActivityImpressionsBatchResponseCountMin = 0;
+
+
+
+export const PostApiV1ActivityImpressionsBatchResponse = zod.object({
+  "count": zod.int().min(postApiV1ActivityImpressionsBatchResponseCountMin)
+})
+
+/**
+ * @summary 曝光紀錄
+ */
+export const postApiV1ActivityImpressionsListBodyOffsetDefault = 0;
+export const postApiV1ActivityImpressionsListBodyOffsetMin = 0;
+export const postApiV1ActivityImpressionsListBodyOffsetMax = 2147483647;
+
+export const postApiV1ActivityImpressionsListBodyLimitDefault = 30;
+export const postApiV1ActivityImpressionsListBodyLimitMin = 1;
+export const postApiV1ActivityImpressionsListBodyLimitMax = 100;
+
+
+
+export const PostApiV1ActivityImpressionsListBody = zod.object({
+  "archiveId": zod.uuid().optional(),
+  "offset": zod.int().min(postApiV1ActivityImpressionsListBodyOffsetMin).max(postApiV1ActivityImpressionsListBodyOffsetMax).default(postApiV1ActivityImpressionsListBodyOffsetDefault),
+  "limit": zod.int().min(postApiV1ActivityImpressionsListBodyLimitMin).max(postApiV1ActivityImpressionsListBodyLimitMax).default(postApiV1ActivityImpressionsListBodyLimitDefault),
+  "source": zod.enum(['EXPLORER', 'SEARCH', 'RANDOM_RECOMMENDATION', 'ONTOLOGY', 'CONTINUE_WATCHING', 'VIEWING_HISTORY']).optional()
+})
+
+export const PostApiV1ActivityImpressionsListResponse = zod.object({
+  "nextOffset": zod.int().nullable(),
+  "itemList": zod.array(zod.object({
+  "id": zod.string(),
+  "archiveId": zod.string(),
+  "source": zod.enum(['EXPLORER', 'SEARCH', 'RANDOM_RECOMMENDATION', 'ONTOLOGY', 'CONTINUE_WATCHING', 'VIEWING_HISTORY']),
+  "context": zod.string(),
+  "sessionId": zod.string(),
+  "occurredAt": zod.iso.datetime({"offset":true}),
+  "archiveName": zod.string().nullable(),
+  "available": zod.boolean()
+}))
+})
+
+/**
  * @summary 新增或解除直接等價關係
  */
 export const postApiV1OntologyEquivalenceBodyItemListMin = 1;
@@ -1124,6 +1297,72 @@ export const PostApiV1OntologyResolverResponse = zod.union([zod.object({
 })
 })
 })])
+
+/**
+ * @summary 隨機推薦 Archive
+ */
+export const postApiV1RecommendationRandomBodyLimitMin = 1;
+export const postApiV1RecommendationRandomBodyLimitMax = 100;
+
+export const postApiV1RecommendationRandomBodyDaysDefault = 30;
+export const postApiV1RecommendationRandomBodyDaysMin = 1;
+export const postApiV1RecommendationRandomBodyDaysMax = 36500;
+
+
+
+export const PostApiV1RecommendationRandomBody = zod.object({
+  "mode": zod.enum(['RANDOM', 'NEVER_IMPRESSED', 'NEVER_VIEWED', 'STALE_IMPRESSION', 'STALE_VIEW']),
+  "scope": zod.union([zod.object({
+  "type": zod.enum(['ALL'])
+}),zod.object({
+  "type": zod.enum(['COLLECTION']),
+  "id": zod.uuid()
+}),zod.object({
+  "type": zod.enum(['CONCEPT']),
+  "id": zod.uuid()
+})]),
+  "limit": zod.int().min(postApiV1RecommendationRandomBodyLimitMin).max(postApiV1RecommendationRandomBodyLimitMax),
+  "days": zod.int().min(postApiV1RecommendationRandomBodyDaysMin).max(postApiV1RecommendationRandomBodyDaysMax).default(postApiV1RecommendationRandomBodyDaysDefault)
+})
+
+export const postApiV1RecommendationRandomResponseArchiveListItemConceptCountMin = 0;
+
+
+
+export const PostApiV1RecommendationRandomResponse = zod.object({
+  "archiveList": zod.array(zod.object({
+  "archive": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "description": zod.string().nullable(),
+  "metadata": zod.unknown().optional(),
+  "type": zod.enum(['WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER']),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "updatedAt": zod.iso.datetime({"offset":true})
+}),
+  "placement": zod.object({
+  "parent": zod.union([zod.object({
+  "type": zod.enum(['ROOT'])
+}),zod.object({
+  "type": zod.enum(['ARCHIVE']),
+  "archiveId": zod.uuid()
+})]),
+  "position": zod.string(),
+  "deletionId": zod.uuid().nullable(),
+  "deletedAt": zod.iso.datetime({"offset":true}).nullable()
+}),
+  "currentFileId": zod.uuid().nullish(),
+  "currentFileFormat": zod.object({
+  "mimeType": zod.string().nullable(),
+  "extensionCode": zod.string().nullable()
+}).optional(),
+  "conceptList": zod.array(zod.object({
+  "conceptId": zod.uuid(),
+  "type": zod.string().nullable()
+})).optional(),
+  "conceptCount": zod.int().min(postApiV1RecommendationRandomResponseArchiveListItemConceptCountMin).optional()
+}))
+})
 
 /**
  * 取得 Archive、File 與 Concept 的統計資料。

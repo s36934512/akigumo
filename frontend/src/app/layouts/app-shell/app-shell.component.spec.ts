@@ -145,7 +145,7 @@ it.each(["archive", "concept"])(
         expect(host.querySelector("widget-search-overlay")).toBeNull();
         expect(navigate.mock.calls).toEqual(
             entityType === "archive"
-                ? [[["/archive", "id"]]]
+                ? [[["/archive", "id"], { state: { activitySource: "SEARCH" } }]]
                 : [[["/ontology"], { queryParams: { conceptId: "id" } }]],
         );
     },

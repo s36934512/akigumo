@@ -33,6 +33,7 @@ ModelViewerElement.mapURLs((url) => {
 export class ModelViewerComponent implements AfterViewInit, OnDestroy {
     readonly url = input.required<string>();
     readonly name = input.required<string>();
+    readonly loaded = output<void>();
     readonly failed = output<void>();
 
     protected readonly ready = signal(false);
@@ -40,8 +41,7 @@ export class ModelViewerComponent implements AfterViewInit, OnDestroy {
     protected readonly playing = signal(false);
     protected readonly animationList = signal<string[]>([]);
 
-    private readonly model =
-        viewChild.required<ElementRef<ModelViewerElement>>("model");
+    private readonly model = viewChild.required<ElementRef<ModelViewerElement>>("model");
     private readonly controller = new AbortController();
     private objectUrl?: string;
 
@@ -71,6 +71,7 @@ export class ModelViewerComponent implements AfterViewInit, OnDestroy {
     protected onModelLoad() {
         this.animationList.set(this.model().nativeElement.availableAnimations);
         this.ready.set(true);
+        this.loaded.emit();
     }
 
     protected resetCamera() {

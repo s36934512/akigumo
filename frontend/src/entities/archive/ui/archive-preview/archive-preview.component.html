@@ -26,6 +26,8 @@
             [style.flex]="interactive() ? 'none' : null"
             [compact]="true"
             [url]="source"
+            [lastFile]="lastFile()"
+            [target]="{ archiveId: archiveId(), fileId: fileId()!, source: this.source() }"
             [format]="format()"
             [name]="name() ?? ''"
             (imageError)="imageError.emit()"

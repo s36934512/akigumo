@@ -8,6 +8,12 @@
         包含等價 Concept</label
     >
     <header class="flex items-center justify-between">
+        <a
+            class="text-sm text-teal-800 underline"
+            routerLink="/discover"
+            [queryParams]="{ conceptId: conceptId() }"
+            >從此概念探索</a
+        >
         <h3 class="m-0 text-sm font-semibold">引用此 Concept 的 Archive</h3>
 
         @if (referenceQuery.isSuccess()) {
@@ -27,6 +33,10 @@
                 <li
                     class="cursor-pointer rounded-md border p-3 transition-colors hover:bg-zinc-50"
                     [routerLink]="['/archive', archive.id]"
+                    [state]="{ activitySource: 'ONTOLOGY' }"
+                    [archiveImpression]="archive.id"
+                    impressionSource="ONTOLOGY"
+                    [impressionContext]="conceptId()"
                 >
                     <span class="block font-medium">
                         {{ archive.name }}

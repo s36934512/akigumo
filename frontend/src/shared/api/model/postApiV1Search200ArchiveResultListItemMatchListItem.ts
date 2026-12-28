@@ -6,7 +6,7 @@
  */
 
 export type PostApiV1Search200ArchiveResultListItemMatchListItem = {
-  source: 'NAME' | 'DESCRIPTION' | 'TEXT';
+  source: 'NAME' | 'DESCRIPTION' | 'UNSPECIFIED';
 } | {
   source: 'CONCEPT';
   conceptId: string;

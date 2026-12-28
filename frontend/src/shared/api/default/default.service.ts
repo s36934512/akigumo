@@ -26,6 +26,16 @@ import type {
   GetApiV1StatisticsOverview200,
   PatchApiV1ArchiveConceptBatch202,
   PatchApiV1ArchiveConceptBatchBody,
+  PostApiV1ActivityHistory200,
+  PostApiV1ActivityHistoryBody,
+  PostApiV1ActivityImpressionsBatch200,
+  PostApiV1ActivityImpressionsBatchBody,
+  PostApiV1ActivityImpressionsList200,
+  PostApiV1ActivityImpressionsListBody,
+  PostApiV1ActivityProgressList200,
+  PostApiV1ActivityProgressListBody,
+  PostApiV1ActivityProgressSave200,
+  PostApiV1ActivityProgressSaveBody,
   PostApiV1ArchiveAttach202,
   PostApiV1ArchiveAttachBody,
   PostApiV1ArchiveAttachCandidates200,
@@ -81,7 +91,9 @@ import type {
   PostApiV1OntologyRelationship200,
   PostApiV1OntologyRelationshipBody,
   PostApiV1OntologyResolver200,
-  PostApiV1OntologyResolverBody
+  PostApiV1OntologyResolverBody,
+  PostApiV1RecommendationRandom200,
+  PostApiV1RecommendationRandomBody
 } from '../model';
 
 import { angularHttp } from '.././angular-http';
@@ -540,6 +552,76 @@ export class DefaultService {
       );
     }
   /**
+ * @summary 儲存觀看進度與工作階段
+ */
+ postApiV1ActivityProgressSave<TData = PostApiV1ActivityProgressSave200>(
+    postApiV1ActivityProgressSaveBody: PostApiV1ActivityProgressSaveBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/activity/progress/save`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ActivityProgressSaveBody
+    },
+      this.http,
+      );
+    }
+  /**
+ * @summary 繼續觀看
+ */
+ postApiV1ActivityProgressList<TData = PostApiV1ActivityProgressList200>(
+    postApiV1ActivityProgressListBody: PostApiV1ActivityProgressListBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/activity/progress/list`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ActivityProgressListBody
+    },
+      this.http,
+      );
+    }
+  /**
+ * @summary 觀看紀錄
+ */
+ postApiV1ActivityHistory<TData = PostApiV1ActivityHistory200>(
+    postApiV1ActivityHistoryBody: PostApiV1ActivityHistoryBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/activity/history`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ActivityHistoryBody
+    },
+      this.http,
+      );
+    }
+  /**
+ * @summary 批次記錄曝光
+ */
+ postApiV1ActivityImpressionsBatch<TData = PostApiV1ActivityImpressionsBatch200>(
+    postApiV1ActivityImpressionsBatchBody: PostApiV1ActivityImpressionsBatchBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/activity/impressions/batch`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ActivityImpressionsBatchBody
+    },
+      this.http,
+      );
+    }
+  /**
+ * @summary 曝光紀錄
+ */
+ postApiV1ActivityImpressionsList<TData = PostApiV1ActivityImpressionsList200>(
+    postApiV1ActivityImpressionsListBody: PostApiV1ActivityImpressionsListBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/activity/impressions/list`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ActivityImpressionsListBody
+    },
+      this.http,
+      );
+    }
+  /**
  * @summary 新增或解除直接等價關係
  */
  postApiV1OntologyEquivalence<TData = PostApiV1OntologyEquivalence202>(
@@ -684,6 +766,20 @@ export class DefaultService {
       );
     }
   /**
+ * @summary 隨機推薦 Archive
+ */
+ postApiV1RecommendationRandom<TData = PostApiV1RecommendationRandom200>(
+    postApiV1RecommendationRandomBody: PostApiV1RecommendationRandomBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/recommendation/random`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1RecommendationRandomBody
+    },
+      this.http,
+      );
+    }
+  /**
  * 取得 Archive、File 與 Concept 的統計資料。
  * @summary 取得系統統計總覽
  */
@@ -752,6 +848,11 @@ export type PostApiV1ArchiveRestoreClientResult = NonNullable<PostApiV1ArchiveRe
 export type PostApiV1ArchiveTrashQueryClientResult = NonNullable<PostApiV1ArchiveTrashQuery200>
 export type PostApiV1ArchiveIntentClientResult = NonNullable<PostApiV1ArchiveIntent200>
 export type PostApiV1ArchiveUploadPlanClientResult = NonNullable<PostApiV1ArchiveUploadPlan200>
+export type PostApiV1ActivityProgressSaveClientResult = NonNullable<PostApiV1ActivityProgressSave200>
+export type PostApiV1ActivityProgressListClientResult = NonNullable<PostApiV1ActivityProgressList200>
+export type PostApiV1ActivityHistoryClientResult = NonNullable<PostApiV1ActivityHistory200>
+export type PostApiV1ActivityImpressionsBatchClientResult = NonNullable<PostApiV1ActivityImpressionsBatch200>
+export type PostApiV1ActivityImpressionsListClientResult = NonNullable<PostApiV1ActivityImpressionsList200>
 export type PostApiV1OntologyEquivalenceClientResult = NonNullable<PostApiV1OntologyEquivalence202>
 export type GetApiV1OntologyEquivalenceClientResult = NonNullable<GetApiV1OntologyEquivalence200>
 export type DeleteApiV1OntologyClientResult = NonNullable<DeleteApiV1Ontology202>
@@ -762,6 +863,7 @@ export type PostApiV1OntologyQueryClientResult = NonNullable<PostApiV1OntologyQu
 export type PostApiV1OntologyRegistryClientResult = NonNullable<PostApiV1OntologyRegistry202>
 export type PostApiV1OntologyRelationshipClientResult = NonNullable<PostApiV1OntologyRelationship200>
 export type PostApiV1OntologyResolverClientResult = NonNullable<PostApiV1OntologyResolver200>
+export type PostApiV1RecommendationRandomClientResult = NonNullable<PostApiV1RecommendationRandom200>
 export type GetApiV1StatisticsOverviewClientResult = NonNullable<GetApiV1StatisticsOverview200>
 export type GetApiV1RawFileIdClientResult = NonNullable<Blob>
 export type GetApiV1DownloadFileIdClientResult = NonNullable<Blob>

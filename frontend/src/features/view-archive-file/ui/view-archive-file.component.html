@@ -13,7 +13,18 @@
 
 <section class="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto p-4" aria-label="檔案內容">
     @if (fileUrl(); as url) {
-        <entity-media-viewer [url]="url" [name]="name()" [format]="format()" />
+        <entity-media-viewer
+            [url]="url"
+            [name]="name()"
+            [format]="format()"
+            [saved]="saved()"
+            [lastFile]="lastFile()"
+            [target]="
+                archiveId()
+                    ? { archiveId: archiveId()!, fileId: fileId()!, source: source() }
+                    : undefined
+            "
+        />
     } @else {
         <div
             class="archive-file__empty flex min-h-64 flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-dashed p-6 text-center"

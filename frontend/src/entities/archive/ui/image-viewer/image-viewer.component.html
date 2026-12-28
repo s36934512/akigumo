@@ -3,6 +3,7 @@
         class="block max-h-[calc(100vh-120px)] max-w-full self-center object-contain"
         [src]="url()"
         [alt]="name()"
+        (load)="loaded.emit()"
         (error)="failed.emit()"
     />
 } @else {
@@ -19,7 +20,7 @@
                     class="f-panzoom__content"
                     [src]="url()"
                     [alt]="name()"
-                    (load)="ready.set(true)"
+                    (load)="ready.set(true); loaded.emit()"
                     (error)="failed.emit()"
                 />
             </div>

@@ -1,0 +1,57 @@
+enum ActivitySource {
+    EXPLORER
+    SEARCH
+    RANDOM_RECOMMENDATION
+    ONTOLOGY
+    CONTINUE_WATCHING
+    VIEWING_HISTORY
+}
+
+// IDs intentionally survive removal of the referenced archive or file.
+model ViewingProgress {
+    archiveId     String   @id @map("archive_id") @db.Uuid
+    sessionId     String   @map("session_id") @db.Uuid
+    fileId        String   @map("file_id") @db.Uuid
+    pageIndex     Int?     @map("page_index")
+    positionMs    Int?     @map("position_ms")
+    completed     Boolean  @default(false)
+    firstViewedAt DateTime @map("first_viewed_at")
+    lastViewedAt  DateTime @map("last_viewed_at")
+    startedAt     DateTime @map("started_at")
+
+    @@index([lastViewedAt, archiveId])
+    @@map("viewing_progress")
+}
+
+model ViewingHistory {
+    id           String          @id @db.Uuid
+    archiveId    String          @map("archive_id") @db.Uuid
+    source       ActivitySource?
+    startedAt    DateTime        @map("started_at")
+    lastActiveAt DateTime        @map("last_active_at")
+    endedAt      DateTime?       @map("ended_at")
+    sequence     Int
+    fileId       String          @map("file_id") @db.Uuid
+    pageIndex    Int?            @map("page_index")
+    positionMs   Int?            @map("position_ms")
+    completed    Boolean         @default(false)
+
+    @@index([lastActiveAt, id])
+    @@index([archiveId, lastActiveAt, id])
+    @@map("viewing_history")
+}
+
+model ArchiveImpression {
+    id         String         @id @default(dbgenerated("uuidv7()")) @db.Uuid
+    archiveId  String         @map("archive_id") @db.Uuid
+    source     ActivitySource
+    context    String         @db.VarChar(400)
+    sessionId  String         @map("session_id") @db.Uuid
+    occurredAt DateTime       @map("occurred_at")
+
+    @@unique([sessionId, source, context, archiveId])
+    @@index([occurredAt, id])
+    @@index([archiveId, occurredAt, id])
+    @@index([source, occurredAt, id])
+    @@map("archive_impression")
+}

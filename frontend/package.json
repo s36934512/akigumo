@@ -3,6 +3,9 @@
     "version": "0.0.0",
     "scripts": {
         "ng": "ng",
+        "prestart": "node scripts/prepare-pdf.mjs",
+        "prebuild": "node scripts/prepare-pdf.mjs",
+        "prewatch": "node scripts/prepare-pdf.mjs",
         "start": "ng serve --host 0.0.0.0 --allowed-hosts",
         "build": "ng build",
         "watch": "ng build --watch --configuration development",
@@ -33,6 +36,7 @@
         "cytoscape": "^3.34.4",
         "cytoscape-cola": "^2.5.1",
         "fuse.js": "^7.5.0",
+        "pdfjs-dist": "^5.4.624",
         "rxjs": "~7.8.0",
         "tslib": "^2.3.0",
         "uppy": "^6.0.4",

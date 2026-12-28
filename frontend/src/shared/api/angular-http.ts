@@ -18,6 +18,7 @@ export const angularHttp = <T>(
     http: HttpClient,
 ): Promise<T> => {
     const options = {
+        keepalive: config.url.endsWith("/activity/progress/save") || config.url.endsWith("/activity/impressions/batch"),
         body: config.data,
         headers: config.headers,
         params: config.params,
