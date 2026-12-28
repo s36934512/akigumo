@@ -70,3 +70,8 @@ archive/
 - 複雜查詢可共用 HTTP 入口，按子操作集中查詢細節，例如 `archive-query/list-archive/` 與 `ontology-resolver/root/`、`ontology-resolver/neighbors/`。保留原有 API 契約。
 - Graph Sync 按任務集中 `*.task.ts` 與對應的 `*.factory.ts`。保留模組層的契約、佇列 port 和任務清單，由 bootstrap 注入 publisher 建立 processor。Graph Result 僅需 processor 與公開入口。
 - Search 將 HTTP 查詢放在 `global-search/`，保留 `index/archive/`、`index/ontology/` 的索引邊界和 `sync/` 的 worker 生命週期。背景任務不必補 HTTP 或 XState 檔案。
+
+## 技術設計文件
+
+- 沿用[根目錄維護規則](../AGENTS.md)與[文件規範](../docs/backend/DOCUMENTATION_STANDARD.md)。以 `src/modules/<領域>/<子模組>/` 對應 `docs/backend/modules/<領域>/<子模組>.md`。重要行為變更須在同一變更中更新相關頁面，包含未掛載實作與實際註冊的差別。
+- 核對 route、handler、schema、processor、機器、資料儲存、Python 操作、結果消費與測試斷言。修改圖任務或搜尋投影時同步核對讀取端的可見性及重送語意。若實作與契約、測試或歷史文件不符，更新[差異紀錄](../docs/backend/REVIEW.md)，未確認的設計原因不得寫成既定事實。
