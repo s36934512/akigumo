@@ -1,8 +1,8 @@
 import {
-    handleArchiveById,
-    handleBatchArchiveById,
+    archiveByIdBatchRouter,
+    archiveByIdRouter,
 } from "./archive-by-id.handler.js";
 
 export const capability = {
-    routes: [handleArchiveById, handleBatchArchiveById],
+    routes: [archiveByIdBatchRouter, archiveByIdRouter],
 };

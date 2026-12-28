@@ -1,6 +1,5 @@
-import type { ListArchiveQuery } from "./list-archive.request-schema.js";
-
 import type { ArchiveCursorDirection } from "./list-archive.cursor.js";
+import type { ListArchiveQuery } from "./list-archive.request-schema.js";
 
 type ArchiveSortInput = ListArchiveQuery["sort"];
 type ArchiveSortField = ArchiveSortInput[number]["field"];
@@ -134,7 +133,10 @@ export function createArchiveSortPlan(
     }
 
     const orderByClause = sortPlanList
-        .map((item) => `${item.expression} ${item.direction === "asc" ? "ASC" : "DESC"}`)
+        .map(
+            (item) =>
+                `${item.expression} ${item.direction === "asc" ? "ASC" : "DESC"}`,
+        )
         .join(", ");
 
     const cursorPredicate = sortPlanList
