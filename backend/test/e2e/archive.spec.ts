@@ -34,6 +34,11 @@ test("creates a root work, attaches it twice without duplicating or losing eithe
     const parentId = await seedArchive("Collection", "COLLECTION");
     const sibling = await seedArchive("Sibling");
     await seedPlacement(parentId, sibling, "a0");
+    const coverId = randomUUID();
+    await driver.executeQuery(
+        "MATCH (p:Archive {id:$parentId}) CREATE (p)-[:COVER {position:0}]->(:Archive:FileContainer {id:$coverId})",
+        { parentId, coverId },
+    );
     const parent = archiveParent(parentId);
     const created = await submit("/archive/create", {
         name: "  Autumn  ",
@@ -47,6 +52,9 @@ test("creates a root work, attaches it twice without duplicating or losing eithe
         type: "WORK",
         description: null,
         metadata: null,
+    });
+    expect(await (await send("/archive/cover", { archiveId: work.id })).json()).toMatchObject({
+        coverList: [],
     });
     const childArchiveIdList = [work.id];
     for (let n = 0; n < 2; n++)
@@ -78,6 +86,11 @@ test("creates a root work, attaches it twice without duplicating or losing eithe
         ).status,
     ).toBe("SUCCESS");
     expect(await readOrder()).toEqual([work.id, sibling]);
+    const cover = await driver.executeQuery(
+        "MATCH (:Archive {id:$parentId})-[:COVER]->(c) RETURN c.id AS id",
+        { parentId },
+    );
+    expect(cover.records.map((row) => row.get("id"))).toEqual([coverId]);
     expect(await prisma.archive.count()).toBe(3);
 });
 
@@ -436,7 +449,7 @@ test("a membership change invalidates an HTTP cursor, malformed input is a clien
     expect(stale.status).toBe(409);
     expect(await stale.text()).toBe("CURSOR_STALE");
 });
-test("cover update persists the selected order and clearing restores placement order", async () => {
+test("cover update persists the selected order and clearing leaves no cover", async () => {
     const archiveId = await seedArchive("Work"),
         a = await seedArchive("A", "FILE_CONTAINER"),
         b = await seedArchive("B", "FILE_CONTAINER");
@@ -468,7 +481,7 @@ test("cover update persists the selected order and clearing restores placement o
     });
     expect(await update([])).toMatchObject({
         custom: false,
-        coverList: [{ containerId: a }],
+        coverList: [],
     });
 });
 

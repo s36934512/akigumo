@@ -5,7 +5,7 @@ import { vi } from "vitest";
 import { DefaultService } from "#app/shared/api";
 import { EditArchiveCoverComponent } from "./edit-archive-cover.component";
 
-it("edits an ordered FileContainer group locally and submits an empty list for automatic covers", async () => {
+it("edits an ordered FileContainer group locally and submits an empty list to clear the cover", async () => {
     const archiveId = "10000000-0000-4000-8000-000000000000";
     const candidateList = ["A", "B", "C"].map((name, index) => ({
         name,
@@ -16,7 +16,7 @@ it("edits an ordered FileContainer group locally and submits an empty list for a
         .fn()
         .mockResolvedValue({
             candidateList,
-            custom: false,
+            custom: true,
             coverList: [candidateList[0]],
         });
     const save = vi.fn().mockResolvedValue({ workflowId: archiveId });
@@ -51,7 +51,6 @@ it("edits an ordered FileContainer group locally and submits an empty list for a
         expect(host.querySelectorAll("[aria-pressed]")).toHaveLength(3);
     });
     expect(read).toHaveBeenCalledWith({ archiveId, includeCandidates: true });
-    click("A");
     click("B");
     fixture.debugElement
         .query(By.css("ol"))
@@ -74,7 +73,7 @@ it("edits an ordered FileContainer group locally and submits an empty list for a
         ],
     });
     click("設定封面");
-    click("恢復自動封面");
+    click("移除封面");
     click("儲存封面");
     await vi.waitFor(() =>
         expect(save).toHaveBeenLastCalledWith({

@@ -2,6 +2,8 @@ from typing import ClassVar
 
 from neo4j import AsyncManagedTransaction
 
+from graph_refinement.services.cover import get_cover_image_ids, initialize_cover
+
 from graph_refinement.core.context import ExecutionContext, OperationResult
 from graph_refinement.core.operation import BaseOperation
 from graph_refinement.cypher import (
@@ -133,6 +135,11 @@ class FileRegistryOperation(BaseOperation):
 
         if layout:
             await apply_upload_layout(tx, layout, first_id)
+            destination = layout.get("target") or {}
+            await initialize_cover(
+                tx, get_cover_image_ids(item_list),
+                destination["archiveId"] if destination.get("operation") == "IMPORT_WORK" else None,
+            )
             return OperationResult(records=records)
 
         if target:
@@ -146,6 +153,12 @@ class FileRegistryOperation(BaseOperation):
                 await append_contains_batch(tx, "ARCHIVE", work["archiveId"], [item["archiveId"]])
             elif target["operation"] == "APPEND_FILES":
                 await append_locked_batch(tx, "ARCHIVE", parent_id, [item["archiveId"]])
+            has_image = item.get("isCoverImage") or (derived and derived.get("isCoverImage"))
+            if target["operation"] != "NEW_VERSION" and has_image:
+                await initialize_cover(
+                    tx, [item["archiveId"]],
+                    parent_id if target["operation"] == "IMPORT_WORK" else None,
+                )
             return OperationResult(records=records)
 
         await append_contains_batch(
@@ -155,6 +168,7 @@ class FileRegistryOperation(BaseOperation):
             child_id_list=[item["archiveId"] for item in item_list],
         )
 
+        await initialize_cover(tx, get_cover_image_ids(item_list))
         return OperationResult(
             records=records,
         )

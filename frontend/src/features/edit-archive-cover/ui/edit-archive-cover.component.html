@@ -86,7 +86,7 @@
                     </li>
                 } @empty {
                     <li class="rounded-md bg-surface-muted p-3 text-content">
-                        自動使用第一張可用圖片或子集合的封面組
+                        尚未選取封面
                     </li>
                 }
             </ol>
@@ -126,7 +126,7 @@
         <p-button
             severity="secondary"
             [text]="true"
-            label="恢復自動封面"
+            label="移除封面"
             [disabled]="!query.isSuccess() || mutation.isPending()"
             (onClick)="draftIdList.set([])"
         />

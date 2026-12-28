@@ -35,7 +35,7 @@ export const PostApiV1ArchiveCoverResponse = zod.object({
 })
 
 /**
- * @summary 依序指定封面，空陣列恢復自動封面
+ * @summary 依序指定封面，空陣列移除封面
  */
 export const PostApiV1ArchiveCoverUpdateBody = zod.object({
   "archiveId": zod.uuid(),

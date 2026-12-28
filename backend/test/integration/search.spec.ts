@@ -8,10 +8,10 @@ import { initializeSearchIndex } from "#app/infrastructure/meilisearch/index.js"
 import * as repository from "#app/infrastructure/search-sync/repository/search-sync-outbox-repository.js";
 import { deleteConceptList } from "#app/modules/ontology/ontology-delete/ontology-delete.service.js";
 import { createConceptBatch } from "#app/modules/ontology/ontology-registry/ontology-registry.service.js";
-import { searchArchive } from "#app/modules/search/index/archive/service.js";
-import { searchConcept } from "#app/modules/search/index/ontology/service.js";
-import { syncSearchEntity } from "#app/modules/search/sync/search-sync-handler.js";
-import { SearchSyncWorker } from "#app/modules/search/sync/search-sync-worker.js";
+import { searchArchive } from "#app/modules/search/index/archive/archive-index.service.js";
+import { searchConcept } from "#app/modules/search/index/ontology/ontology-index.service.js";
+import { syncSearchEntity } from "#app/modules/search/sync/search-sync.handler.js";
+import { SearchSyncWorker } from "#app/modules/search/sync/search-sync.worker.js";
 
 beforeAll(async () => {
     await initializeSearchIndex();

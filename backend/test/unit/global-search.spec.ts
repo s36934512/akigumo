@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
-import { globalSearchRouter } from "#app/modules/search/api/handler.js";
+import { globalSearchRouter } from "#app/modules/search/global-search/global-search.handler.js";
 
 const { archiveSearch, conceptSearch, graph, findArchive, findConcept } =
     vi.hoisted(() => ({
@@ -24,7 +24,7 @@ vi.mock("#app/infrastructure/meilisearch/index.js", () => ({
         }
     },
 }));
-vi.mock("#app/modules/search/core/graph-repository.js", () => ({
+vi.mock("#app/modules/search/global-search/global-search.graph-repository.js", () => ({
     findSearchArchiveList: graph,
 }));
 vi.mock("#app/infrastructure/database/prisma.js", () => ({

@@ -1,4 +1,4 @@
-import { globalSearchRouter } from "./api/handler.js";
+import { globalSearchRouter } from "./global-search/global-search.handler.js";
 
 export const capability = {
     routes: [globalSearchRouter],

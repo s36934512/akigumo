@@ -2,6 +2,8 @@ from typing import ClassVar
 
 from neo4j import AsyncManagedTransaction
 
+from graph_refinement.services.cover import get_cover_image_ids, initialize_cover
+
 from graph_refinement.services.upload import lock_upload_target
 from graph_refinement.services.contains_position import append_locked_batch
 from graph_refinement.core.context import ExecutionContext, OperationResult
@@ -59,6 +61,10 @@ class ArchiveUncompressOperation(BaseOperation):
             record = await result.single(strict=True)
             await append_locked_batch(tx, "ARCHIVE", payload["archiveId"],
                                       [child["archiveId"] for child in payload["childrenArchiveList"]])
+            await initialize_cover(
+                tx, get_cover_image_ids(payload["childrenArchiveList"]),
+                parent_id if target["operation"] == "IMPORT_WORK" else None,
+            )
             return OperationResult(records=[record.data()])
 
         query = f"""
@@ -100,6 +106,8 @@ class ArchiveUncompressOperation(BaseOperation):
 
         result = await tx.run(query, payload=context.request.payload)
         record = await result.single()
+        if record:
+            await initialize_cover(tx, get_cover_image_ids(payload["childrenArchiveList"]))
 
         return OperationResult(
             records=[record.data()] if record else [],

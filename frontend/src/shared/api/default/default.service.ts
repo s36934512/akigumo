@@ -194,7 +194,7 @@ export class DefaultService {
       );
     }
   /**
- * @summary 依序指定封面，空陣列恢復自動封面
+ * @summary 依序指定封面，空陣列移除封面
  */
  postApiV1ArchiveCoverUpdate<TData = PostApiV1ArchiveCoverUpdate202>(
     postApiV1ArchiveCoverUpdateBody: PostApiV1ArchiveCoverUpdateBody,

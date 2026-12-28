@@ -12,7 +12,10 @@ export const archiveCoverUpdateRouter = createRouter().openapi(
     async (c) => {
         const input = c.req.valid("json");
 
-        const { candidateList } = await getArchiveCover(input.archiveId, true);
+        const { candidateList } = await getArchiveCover(
+            input.archiveId,
+            input.orderedContainerIdList.length > 0,
+        );
 
         const allowedSet = new Set(
             candidateList?.map((item) => item.containerId),

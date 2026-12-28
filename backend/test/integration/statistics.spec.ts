@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "vitest";
 import { prisma } from "#app/infrastructure/database/prisma.js";
-import { StatisticsOverviewSchema } from "#app/modules/statistics/statistics-overview/api/schema.js";
-import { queryStatisticsOverview } from "#app/modules/statistics/statistics-overview/core/service.js";
+import { StatisticsOverviewSchema } from "#app/modules/statistics/statistics-overview/statistics-overview.schema.js";
+import { queryStatisticsOverview } from "#app/modules/statistics/statistics-overview/statistics-overview.service.js";
 import { seedArchive, seedPlacement } from "../support/archive.js";
 
 test("empty overview has no groups and a decimal zero size", async () => {

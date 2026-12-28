@@ -2,6 +2,8 @@ from typing import ClassVar
 
 from neo4j import AsyncManagedTransaction
 
+from graph_refinement.services.cover import initialize_cover
+
 from graph_refinement.core.context import ExecutionContext, OperationResult
 from graph_refinement.core.operation import BaseOperation
 from graph_refinement.cypher import (
@@ -23,7 +25,11 @@ class FileCreateDerivedOperation(BaseOperation):
         context: ExecutionContext,
         tx: AsyncManagedTransaction,
     ) -> OperationResult:
-        return await self.register_derived(tx, context.request.payload)
+        payload = context.request.payload
+        result = await self.register_derived(tx, payload)
+        if payload.get("isCoverImage"):
+            await initialize_cover(tx, [row["archiveId"] for row in result.records])
+        return result
 
     async def register_derived(self, tx: AsyncManagedTransaction, payload: dict) -> OperationResult:
         query = f"""

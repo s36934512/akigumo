@@ -6,7 +6,7 @@ import { prisma } from "#app/infrastructure/database/prisma.js";
 import { sseStream } from "#app/infrastructure/sse/sse.js";
 import { ResponseSchema as relationshipResponse } from "#app/modules/ontology/ontology-relationship/ontology-relationship.schema.js";
 import { ResponseSchema as resolverResponse } from "#app/modules/ontology/ontology-resolver/ontology-resolver.schema.js";
-import { searchConcept } from "#app/modules/search/index/ontology/service.js";
+import { searchConcept } from "#app/modules/search/index/ontology/ontology-index.service.js";
 
 import { seedArchive } from "../support/archive.js";
 import { useBackend } from "../support/http.js";

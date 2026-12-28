@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "vitest";
 import { createActor } from "xstate";
-import { conceptEquivalenceTask } from "#app/modules/graph/graph-sync/task/concept-equivalence.js";
+import { conceptEquivalenceTask } from "#app/modules/graph/graph-sync/concept-equivalence/concept-equivalence.task.js";
 import { machine } from "#app/modules/ontology/ontology-equivalence/workflow/ontology-equivalence.machine.js";
 
 test.each(["add", "remove"] as const)(

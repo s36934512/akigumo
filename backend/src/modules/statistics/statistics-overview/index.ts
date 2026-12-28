@@ -1,4 +1,4 @@
-import { statisticsOverviewRouter } from "./api/handler.js";
+import { statisticsOverviewRouter } from "./statistics-overview.handler.js";
 
 export const capability = {
     routes: [statisticsOverviewRouter],

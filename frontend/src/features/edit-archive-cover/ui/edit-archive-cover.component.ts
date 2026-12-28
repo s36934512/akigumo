@@ -45,7 +45,7 @@ export class EditArchiveCoverComponent {
         const data = this.query.data();
         return (
             this.draftIdList() ??
-            (data?.custom ? data.coverList.map((item) => item.containerId) : [])
+            (data?.coverList.map((item) => item.containerId) ?? [])
         );
     });
     protected readonly selectedSet = computed(

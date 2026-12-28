@@ -21,7 +21,7 @@ import {
 } from "../support/archive.js";
 import { useBackend } from "../support/http.js";
 
-const { send, get } = useBackend();
+const { send, get, submit } = useBackend();
 
 function command(planId: string, command: string, selectedIdList?: string[]) {
     return send("/archive/upload-plan", { planId, command, selectedIdList });
@@ -264,6 +264,9 @@ test("image versions expose one original per upload and a single current WebP pr
     const work = await seedArchive("Work");
     await seedPlacement(null, work, "a0");
     const first = await upload(work, "APPEND_FILES", "image.png");
+    expect(
+        await (await send("/archive/cover", { archiveId: work })).json(),
+    ).toMatchObject({ coverList: [{ containerId: first }] });
     const second = await upload(first, "NEW_VERSION", "image.png");
     const { records } = await driver.executeQuery(
         `
@@ -417,4 +420,43 @@ test("rejects missing staged data and cancels without registering an archive", a
     expect(await prisma.file.count()).toBe(0);
     expect(await prisma.archive.count()).toBe(0);
     expect(existsSync(planDir(plan.planId))).toBe(false);
+});
+
+test("import snapshots the image and later uploads respect edited and cleared covers", async () => {
+    const parent = await seedArchive("series", "SERIES");
+    await seedPlacement(null, parent, "a0");
+    const first = await upload(parent, "IMPORT_WORK", "first.png");
+    const work = await prisma.archive.findFirstOrThrow({
+        where: { type: "WORK" },
+    });
+    const read = async (archiveId: string) =>
+        (await send("/archive/cover", { archiveId })).json();
+    const update = async (orderedContainerIdList: string[]) => {
+        expect(
+            (
+                await submit("/archive/cover/update", {
+                    archiveId: work.id,
+                    orderedContainerIdList,
+                })
+            ).status,
+        ).toBe("SUCCESS");
+    };
+    expect(await read(work.id)).toMatchObject({
+        coverList: [{ containerId: first }],
+    });
+    const second = await upload(work.id, "APPEND_FILES", "second.png");
+    expect(await read(work.id)).toMatchObject({
+        coverList: [{ containerId: first }],
+    });
+    await update([second]);
+    await upload(work.id, "APPEND_FILES", "third.png");
+    expect(await read(work.id)).toMatchObject({
+        coverList: [{ containerId: second }],
+    });
+    await update([]);
+    await upload(work.id, "APPEND_FILES", "fourth.png");
+    expect(await read(work.id)).toMatchObject({ coverList: [] });
+    expect(await read(parent)).toMatchObject({
+        coverList: [{ containerId: first }],
+    });
 });

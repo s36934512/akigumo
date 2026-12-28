@@ -233,6 +233,11 @@ test("collection sort does not reorder internal preview files or change the cove
         "UNWIND $fileList AS row MATCH (n:Archive {id:row.container}) CREATE (n)-[:CONTAINS]->(f:File {id:row.id}), (n)-[:DISPLAY_AS]->(f)",
         { fileList },
     );
+    expect((await getArchiveCover(collection)).coverList).toEqual([]);
+    await driver.executeQuery(
+        "MATCH (c:Archive {id:$collection}), (image:FileContainer {id:$second}) CREATE (c)-[:COVER {position:0}]->(image)",
+        { collection, second },
+    );
     const query = (parentId: string, sort?: unknown) =>
         listArchive(
             ListArchiveQuerySchema.parse({
@@ -248,7 +253,7 @@ test("collection sort does not reorder internal preview files or change the cove
             fileList.map((item) => item.id),
         );
         expect((await getArchiveCover(collection)).coverList).toEqual([
-            { containerId: first, name: "Z.png", fileId: fileList[0].id },
+            { containerId: second, name: "A.png", fileId: fileList[1].id },
         ]);
     }
     await verifyPreview();

@@ -5,6 +5,8 @@ from uuid import uuid4
 from neo4j import AsyncGraphDatabase
 
 from graph_refinement.core.context import ExecutionContext, OperationRequest
+from graph_refinement.operations.archive_cover import ArchiveCoverOperation
+from graph_refinement.operations.file_create_derived import FileCreateDerivedOperation
 from graph_refinement.operations.archive_uncompress import ArchiveUncompressOperation
 from graph_refinement.operations.file_registry import FileRegistryOperation
 
@@ -81,3 +83,62 @@ class DetailUploadTest(IsolatedAsyncioTestCase):
             WITH f,r ORDER BY r.position RETURN collect(f.id) AS children
         """,work=work,a=a,source=source,v1=v1,v2=v2,preview=preview)
         self.assertEqual((await result.single())["children"],[a,b,child])
+
+    async def read_cover(self, owner):
+        result = await self.tx.run("""
+            MATCH (:Archive {id:$id})-[cover:COVER]->(image)
+            RETURN image.id AS id ORDER BY cover.position
+        """, id=owner)
+        return [row["id"] async for row in result]
+
+    async def test_layout_uses_confirmed_order_once(self):
+        parent, work, first, second = [new_id() for _ in range(4)]
+        await self.tx.run("CREATE (:Archive)-[:CONTAINS]->(:Archive:Series {id:$id})", id=parent)
+        payload = dict(
+            parent=dict(type="ARCHIVE", archiveId=parent),
+            itemList=[dict(entry(first), isCoverImage=True), dict(entry(second), isCoverImage=True)],
+            layout=dict(
+                planId=new_id(), target=dict(archiveId=parent, operation="IMPORT_WORK"),
+                revision="1", workList=[dict(archiveId=work, archiveProps={})], sourceList=[],
+                groupList=[
+                    dict(owner="target", childList=[work]),
+                    dict(owner=work, childList=[second, first]),
+                ],
+            ),
+        )
+        for _ in range(2):
+            await execute(self.tx, FileRegistryOperation(), payload)
+        self.assertEqual(await self.read_cover(work), [second])
+        self.assertEqual(await self.read_cover(parent), [second])
+
+    async def test_extraction_replay_after_clear(self):
+        work, source, first, second, new_text = [new_id() for _ in range(5)]
+        await self.tx.run("CREATE (:Archive)-[:CONTAINS]->(:Archive:Work {id:$id})", id=work)
+
+        async def extract():
+            await execute(self.tx, ArchiveUncompressOperation(), dict(
+                target=dict(archiveId=work, operation="APPEND_FILES", compression="EXTRACT"),
+                fileId=source, archiveId=work, fileProps={"name": "a.zip"},
+                childrenArchiveList=[entry(new_text), dict(entry(first), isCoverImage=True),
+                                     dict(entry(second), isCoverImage=True)]))
+
+        await extract()
+        await extract()
+        self.assertEqual(await self.read_cover(work), [first])
+        for selected in [[second], []]:
+            await execute(self.tx, ArchiveCoverOperation(), dict(
+                archiveId=work, orderedContainerIdList=selected))
+            await extract()
+            self.assertEqual(await self.read_cover(work), selected)
+
+    async def test_delayed_preview_initializes_once(self):
+        work, source, preview = new_id(), new_id(), new_id()
+        await self.tx.run("CREATE (:Archive)-[:CONTAINS]->(:Archive:Work {id:$id})", id=work)
+        await self.register(work, "APPEND_FILES", entry(source))
+
+        self.assertEqual(await self.read_cover(work), [])
+        for _ in range(2):
+            await execute(self.tx, FileCreateDerivedOperation(), dict(
+                originalFileId=source, originalFileProps={}, fileId=preview,
+                fileProps={}, isCoverImage=True))
+            self.assertEqual(await self.read_cover(work), [source])

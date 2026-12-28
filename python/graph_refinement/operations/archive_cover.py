@@ -34,6 +34,7 @@ class ArchiveCoverOperation(BaseOperation):
                 MATCH path=(owner)-[:CONTAINS*1..]->(target:Archive:FileContainer)
                 WHERE target.id = id AND all(r IN relationships(path) WHERE r.deletedAt IS NULL)
             })
+            SET owner._coverInitialized = true
             OPTIONAL MATCH (owner)-[old:COVER]->()
             DELETE old
             WITH DISTINCT owner, idList

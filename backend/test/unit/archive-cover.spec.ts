@@ -1,61 +1,11 @@
 import { expect, test } from "vitest";
 
-import { resolveCoverGroup } from "#app/modules/archive/archive-cover/archive-cover.service.js";
-import { archiveCoverTask } from "#app/modules/graph/graph-sync/task/archive-cover.js";
+import { readCover } from "#app/modules/archive/archive-cover/archive-cover.cypher.js";
+import { archiveCoverTask } from "#app/modules/graph/graph-sync/archive-cover/archive-cover.task.js";
 
-function node(id: string, childList: string[], customList: string[] = []) {
-    return {
-        id,
-        name: id,
-        childList,
-        customList,
-        container: false,
-        fileList: [] as string[],
-    };
-}
-function image(id: string) {
-    return {
-        ...node(id, []),
-        container: true,
-        fileList: [`${id}-display`, `${id}-source`],
-    };
-}
-test("uses the first valid child group in placement order, ignoring cycles and unreachable custom targets", () => {
-    const root = node("root", ["empty", "child", "a"]);
-    const child = node("child", ["root", "b", "c"], ["c", "b"]);
-    const nodeMap = new Map(
-        [
-            root,
-            child,
-            node("empty", []),
-            image("a"),
-            image("b"),
-            image("c"),
-            image("removed"),
-        ].map((item) => [item.id, item]),
-    );
-    const validSet = new Set([
-        "a-display",
-        "b-source",
-        "c-display",
-        "removed-display",
-    ]);
-    const resolve = () => resolveCoverGroup("root", nodeMap, validSet, true);
-    const getFileList = () => resolve().coverList.map((item) => item.fileId);
-    expect(getFileList()).toEqual(["c-display", "b-source"]);
-    expect(resolve().candidateList?.map((item) => item.containerId)).toEqual([
-        "b",
-        "c",
-        "a",
-    ]);
-    root.customList = ["removed", "a", "b"];
-    expect(getFileList()).toEqual(["a-display", "b-source"]);
-    root.childList = ["child"];
-    expect(getFileList()).toEqual(["b-source"]);
-    validSet.delete("b-source");
-    expect(getFileList()).toEqual(["c-display"]);
-    validSet.clear();
-    expect(getFileList()).toEqual([]);
+test("cover reads only follow stored targets and their file versions", () => {
+    expect(readCover).toContain(":COVER");
+    expect(readCover).not.toMatch(/CONTAINS\*|:Archive\s*\)|CREATE|MERGE|SET /);
 });
 test("validates graph intents without changing cover order", async () => {
     const archiveId = "10000000-0000-4000-8000-000000000000";

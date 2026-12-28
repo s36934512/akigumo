@@ -6,7 +6,7 @@ import {
 } from "#app/infrastructure/ordering/fractional-index.js";
 import { resolveFileProcessingStrategy } from "#app/modules/archive/archive-integration/dispatch/dispatch.strategy.js";
 import { mapStatementToEdgeList } from "#app/modules/ontology/ontology-resolver/neighbors/statement.mapper.js";
-import { createContentDisposition } from "#app/modules/system/archive/api/helper/content-disposition.js";
+import { createContentDisposition } from "#app/modules/system/archive/download/download.content-disposition.js";
 import { normalizeValue } from "#app/utils/object.js";
 
 test("statement edges deduplicate participants per role and omit self loops", () => {

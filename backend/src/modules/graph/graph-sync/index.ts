@@ -1,23 +1,23 @@
 import {
     createProcessor,
     GRAPH_INTENT_CREATED,
-} from "./core/processor/sync.js";
-import type { GraphRefinementQueue } from "./port/graph-refinement-queue.js";
-import { archiveAttachTask } from "./task/archive-attach.js";
-import { archiveCoverTask } from "./task/archive-cover.js";
-import { archiveCreateTask } from "./task/archive-create.js";
-import { archiveDeleteTask } from "./task/archive-delete.js";
-import { archiveReorderTask } from "./task/archive-reorder.js";
-import { archiveRestoreTask } from "./task/archive-restore.js";
-import { archiveTranscodeTask } from "./task/archive-transcode.js";
-import { archiveUncompressTask } from "./task/archive-uncompress.js";
-import { conceptAssociationTask } from "./task/concept-association.js";
-import { conceptAssociationRemoveTask } from "./task/concept-association-remove.js";
-import { conceptDeleteTask } from "./task/concept-delete.js";
-import { conceptEquivalenceTask } from "./task/concept-equivalence.js";
-import { conceptPairTask } from "./task/concept-pair.js";
-import { conceptRegistryTask } from "./task/concept-registry.js";
-import { fileRegistryTask } from "./task/file-registry.js";
+} from "./graph-sync.processor.js";
+import type { GraphRefinementQueue } from "./graph-refinement-queue.port.js";
+import { archiveAttachTask } from "./archive-attach/archive-attach.task.js";
+import { archiveCoverTask } from "./archive-cover/archive-cover.task.js";
+import { archiveCreateTask } from "./archive-create/archive-create.task.js";
+import { archiveDeleteTask } from "./archive-delete/archive-delete.task.js";
+import { archiveReorderTask } from "./archive-reorder/archive-reorder.task.js";
+import { archiveRestoreTask } from "./archive-restore/archive-restore.task.js";
+import { archiveTranscodeTask } from "./archive-transcode/archive-transcode.task.js";
+import { archiveUncompressTask } from "./archive-uncompress/archive-uncompress.task.js";
+import { conceptAssociationTask } from "./concept-association/concept-association.task.js";
+import { conceptAssociationRemoveTask } from "./concept-association-remove/concept-association-remove.task.js";
+import { conceptDeleteTask } from "./concept-delete/concept-delete.task.js";
+import { conceptEquivalenceTask } from "./concept-equivalence/concept-equivalence.task.js";
+import { conceptPairTask } from "./concept-pair/concept-pair.task.js";
+import { conceptRegistryTask } from "./concept-registry/concept-registry.task.js";
+import { fileRegistryTask } from "./file-registry/file-registry.task.js";
 
 const taskList = [
     archiveCoverTask,

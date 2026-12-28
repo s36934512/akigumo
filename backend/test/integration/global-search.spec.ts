@@ -3,11 +3,11 @@ import { beforeAll, expect, test } from "vitest";
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { initializeSearchIndex } from "#app/infrastructure/meilisearch/index.js";
-import { globalSearchRouter } from "#app/modules/search/api/handler.js";
-import { findSearchArchiveList } from "#app/modules/search/core/graph-repository.js";
-import { initializeArchiveSearchIndex } from "#app/modules/search/index/archive/settings.js";
-import { initializeConceptSearchIndex } from "#app/modules/search/index/ontology/settings.js";
-import { syncSearchEntity } from "#app/modules/search/sync/search-sync-handler.js";
+import { globalSearchRouter } from "#app/modules/search/global-search/global-search.handler.js";
+import { findSearchArchiveList } from "#app/modules/search/global-search/global-search.graph-repository.js";
+import { initializeArchiveSearchIndex } from "#app/modules/search/index/archive/archive-index.settings.js";
+import { initializeConceptSearchIndex } from "#app/modules/search/index/ontology/ontology-index.settings.js";
+import { syncSearchEntity } from "#app/modules/search/sync/search-sync.handler.js";
 
 beforeAll(async () => {
     await initializeSearchIndex();

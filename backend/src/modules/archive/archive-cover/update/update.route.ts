@@ -1,12 +1,12 @@
 import { createRoute } from "@hono/zod-openapi";
 
-import { ArchiveCoverInputSchema } from "#app/modules/graph/graph-sync/task/archive-cover.js";
+import { ArchiveCoverInputSchema } from "#app/modules/graph/graph-sync/archive-cover/archive-cover.task.js";
 import { WorkflowResponseSchema } from "#app/shared/schema/index.js";
 
 export const updateRoute = createRoute({
     method: "post",
     path: "/archive/cover/update",
-    summary: "依序指定封面，空陣列恢復自動封面",
+    summary: "依序指定封面，空陣列移除封面",
     request: {
         body: {
             required: true,
