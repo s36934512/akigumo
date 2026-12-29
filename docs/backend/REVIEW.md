@@ -2,6 +2,8 @@
 
 [索引](README.md) · [架構](ARCHITECTURE.md) · [模型](DATA_MODEL.md) · [維護標準](DOCUMENTATION_STANDARD.md)
 
+**建立流程改版**　以下測試紀錄屬改版前。舊版查詢、編輯與搜尋同步仍有 Prisma Archive、Concept 相依，未接入 EntityState。新建立流程尚無失敗狀態清理或讀取側同步。
+
 本頁以工作區程式、註冊入口和測試為準。只有第一項有本次失敗測試直接佐證。其餘依原始碼核對，推導影響與建議均另行標示。未修改程式、資料庫、路由或測試規則。
 
 ## 契約與實作
@@ -22,7 +24,7 @@
 
 1. **共享與部分還原**　[刪除](modules/archive/archive-delete.md) 的外部父判定只包含 Archive，Root 是否也應保護共享後代？[還原](modules/archive/archive-restore.md) 若先解除入口而留下深層排除邊，下一次如何重新定位？建議用兩次連續還原驗證深層排除範圍。
 2. **掛接可見性**　[候選](modules/archive/archive-attach.md) 要求已有有效入邊，寫入也接受完全沒有入邊的節點。需確認是否刻意允許修復孤立節點。
-3. **版本與身分**　[Concept 註冊](modules/ontology/ontology-registry.md) 由名稱決定 ID，內嵌新概念則批內去重並分配 UUIDv7。編輯不檢查 version，部分 Archive 讀取也不檢查 Statement.validTo。需界定同名、改名、過期敘述及並行編輯政策。
+3. **版本與身分**　[建立 Concept](modules/ontology/concept-create.md) 為每筆輸入分配獨立 UUIDv7，內嵌新概念則批內去重並分配 UUIDv7。編輯不檢查 version，部分 Archive 讀取也不檢查 Statement.validTo。需界定同名、改名、過期敘述及並行編輯政策。
 4. **失敗收斂**　[核心失敗處理](ARCHITECTURE.md) 的重試耗盡、無處理器或輸入不合法不保證發出 Workflow 失敗結果。[重複圖結果](modules/graph/graph-result.md) 可能持續遭遇來源唯一衝突。需確認終止通知、待領訊息與人工復原策略。
 5. **檔案可見性**　[串流](modules/system/archive.md) 按檔案 ID 查路徑，未以 deletedAt 或位置過濾。需確認移入垃圾桶後可否按 ID 讀檔，以及快取失效時機。
 6. **上傳回報**　[逐檔整合](modules/archive/archive-integration.md) 中沒有 target 的遞迴工作只要求子項都已回報。是否應傳播子項失敗，需先釐清仍在使用的舊流程。

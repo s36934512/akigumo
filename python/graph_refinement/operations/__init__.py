@@ -6,10 +6,11 @@ from graph_refinement.operations.archive_uncompress import ArchiveUncompressOper
 from graph_refinement.operations.concept import (
     ConceptAssociationOperation,
     ConceptAssociationRemoveOperation,
-    ConceptCreateOperation,
     ConceptDeleteOperation,
+    ConceptEditOperation,
     ConceptPairOperation,
 )
+from graph_refinement.operations.concept_create import ConceptCreateOperation
 from graph_refinement.operations.contains_position import ContainsPositionOperation
 from graph_refinement.operations.file_create_derived import FileCreateDerivedOperation
 from graph_refinement.operations.file_registry import FileRegistryOperation
@@ -24,6 +25,7 @@ __all__ = [
     "ConceptAssociationRemoveOperation",
     "ConceptCreateOperation",
     "ConceptDeleteOperation",
+    "ConceptEditOperation",
     "ConceptPairOperation",
     "ContainsPositionOperation",
     "FileCreateDerivedOperation",

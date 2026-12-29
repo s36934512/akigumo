@@ -1,8 +1,3 @@
-import {
-    createProcessor,
-    GRAPH_INTENT_CREATED,
-} from "./graph-sync.processor.js";
-import type { GraphRefinementQueue } from "./graph-refinement-queue.port.js";
 import { archiveAttachTask } from "./archive-attach/archive-attach.task.js";
 import { archiveCoverTask } from "./archive-cover/archive-cover.task.js";
 import { archiveCreateTask } from "./archive-create/archive-create.task.js";
@@ -13,11 +8,14 @@ import { archiveTranscodeTask } from "./archive-transcode/archive-transcode.task
 import { archiveUncompressTask } from "./archive-uncompress/archive-uncompress.task.js";
 import { conceptAssociationTask } from "./concept-association/concept-association.task.js";
 import { conceptAssociationRemoveTask } from "./concept-association-remove/concept-association-remove.task.js";
+import { conceptCreateTask } from "./concept-create/concept-create.task.js";
 import { conceptDeleteTask } from "./concept-delete/concept-delete.task.js";
+import { conceptEditTask } from "./concept-edit/concept-edit.task.js";
 import { conceptEquivalenceTask } from "./concept-equivalence/concept-equivalence.task.js";
 import { conceptPairTask } from "./concept-pair/concept-pair.task.js";
-import { conceptRegistryTask } from "./concept-registry/concept-registry.task.js";
 import { fileRegistryTask } from "./file-registry/file-registry.task.js";
+import type { GraphRefinementQueue } from "./graph-refinement-queue.port.js";
+import { createProcessor } from "./graph-sync.processor.js";
 
 const taskList = [
     archiveCoverTask,
@@ -33,7 +31,8 @@ const taskList = [
     conceptDeleteTask,
     conceptEquivalenceTask,
     conceptPairTask,
-    conceptRegistryTask,
+    conceptCreateTask,
+    conceptEditTask,
     fileRegistryTask,
 ];
 
@@ -52,12 +51,4 @@ export function createGraphSyncProcessor(
     });
 }
 
-export function createSyncIntentOutbox<T>(taskName: string, payload: T) {
-    return {
-        operation: GRAPH_INTENT_CREATED,
-        payload: {
-            taskName,
-            payload,
-        },
-    };
-}
+export { createSyncIntentOutbox } from "./graph-sync.processor.js";

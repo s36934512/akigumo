@@ -6,8 +6,8 @@
 
 | 問題 | 判定依據 | 不足以單獨判定的資訊 |
 |---|---|---|
-| 內容叫什麼、屬於哪種類型 | PostgreSQL Archive、Concept 等實體 | 索引中的名稱可能滯後 |
-| Archive 在哪裡、順序為何、移除了哪個位置 | Neo4j 父節點到 Archive 的 CONTAINS | SQL Archive 沒有父欄或 deletedAt |
+| 內容叫什麼、屬於哪種類型 | Neo4j 身分標籤與 HAS_STATE 指向的 PostgreSQL EntityState | 索引中的名稱可能滯後 |
+| Archive 在哪裡、順序為何、移除了哪個位置 | Neo4j 父節點到 Archive 的 CONTAINS | EntityState 沒有歸屬資訊 |
 | 哪些檔案可顯示與下載 | DISPLAY_AS、DERIVED 選檔，SQL File 指向實際位元內容 | 只有實體列未必已有檔案 |
 | 哪筆刪除仍需處理 | ArchiveDeletion 與未結明細，加上圖邊 deletionId | 批次欄位無法表達共享子樹的所有邊 |
 | 哪些概念互相等價 | EQUIVALENT_TO 直接邊及其連通分量 | 群組 ID 可因重建改變 |
@@ -16,7 +16,7 @@
 
 ## PostgreSQL
 
-[Prisma 配置](../../backend/prisma/models/schema.prisma) 產生 Client 與 Zod。資料庫依[初始 migration](../../backend/prisma/models/migrations/20261223141828_init/migration.sql)、[派送 trigger](../../backend/prisma/models/migrations/20261223142000_add_outbox_dispatch_trigger/migration.sql) 和[活動 migration](../../backend/prisma/models/migrations/20261228000000_activity/migration.sql) 建立。trigger 不在 Prisma model 內，驗證模型時須另讀 SQL。
+[Prisma 配置](../../backend/prisma/models/schema.prisma) 產生 Client 與 Zod。資料庫依[初始 migration](../../backend/prisma/models/migrations/20261229083254_init/migration.sql)、[派送 trigger](../../backend/prisma/models/migrations/20261229083315_add_outbox_dispatch_trigger/migration.sql) 建立。trigger 不在 Prisma model 內，驗證模型時須另讀 SQL。
 
 以下只有刪除批次與明細為實際外鍵。其他 ID 包含跨庫和多型參照，需由操作層維持。表格後附完整持久欄位，邏輯名稱與欄名分列。
 
@@ -40,9 +40,9 @@ erDiagram
 
 ### 實體、刪除與活動
 
-- [Archive](../../backend/prisma/models/archive.prisma) 的 type 為 WORK、SERIES、COLLECTION、FILE_CONTAINER，建有 type 索引。前二者及集合可由建立入口產生，容器主要由上傳建立。位置模型見[清單](modules/archive/archive-query.md)。
+- [EntityState](../../backend/prisma/models/entity-state.prisma) 為不可變屬性快照。建立流程僅新增紀錄，沒有資料庫層禁止更新的 trigger。Archive 和 Concept 的身分由應用程式產生，透過 Neo4j HAS_STATE 指向同 ID 的 EntityState 投影，投影僅含 id 與 name。
 - [File](../../backend/prisma/models/file.prisma) 允許實體路徑、格式、大小和雜湊尚未填入。extensionCode、mimeType、checksum、createdByWorkflowId 分別有索引，checksum 不唯一。createdByWorkflowId 在不同階段可能是上傳主工作或逐檔工作。isOriginal 是檔案屬性，版本讀取另以 DERIVED 邊辨認。
-- [Concept](../../backend/prisma/models/concept.prisma) 區分使用者 metadata 與 systemMetadata。deletedAt 表示軟刪，verifiedAt 判定驗證狀態。version 預設 1，編輯器沒有以此做條件更新。名稱不唯一。
+- [建立交易](../../python/graph_refinement/services/entity_state.py) 以唯一 DomainOperation.operationId 保存 revision，原子遞增 Root._globalRevision。HAS_STATE 與初始 CONTAINS 的 validFromRevision 相同。此機制只接入兩個建立流程。
 - [刪除帳本](../../backend/prisma/models/deletion.prisma) 兩表未另映射表名。明細另有 archiveId 索引，外鍵刪除與更新均級聯。resolution 可為 RESTORED 或 PERMANENTLY_DELETED，後者及 permanentlyDeletedAt 欄位存在，現行註冊清單未提供永久刪除操作。
 - [活動](../../backend/prisma/models/activity.prisma) 以 Archive 為進度單位、session 為歷史單位。曝光複合唯一鍵依次為 sessionId、source、context、archiveId。進度按 lastViewedAt 和 archiveId 建索引。歷史以 lastActiveAt、id 建一般與指定 Archive 的索引，曝光以 occurredAt、id 建一般及按 Archive、source 的索引。來源列舉涵蓋瀏覽、搜尋、隨機推薦、概念、續看及歷史。
 
@@ -90,7 +90,7 @@ flowchart LR
 
 型別尾端 `?` 表示可空。表內保留 Prisma 的型別、預設值和主鍵標記。未指定預設值以「—」表示。關聯虛擬欄位不列為 SQL 欄。
 
-### Archive · `archive`
+### EntityState · `entity_state`
 
 | Prisma | SQL 欄 | 型別 | 預設或自動行為 |
 |---|---|---|---|
@@ -98,9 +98,7 @@ flowchart LR
 | `name` | `name` | `String` | — |
 | `description` | `description` | `String?` | — |
 | `metadata` | `metadata` | `Json?` | — |
-| `type` | `type` | `ArchiveType` | — |
-| `createdAt` | `created_at` | `DateTime` | `now()) @map("created_at"` |
-| `updatedAt` | `updated_at` | `DateTime` | Prisma 更新時間 |
+| `createdAt` | `created_at` | `DateTime` | `now()` |
 
 ### File · `file`
 
@@ -121,22 +119,6 @@ flowchart LR
 | `updatedAt` | `updated_at` | `DateTime` | Prisma 更新時間 |
 | `deletedAt` | `deleted_at` | `DateTime?` | — |
 | `lastScannedAt` | `last_scanned_at` | `DateTime?` | — |
-
-### Concept · `concept`
-
-| Prisma | SQL 欄 | 型別 | 預設或自動行為 |
-|---|---|---|---|
-| `id` | `id` | `String (UUID)` | `dbgenerated("uuidv7()")`、主鍵 |
-| `name` | `name` | `String` | — |
-| `description` | `description` | `String?` | — |
-| `metadata` | `metadata` | `Json?` | — |
-| `systemMetadata` | `system_metadata` | `Json?` | — |
-| `version` | `version` | `Int` | `1` |
-| `createdAt` | `created_at` | `DateTime` | `now()) @map("created_at"` |
-| `updatedAt` | `updated_at` | `DateTime` | Prisma 更新時間 |
-| `deletedAt` | `deleted_at` | `DateTime?` | — |
-| `verifiedAt` | `verified_at` | `DateTime?` | — |
-| `verifiedBy` | `verified_by` | `String? (UUID)` | — |
 
 ### ArchiveDeletion · `ArchiveDeletion`
 

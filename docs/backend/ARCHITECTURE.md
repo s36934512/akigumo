@@ -127,7 +127,7 @@ P->>P: 驗證並執行業務操作
 
 ### 三條典型寫入路徑
 
-- [建立 Archive](modules/archive/archive-create.md) 的實體與 Search Sync 同筆寫入。圖工作稍後投影。索引先命中也必須通過[全域搜尋](modules/search/global-search.md)的有效位置檢查。失去最後歸屬時搜尋文件可能仍在。
+- [建立 Archive](modules/archive/archive-create.md) 與[建立 Concept](modules/ontology/concept-create.md) 在受理時一併寫入 EntityState、WorkflowState 與入口 Outbox。Neo4j 提交後實體才成立。這兩個入口不再發送舊版 Search Sync。
 - [刪除](modules/archive/archive-delete.md) 先寫帳本，[還原](modules/archive/archive-restore.md) 則先變更圖再核銷。核對同一 deletionId 下的明細、邊和圖結果才能區分尚未同步與部分還原。
 - [上傳計畫](modules/archive/archive-upload.md) 的一般匯入先建圖再分派，[逐檔整合](modules/archive/archive-integration.md) 的新版本先正式儲存再切換圖。硬連結、目錄複製與 SQL、Neo4j 不共享交易。
 

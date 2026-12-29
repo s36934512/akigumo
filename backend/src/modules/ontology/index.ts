@@ -1,19 +1,19 @@
-import { capability as ontologyDeleteCapability } from "#app/modules/ontology/ontology-delete/index.js";
-import { capability as ontologyEditorCapability } from "#app/modules/ontology/ontology-editor/index.js";
-import { capability as ontologyPairCapability } from "#app/modules/ontology/ontology-pair/index.js";
-import { capability as ontologyQueryCapability } from "#app/modules/ontology/ontology-query/index.js";
-import { capability as ontologyRegistryCapability } from "#app/modules/ontology/ontology-registry/index.js";
-import { capability as ontologyRelationshipCapability } from "#app/modules/ontology/ontology-relationship/index.js";
-import { capability as ontologyResolverCapability } from "#app/modules/ontology/ontology-resolver/index.js";
+import { capability as conceptCreateCapability } from "./concept-create/index.js";
+import { capability as ontologyDeleteCapability } from "./ontology-delete/index.js";
+import { capability as ontologyEditorCapability } from "./ontology-editor/index.js";
 import { capability as equivalenceCapability } from "./ontology-equivalence/index.js";
+import { capability as ontologyPairCapability } from "./ontology-pair/index.js";
+import { capability as ontologyQueryCapability } from "./ontology-query/index.js";
+import { capability as ontologyRelationshipCapability } from "./ontology-relationship/index.js";
+import { capability as ontologyResolverCapability } from "./ontology-resolver/index.js";
 
 export const capabilityList = [
-    equivalenceCapability,
+    conceptCreateCapability,
     ontologyDeleteCapability,
     ontologyEditorCapability,
+    equivalenceCapability,
     ontologyPairCapability,
     ontologyQueryCapability,
-    ontologyRegistryCapability,
     ontologyRelationshipCapability,
     ontologyResolverCapability,
 ];

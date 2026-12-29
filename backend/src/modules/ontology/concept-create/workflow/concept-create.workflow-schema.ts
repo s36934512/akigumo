@@ -6,7 +6,7 @@ import {
 } from "#app/contracts/index.js";
 import { MachineContextSchema } from "#app/workflow/index.js";
 
-import { OntologyRegistryEvent } from "../ontology-registry.workflow-input.js";
+import { ConceptCreateEvent } from "../concept-create.workflow-input.js";
 
 const ContextSchema = MachineContextSchema.extend({
     conceptIdList: z.uuid().array().nullable(),
@@ -15,7 +15,7 @@ const ContextSchema = MachineContextSchema.extend({
 export type MachineContext = z.infer<typeof ContextSchema>;
 
 export const EVENT_SCHEMA_LIST = [
-    ...OntologyRegistryEvent.schemaList,
+    ...ConceptCreateEvent.schemaList,
     ...GraphIntentCreatedEvent.schemaList,
     ...GraphOperationResultEvent.schemaList,
 ] as const;

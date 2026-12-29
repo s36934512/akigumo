@@ -1,49 +1,27 @@
+import { v7 as uuidv7 } from "uuid";
+
 import { prisma } from "#app/infrastructure/database/prisma.js";
-import { enqueue } from "#app/infrastructure/search-sync/repository/search-sync-outbox-repository.js";
+import { createEntityState } from "#app/shared/entity-state.js";
+import { publishWorkflowInTransaction } from "#app/workflow/index.js";
 
-import { NonRetryableError } from "#app/kernel/index.js";
-import type { ArchiveParent } from "../schema/index.js";
 import type { CreateArchiveInput } from "./archive-create.schema.js";
+import { ARCHIVE_CREATE } from "./archive-create.workflow-input.js";
+import { WORKFLOW_TYPE } from "./workflow/archive-create.machine.js";
 
-export async function createArchive({
-    id,
-    type,
-    name,
-    parentList = [],
-}: CreateArchiveInput & { id?: string; parentList?: ArchiveParent[] }) {
+export async function createArchive(input: CreateArchiveInput) {
     return prisma.$transaction(async (tx) => {
-        const parentIdList = parentList.flatMap((parent) =>
-            parent.type === "ARCHIVE" ? [parent.archiveId] : [],
-        );
-        if (parentIdList.length) {
-            const parentCount = await tx.archive.count({
-                where: {
-                    id: { in: parentIdList },
-                    type:
-                        type === "WORK"
-                            ? { in: ["COLLECTION", "SERIES"] }
-                            : "COLLECTION",
-                },
-            });
-            if (parentCount !== parentIdList.length)
-                throw new NonRetryableError("Invalid Archive parent");
-        }
-        const [archive] = await tx.archive.createManyAndReturn({
-            data: [{ id, type, name }],
-            skipDuplicates: true,
-            select: { id: true },
-        });
-        if (!archive) {
-            if (!id) throw new Error("Archive creation returned no ID");
-            return { id };
-        }
+        const state = await createEntityState(tx, input);
 
-        await enqueue(tx, {
-            entityType: "ARCHIVE",
-            entityId: archive.id,
-            operation: "UPSERT",
-        });
+        const payload = {
+            archiveId: uuidv7(),
+            parentList: input.parentList,
+            ...state,
+        };
 
-        return archive;
+        return publishWorkflowInTransaction(tx, {
+            workflowType: WORKFLOW_TYPE,
+            operation: ARCHIVE_CREATE,
+            payload,
+        });
     });
 }

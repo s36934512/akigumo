@@ -6,7 +6,7 @@ export const route = createRoute({
     method: "post",
     path: "/archive/create",
     summary: "建立 Archive",
-    description: "建立空的 WORK、SERIES 或 COLLECTION Archive，並指定 Parent。",
+    description: "建立一般 Archive。未指定父節點時歸屬於 Root。",
     request: {
         body: {
             content: {

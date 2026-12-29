@@ -32,3 +32,13 @@ export const createProcessor = (
 
         await graphRefinementQueue.publish(request);
     });
+
+export function createSyncIntentOutbox<T>(taskName: string, payload: T) {
+    return {
+        operation: GRAPH_INTENT_CREATED,
+        payload: {
+            taskName,
+            payload,
+        },
+    };
+}

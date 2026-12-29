@@ -32,7 +32,8 @@ Node 負責驗證和查回所需投影，Python 擁有圖寫入交易。bootstra
 - `concept-delete`　[concept-delete.task.ts](../../../../backend/src/modules/graph/graph-sync/concept-delete/concept-delete.task.ts)
 - `concept-equivalence`　[concept-equivalence.task.ts](../../../../backend/src/modules/graph/graph-sync/concept-equivalence/concept-equivalence.task.ts)
 - `concept-pair`　[concept-pair.factory.ts](../../../../backend/src/modules/graph/graph-sync/concept-pair/concept-pair.factory.ts)、[concept-pair.task.ts](../../../../backend/src/modules/graph/graph-sync/concept-pair/concept-pair.task.ts)
-- `concept-registry`　[concept-registry.factory.ts](../../../../backend/src/modules/graph/graph-sync/concept-registry/concept-registry.factory.ts)、[concept-registry.task.ts](../../../../backend/src/modules/graph/graph-sync/concept-registry/concept-registry.task.ts)
+- `concept-create`　[concept-create.task.ts](../../../../backend/src/modules/graph/graph-sync/concept-create/concept-create.task.ts)
+- `concept-edit`　[concept-edit.factory.ts](../../../../backend/src/modules/graph/graph-sync/concept-edit/concept-edit.factory.ts)、[concept-edit.task.ts](../../../../backend/src/modules/graph/graph-sync/concept-edit/concept-edit.task.ts)
 - `file-registry`　[file-registry.factory.ts](../../../../backend/src/modules/graph/graph-sync/file-registry/file-registry.factory.ts)、[file-registry.task.ts](../../../../backend/src/modules/graph/graph-sync/file-registry/file-registry.task.ts)、[file-registry.upload-layout.ts](../../../../backend/src/modules/graph/graph-sync/file-registry/file-registry.upload-layout.ts)
 - `shared`　[archive-projection.schema.ts](../../../../backend/src/modules/graph/graph-sync/shared/archive-projection.schema.ts)、[cover-image.predicate.ts](../../../../backend/src/modules/graph/graph-sync/shared/cover-image.predicate.ts)、[upload-work.service.ts](../../../../backend/src/modules/graph/graph-sync/shared/upload-work.service.ts)
 
@@ -61,14 +62,15 @@ workflowId 關聯流程，intentOutboxId 指向本次發送的 Outbox。Node 內
 |---|---|---|
 | archive-attach | CONTAINS_POSITION | ATTACH，整批檢查交叉配對、鎖父追加 |
 | archive-reorder | CONTAINS_POSITION | REORDER_BATCH，完整成員及修訂值、分段換鍵 |
-| archive-create | ARCHIVE_CREATE | 重讀實體，依標籤 MERGE 並建立父位置 |
+| archive-create | ARCHIVE_CREATE | 依 Outbox 建立身分、狀態與父位置 |
 | archive-cover | ARCHIVE_COVER | 檢查有序容器 ID，重建 COVER |
 | archive-delete | ARCHIVE_DELETE | 依 deletionId 讀帳本，標記未受保護的邊 |
 | archive-restore | ARCHIVE_RESTORE | itemList 包含父及排除項，回傳未結入口 |
 | archive-transcode | FILE_CREATE_DERIVED | 原檔、衍生檔格式與尺寸，建立 DERIVED |
 | archive-uncompress | ARCHIVE_UNCOMPRESS | 作品、來源與子容器，轉移或追加歸屬 |
 | file-registry | FILE_REGISTRY | 檔案及容器配對，選用已確認 layout 或版本 target |
-| concept-registry | CONCEPT_CREATE | 重讀名稱並合併 Concept |
+| concept-create | CONCEPT_CREATE | 批次建立身分與狀態，共用修訂值 |
+| concept-edit | CONCEPT_EDIT | 重讀名稱並合併 Concept |
 | concept-delete | CONCEPT_DELETE | 清理等價投影後標 Delete |
 | concept-equivalence | CONCEPT_EQUIVALENCE | 套用直接邊及連通分量投影 |
 | concept-association | CONCEPT_ASSOCIATION | 一般概念池與任務，或逐 Archive 的 changeList |
@@ -77,13 +79,15 @@ workflowId 關聯流程，intentOutboxId 指向本次發送的 Outbox。Node 內
 
 ## 9. 業務規則與不變條件
 
-15 個 task 對應 14 個 operation。Python 入口要求版本匹配、兩種 ID 為字串、payload 為字典。任務表之外的工廠不代表已註冊操作。
+16 個 task 對應 15 個 operation。Python 入口要求版本匹配、兩種 ID 為字串、payload 為字典。任務表之外的工廠不代表已註冊操作。
 
 ## 10. Workflow 與事件
 
 GRAPH_INTENT_CREATED_SUCCEEDED 只代表送出。圖結果另建 Outbox，兩個結果來源不同，消費順序未透過跨佇列交易固定。
 
 ## 11. 一致性、併發與冪等性
+
+建立 Archive 與 Concept 先以 workflowId 查核 [DomainOperation](../../../../python/graph_refinement/services/entity_state.py)。首次執行才遞增 Root._globalRevision 和快取用的 _archiveDataRevision，並在同筆交易內投影。
 
 掛接、APPEND_BATCH、刪除及還原先更新 Root._containmentLock。除 CONCEPT_EQUIVALENCE、CONTAINS_POSITION、ARCHIVE_DELETE、ARCHIVE_RESTORE 外，pipeline 增加全域 _archiveDataRevision。這些寫入與圖操作共同提交。其他局部修訂與收據依操作決定。
 

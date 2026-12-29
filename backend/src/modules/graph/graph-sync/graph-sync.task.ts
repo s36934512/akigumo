@@ -22,13 +22,15 @@ export interface GraphSyncTask {
 }
 
 export function defineGraphSyncTask<TSchema extends z.ZodType>(
-    task: GraphSyncTaskDefinition<TSchema>,
+    name: string,
+    schema: TSchema,
+    execute: GraphSyncTaskDefinition<TSchema>["execute"],
 ): GraphSyncTask {
     return {
-        name: task.name,
+        name,
         execute: async (payload) => {
-            const data = task.schema.parse(payload);
-            return task.execute(data);
+            const data = schema.parse(payload);
+            return execute(data);
         },
     };
 }

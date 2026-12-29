@@ -1,54 +1,55 @@
-import { v7 as uuidv7 } from "uuid";
-
 import type { Prisma } from "#app/generated/prisma/client.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 
-interface PublishWorkflowOptions<P extends Prisma.InputJsonValue> {
+interface PublishWorkflowOptions {
     workflowType: string;
     operation: string;
-    payload: P;
+    payload: Prisma.InputJsonValue;
 }
 
-interface PublishOperationOptions<P extends Prisma.InputJsonValue> {
+interface PublishOperationOptions {
     workflowId: string;
     operation: string;
-    payload: P;
+    payload: Prisma.InputJsonValue;
 }
 
-export async function publishWorkflow<P extends Prisma.InputJsonValue>(
-    options: PublishWorkflowOptions<P>,
+export async function publishWorkflow(
+    options: PublishWorkflowOptions,
 ): Promise<string> {
-    const workflowId = uuidv7();
+    return prisma.$transaction((tx) =>
+        publishWorkflowInTransaction(tx, options),
+    );
+}
 
-    await prisma.$transaction([
-        prisma.workflowState.create({
-            data: {
-                id: workflowId,
-                workflowType: options.workflowType,
-                status: "INIT",
-            },
-        }),
+export async function publishWorkflowInTransaction(
+    tx: Prisma.TransactionClient,
+    { workflowType, operation, payload }: PublishWorkflowOptions,
+): Promise<string> {
+    const { id: workflowId } = await tx.workflowState.create({
+        data: {
+            workflowType,
+            status: "INIT",
+        },
+        select: { id: true },
+    });
 
-        prisma.outbox.create({
-            data: {
-                workflowId,
-                operation: options.operation,
-                payload: options.payload,
-            },
-        }),
-    ]);
+    await tx.outbox.create({
+        data: {
+            workflowId,
+            operation,
+            payload,
+        },
+        select: { id: true },
+    });
 
     return workflowId;
 }
 
-export async function publishOperation<P extends Prisma.InputJsonValue>(
-    options: PublishOperationOptions<P>,
+export async function publishOperation(
+    options: PublishOperationOptions,
 ): Promise<void> {
     await prisma.outbox.create({
-        data: {
-            workflowId: options.workflowId,
-            operation: options.operation,
-            payload: options.payload,
-        },
+        data: options,
+        select: { id: true },
     });
 }

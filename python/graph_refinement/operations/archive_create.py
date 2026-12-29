@@ -4,124 +4,60 @@ from neo4j import AsyncManagedTransaction
 
 from graph_refinement.core.context import ExecutionContext, OperationResult
 from graph_refinement.core.operation import BaseOperation
-from graph_refinement.cypher import (
-    merge_collection,
-    merge_series,
-    merge_work,
-)
 from graph_refinement.services.contains_position import append_contains
+from graph_refinement.services.entity_state import create_state_projection
 
 
 class ArchiveCreateOperation(BaseOperation):
     operation: ClassVar[str] = "ARCHIVE_CREATE"
-    REQUIRED_FIELDS: ClassVar[tuple[str, ...]] = (
-        "archiveId",
-        "archiveType",
-        "archiveProps",
-        "parentList",
-    )
-
-    ARCHIVE_TYPES: ClassVar[dict[str, Any]] = {
-        "WORK": merge_work,
-        "SERIES": merge_series,
-        "COLLECTION": merge_collection,
-    }
+    REQUIRED_FIELDS = ("archiveId", "stateId", "name", "parentList")
 
     def validate(self, payload: dict[str, Any]) -> None:
         super().validate(payload)
 
-        archive_type = payload["archiveType"]
-
-        if archive_type not in self.ARCHIVE_TYPES:
-            raise ValueError(f"Unsupported Archive type: {archive_type}")
+        if set(payload) != set(self.REQUIRED_FIELDS):
+            raise ValueError("Unexpected Archive creation fields")
 
         parent_list = payload["parentList"]
 
         if not isinstance(parent_list, list):
             raise TypeError("parentList must be a list")
 
-        root_list = [parent for parent in parent_list if parent.get("type") == "ROOT"]
-        archive_parent_list = [
-            parent for parent in parent_list if parent.get("type") == "ARCHIVE"
-        ]
+        if not parent_list:
+            raise ValueError("parentList cannot be empty")
 
-        if len(root_list) > 1:
-            raise ValueError("ROOT cannot be specified more than once")
+        parent_key_set = set()
+        for parent in parent_list:
+            match parent:
+                case {"type": "ROOT"}:
+                    parent_key = "ROOT"
+                case {"type": "ARCHIVE", "archiveId": str(parent_id)} if parent_id:
+                    if parent_id == payload["archiveId"]:
+                        raise ValueError("Archive cannot be its own parent")
+                    parent_key = parent_id
+                case _:
+                    raise ValueError("Expected a ROOT or ARCHIVE parent")
 
-        if root_list and archive_parent_list:
-            raise ValueError("ROOT and ARCHIVE parents cannot coexist")
-
-        archive_id_list = [parent.get("archiveId") for parent in archive_parent_list]
-
-        if len(archive_id_list) != len(set(archive_id_list)):
-            raise ValueError("Duplicate Archive parents are not allowed")
-
-        if any(not archive_id for archive_id in archive_id_list):
-            raise ValueError("Archive parent ID is required")
+            if parent_key in parent_key_set:
+                raise ValueError("Duplicate parent")
+            parent_key_set.add(parent_key)
 
     async def execute(
-        self,
-        context: ExecutionContext,
-        tx: AsyncManagedTransaction,
+        self, context: ExecutionContext, tx: AsyncManagedTransaction
     ) -> OperationResult:
         payload = context.request.payload
+        revision = context.metadata["revision"]
 
-        match payload["archiveType"]:
-            case "WORK":
-                query = f"""    
-                WITH $payload AS data
-                {merge_work()}
-                RETURN
-                    aw.id AS archiveId,
-                    aw.createdAt = aw.updatedAt AS isNew
-                """
-            case "SERIES":
-                query = f"""
-                WITH $payload AS data
-                {merge_series()}
-                RETURN
-                    aw.id AS archiveId,
-                    aw.createdAt = aw.updatedAt AS isNew
-                """
-            case "COLLECTION":
-                query = f"""
-                WITH $payload AS data
-                {merge_collection()}
-                RETURN
-                    aw.id AS archiveId,
-                    aw.createdAt = aw.updatedAt AS isNew
-                """
-            case _:
-                raise ValueError(f"Unsupported Archive type: {payload['archiveType']}")
+        await create_state_projection(tx, "Archive", [payload], revision)
 
-        result = await tx.run(query, payload=payload)
-        record = await result.single()
-
-        if record is None:
-            raise ValueError(f"Failed to create Archive: {payload['archiveId']}")
-
-        parent_list = payload["parentList"]
-
-        if not parent_list:
-            parent_list = [{"type": "ROOT"}]
-
-        relation_result_list = []
-
-        for parent in parent_list:
-            relation_result = await append_contains(
-                tx=tx,
-                parent_type=parent["type"],
-                parent_id=parent.get("archiveId"),
-                child_id=payload["archiveId"],
+        for parent in payload["parentList"]:
+            await append_contains(
+                tx,
+                parent["type"],
+                parent["archiveId"] if parent["type"] == "ARCHIVE" else None,
+                payload["archiveId"],
+                revision=revision,
             )
-
-            relation_result_list.append(relation_result)
-
         return OperationResult(
-            records=[
-                {
-                    **record.data(),
-                    "parentList": relation_result_list,
-                }
-            ],
+            records=[{"archiveId": payload["archiveId"], "revision": revision}]
         )

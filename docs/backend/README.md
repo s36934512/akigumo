@@ -65,7 +65,7 @@
 | [等價邊與連通分量投影](modules/ontology/ontology-equivalence.md) | `ontology-equivalence` | `POST /ontology/equivalence`、`GET /ontology/equivalence` |
 | [Concept 鍵值增刪與版本](modules/ontology/ontology-pair.md) | `ontology-pair` | `POST /ontology/pair` |
 | [Concept 清單](modules/ontology/ontology-query.md) | `ontology-query` | `POST /ontology/query` |
-| [註冊 Concept](modules/ontology/ontology-registry.md) | `ontology-registry` | `POST /ontology/registry` |
+| [建立 Concept](modules/ontology/concept-create.md) | `concept-create` | `POST /concept/create` |
 | [概念關係詳情](modules/ontology/ontology-relationship.md) | `ontology-relationship` | `POST /ontology/relationship` |
 | [概念圖根分類與鄰居分頁](modules/ontology/ontology-resolver.md) | `ontology-resolver` | `POST /ontology/resolver` |
 | [Concept 共用契約與識別策略](modules/ontology/schema.md) | `schema` | 集中 Concept 註冊、關聯、鍵值與等價的可傳遞形狀。 |

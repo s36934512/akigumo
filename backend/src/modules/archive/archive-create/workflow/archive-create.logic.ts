@@ -1,5 +1,6 @@
 import { assertEvent } from "xstate";
 
+import { createSyncIntentOutbox } from "#app/modules/graph/graph-sync/graph-sync.processor.js";
 import { isWorkflowFailureEvent } from "#app/workflow/index.js";
 
 import { ArchiveCreateEvent } from "../archive-create.workflow-input.js";
@@ -10,6 +11,7 @@ export const machineActions = {
         assertEvent(event, ArchiveCreateEvent.SUCCEEDED);
 
         return {
+            nextIntent: createSyncIntentOutbox("archive-create", event.data),
             archiveId: event.data.archiveId,
             parentList: event.data.parentList,
         };

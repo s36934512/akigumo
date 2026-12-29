@@ -1,14 +1,12 @@
 import { assign, setup } from "xstate";
 
-import { createSyncIntentOutbox } from "#app/modules/graph/graph-sync/index.js";
-
 import { machineActions } from "./archive-create.logic.js";
 import type {
     MachineContext,
     MachineEvents,
 } from "./archive-create.workflow-schema.js";
 
-export const WORKFLOW_TYPE = "ARCHIVE_CREATE_FLOW_V1";
+export const WORKFLOW_TYPE = "ARCHIVE_CREATE_FLOW_V2";
 
 export const machine = setup({
     types: {
@@ -19,19 +17,6 @@ export const machine = setup({
         handleCreateSuccess: assign(machineActions.handleCreateSuccess),
 
         handleFailure: assign(machineActions.handleFailure),
-
-        prepareGraphSyncIntent: assign(({ context }) => {
-            if (context.archiveId === null || context.parentList === null) {
-                return { nextIntent: null };
-            }
-
-            return {
-                nextIntent: createSyncIntentOutbox("archive-create", {
-                    archiveId: context.archiveId,
-                    parentList: context.parentList,
-                }),
-            };
-        }),
 
         clearNextIntent: assign({
             nextIntent: null,
@@ -57,7 +42,7 @@ export const machine = setup({
             on: {
                 ARCHIVE_CREATE_SUCCEEDED: {
                     target: "SYNCING_GRAPH",
-                    actions: ["handleCreateSuccess", "prepareGraphSyncIntent"],
+                    actions: "handleCreateSuccess",
                 },
             },
         },

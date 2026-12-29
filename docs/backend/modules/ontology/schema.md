@@ -58,7 +58,7 @@ ConceptIdListSchema 拒絕空陣列及重複值。一般 association 清單沒�
 
 Archive 與 Ontology 都使用相同池結構，展開後交給 Graph Sync。
 
-相關設計見 [註冊 Concept](ontology-registry.md)、[Concept 鍵值增刪與版本](ontology-pair.md)、[直接概念關聯與集合差異](../archive/archive-concept.md)。
+相關設計見 [建立 Concept](concept-create.md)、[Concept 鍵值增刪與版本](ontology-pair.md)、[直接概念關聯與集合差異](../archive/archive-concept.md)。
 
 ## 14. 測試規格與覆蓋
 

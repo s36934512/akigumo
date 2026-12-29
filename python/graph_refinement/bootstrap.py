@@ -1,4 +1,3 @@
-from graph_refinement.operations.equivalence import ConceptEquivalenceOperation
 from infrastructure.database.neo4j import Neo4jClient
 
 from graph_refinement.core.pipeline import Pipeline
@@ -13,15 +12,20 @@ from graph_refinement.operations import (
     ConceptAssociationRemoveOperation,
     ConceptCreateOperation,
     ConceptDeleteOperation,
+    ConceptEditOperation,
     ConceptPairOperation,
     ContainsPositionOperation,
     FileCreateDerivedOperation,
     FileRegistryOperation,
 )
+from graph_refinement.operations.equivalence import ConceptEquivalenceOperation
 
 
 async def initialize_root(client: Neo4jClient) -> None:
     for pattern, field in [
+        ("(n:DomainOperation)", "operationId"),
+        ("(n:Archive)", "id"),
+        ("(n:EntityState)", "id"),
         ("(n:Concept)", "id"),
         ("(n:EquivalenceGroup)", "id"),
         ("(n:EquivalenceGate)", "id"),
@@ -64,6 +68,7 @@ def create_pipeline(
             ConceptAssociationOperation(),
             ConceptAssociationRemoveOperation(),
             ConceptCreateOperation(),
+            ConceptEditOperation(),
             ConceptDeleteOperation(),
             ConceptEquivalenceOperation(),
             ConceptPairOperation(),

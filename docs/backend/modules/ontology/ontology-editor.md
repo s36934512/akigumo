@@ -23,7 +23,7 @@
 - `edit`　[edit.handler.ts](../../../../backend/src/modules/ontology/ontology-editor/edit/edit.handler.ts)、[edit.route.ts](../../../../backend/src/modules/ontology/ontology-editor/edit/edit.route.ts)、[edit.schema.ts](../../../../backend/src/modules/ontology/ontology-editor/edit/edit.schema.ts)
 - `workflow`　[ontology-editor.logic.ts](../../../../backend/src/modules/ontology/ontology-editor/workflow/ontology-editor.logic.ts)、[ontology-editor.machine.ts](../../../../backend/src/modules/ontology/ontology-editor/workflow/ontology-editor.machine.ts)、[ontology-editor.workflow-schema.ts](../../../../backend/src/modules/ontology/ontology-editor/workflow/ontology-editor.workflow-schema.ts)
 
-跨目錄追蹤見 [concept-registry.task.ts](../../../../backend/src/modules/graph/graph-sync/concept-registry/concept-registry.task.ts)、[concept.py](../../../../python/graph_refinement/operations/concept.py)。
+跨目錄追蹤見 [concept-edit.task.ts](../../../../backend/src/modules/graph/graph-sync/concept-edit/concept-edit.task.ts)、[concept.py](../../../../python/graph_refinement/operations/concept.py)。
 
 ## 5. API 契約
 
@@ -53,7 +53,7 @@ handler 統一 payload，updateConceptList 在互動交易中 Promise.all 各筆
 
 ## 8. 核心邏輯與演算法
 
-圖任務按 ID 重讀最新 name，CONCEPT_CREATE 以 MERGE 覆寫節點名稱。沒有更新歷史 Statement.type 的步驟。
+圖任務按 ID 重讀最新 name，CONCEPT_EDIT 以 MERGE 覆寫節點名稱。沒有更新歷史 Statement.type 的步驟。
 
 ## 9. 業務規則與不變條件
 
@@ -61,7 +61,7 @@ handler 統一 payload，updateConceptList 在互動交易中 Promise.all 各筆
 
 ## 10. Workflow 與事件
 
-`ONTOLOGY_EDITOR_FLOW_V1` 的初始狀態為 `SAVING_CONCEPT`。CHECKING_GRAPH_SYNC 有資料時送 concept-registry，圖成功才完成該分支。
+`ONTOLOGY_EDITOR_FLOW_V1` 的初始狀態為 `SAVING_CONCEPT`。CHECKING_GRAPH_SYNC 有資料時送 concept-edit，圖成功才完成該分支。
 
 同一狀態與事件有多個分支時，依表列順序取第一個符合條件者。維持原狀態的動作仍可能更新 context，隨後重新檢查自動轉移。
 
@@ -88,7 +88,7 @@ handler 統一 payload，updateConceptList 在互動交易中 Promise.all 各筆
 
 與註冊共用圖轉換。搜尋 Worker 再判斷目前軟刪除狀態。
 
-相關設計見 [註冊 Concept](ontology-registry.md)、[Concept 軟刪除](ontology-delete.md)、[搜尋同步工作與租約](../search/sync.md)。
+相關設計見 [建立 Concept](concept-create.md)、[Concept 軟刪除](ontology-delete.md)、[搜尋同步工作與租約](../search/sync.md)。
 
 ## 14. 測試規格與覆蓋
 

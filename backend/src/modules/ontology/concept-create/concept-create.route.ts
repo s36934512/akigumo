@@ -1,12 +1,12 @@
 import { createRoute } from "@hono/zod-openapi";
 
-import { RequestSchema, ResponseSchema } from "./ontology-registry.schema.js";
+import { RequestSchema, ResponseSchema } from "./concept-create.schema.js";
 
 export const route = createRoute({
     method: "post",
-    path: "/ontology/registry",
-    summary: "批次註冊 Concept",
-    description: "建立尚未存在的 Concept",
+    path: "/concept/create",
+    summary: "批次建立 Concept",
+    description: "建立 Concept 與各自的初始狀態",
     request: {
         body: {
             content: {
