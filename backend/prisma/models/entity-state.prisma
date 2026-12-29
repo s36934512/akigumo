@@ -1,0 +1,10 @@
+model EntityState {
+    id          String  @id @default(dbgenerated("uuidv7()")) @db.Uuid
+    name        String
+    description String?
+    metadata    Json?
+
+    createdAt DateTime @default(now()) @map("created_at")
+
+    @@map("entity_state")
+}

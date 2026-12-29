@@ -1,5 +1,5 @@
 -- CreateEnum
-CREATE TYPE "ArchiveType" AS ENUM ('WORK', 'SERIES', 'COLLECTION', 'FILE_CONTAINER');
+CREATE TYPE "ActivitySource" AS ENUM ('EXPLORER', 'SEARCH', 'RANDOM_RECOMMENDATION', 'ONTOLOGY', 'CONTINUE_WATCHING', 'VIEWING_HISTORY');
 
 -- CreateEnum
 CREATE TYPE "ArchiveDeletionResolution" AS ENUM ('RESTORED', 'PERMANENTLY_DELETED');
@@ -17,33 +17,47 @@ CREATE TYPE "SearchSyncEntityType" AS ENUM ('ARCHIVE', 'CONCEPT');
 CREATE TYPE "SearchSyncOperation" AS ENUM ('UPSERT', 'DELETE');
 
 -- CreateTable
-CREATE TABLE "archive" (
-    "id" UUID NOT NULL DEFAULT uuidv7(),
-    "name" TEXT NOT NULL,
-    "description" TEXT,
-    "metadata" JSONB,
-    "type" "ArchiveType" NOT NULL,
-    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL,
+CREATE TABLE "viewing_progress" (
+    "archive_id" UUID NOT NULL,
+    "session_id" UUID NOT NULL,
+    "file_id" UUID NOT NULL,
+    "page_index" INTEGER,
+    "position_ms" INTEGER,
+    "completed" BOOLEAN NOT NULL DEFAULT false,
+    "first_viewed_at" TIMESTAMP(3) NOT NULL,
+    "last_viewed_at" TIMESTAMP(3) NOT NULL,
+    "started_at" TIMESTAMP(3) NOT NULL,
 
-    CONSTRAINT "archive_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "viewing_progress_pkey" PRIMARY KEY ("archive_id")
 );
 
 -- CreateTable
-CREATE TABLE "concept" (
-    "id" UUID NOT NULL DEFAULT uuidv7(),
-    "name" TEXT NOT NULL,
-    "description" TEXT,
-    "metadata" JSONB,
-    "system_metadata" JSONB,
-    "version" INTEGER NOT NULL DEFAULT 1,
-    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL,
-    "deleted_at" TIMESTAMP(3),
-    "verified_at" TIMESTAMP(3),
-    "verified_by" UUID,
+CREATE TABLE "viewing_history" (
+    "id" UUID NOT NULL,
+    "archive_id" UUID NOT NULL,
+    "source" "ActivitySource",
+    "started_at" TIMESTAMP(3) NOT NULL,
+    "last_active_at" TIMESTAMP(3) NOT NULL,
+    "ended_at" TIMESTAMP(3),
+    "sequence" INTEGER NOT NULL,
+    "file_id" UUID NOT NULL,
+    "page_index" INTEGER,
+    "position_ms" INTEGER,
+    "completed" BOOLEAN NOT NULL DEFAULT false,
 
-    CONSTRAINT "concept_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "viewing_history_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "archive_impression" (
+    "id" UUID NOT NULL DEFAULT uuidv7(),
+    "archive_id" UUID NOT NULL,
+    "source" "ActivitySource" NOT NULL,
+    "context" VARCHAR(400) NOT NULL,
+    "session_id" UUID NOT NULL,
+    "occurred_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "archive_impression_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -66,6 +80,17 @@ CREATE TABLE "ArchiveDeletionItem" (
     "resolution" "ArchiveDeletionResolution",
 
     CONSTRAINT "ArchiveDeletionItem_pkey" PRIMARY KEY ("deletionId","archiveId")
+);
+
+-- CreateTable
+CREATE TABLE "entity_state" (
+    "id" UUID NOT NULL DEFAULT uuidv7(),
+    "name" TEXT NOT NULL,
+    "description" TEXT,
+    "metadata" JSONB,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "entity_state_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -145,7 +170,25 @@ CREATE TABLE "search_sync_outbox" (
 );
 
 -- CreateIndex
-CREATE INDEX "archive_type_idx" ON "archive"("type");
+CREATE INDEX "viewing_progress_last_viewed_at_archive_id_idx" ON "viewing_progress"("last_viewed_at", "archive_id");
+
+-- CreateIndex
+CREATE INDEX "viewing_history_last_active_at_id_idx" ON "viewing_history"("last_active_at", "id");
+
+-- CreateIndex
+CREATE INDEX "viewing_history_archive_id_last_active_at_id_idx" ON "viewing_history"("archive_id", "last_active_at", "id");
+
+-- CreateIndex
+CREATE INDEX "archive_impression_occurred_at_id_idx" ON "archive_impression"("occurred_at", "id");
+
+-- CreateIndex
+CREATE INDEX "archive_impression_archive_id_occurred_at_id_idx" ON "archive_impression"("archive_id", "occurred_at", "id");
+
+-- CreateIndex
+CREATE INDEX "archive_impression_source_occurred_at_id_idx" ON "archive_impression"("source", "occurred_at", "id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "archive_impression_session_id_source_context_archive_id_key" ON "archive_impression"("session_id", "source", "context", "archive_id");
 
 -- CreateIndex
 CREATE INDEX "ArchiveDeletionItem_archiveId_idx" ON "ArchiveDeletionItem"("archiveId");
