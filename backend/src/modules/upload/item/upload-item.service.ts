@@ -28,6 +28,7 @@ export function mapItemToResponse(item: UploadItem) {
         origin,
         status,
         sourceItemId: item.sourceItemId,
+        transferId: item.transferId,
         checksum: item.checksum,
         extensionCode: item.extensionCode,
         mimeType: item.mimeType,
@@ -156,7 +157,7 @@ export async function removeUploadItem(
             where: {
                 id: itemId,
                 sessionId,
-                status: { notIn: ["RECEIVING", "PREPARING"] },
+                status: { not: "PREPARING" },
             },
             data: { status: "REMOVED" },
         });

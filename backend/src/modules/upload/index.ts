@@ -1,5 +1,4 @@
 import { createItemRouter } from "./item/upload-item.handler.js";
-import { createReceiveRouter } from "./receive/upload-receive.handler.js";
 import { createSessionRouter } from "./session/upload-session.handler.js";
 
 export { createUploadCleanupWorker } from "./cleanup/upload-cleanup.worker.js";
@@ -12,15 +11,10 @@ export {
 
 export function createUploadCapability(
     lifecycle: Parameters<typeof createSessionRouter>[0] &
-        Parameters<typeof createItemRouter>[0] &
-        Parameters<typeof createReceiveRouter>[0],
+        Parameters<typeof createItemRouter>[0],
 ) {
     return {
-        routes: [
-            createSessionRouter(lifecycle),
-            createItemRouter(lifecycle),
-            createReceiveRouter(lifecycle),
-        ],
+        routes: [createSessionRouter(lifecycle), createItemRouter(lifecycle)],
     };
 }
 export {
@@ -42,3 +36,5 @@ export {
     lockFileSources,
     requireReadyFiles,
 } from "./item/upload-item.source.js";
+
+export { createReceiveLifecycle } from "./receive/upload-receive.lifecycle.js";

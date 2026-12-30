@@ -26,7 +26,7 @@ export const createSessionRoute = createRoute({
 
 export const listSessionRoute = createRoute({
     method: "post",
-    path: "/archive/upload-sessions",
+    path: "/archive/upload-sessions/query",
     summary: "查詢上傳工作階段列表",
     request: {
         body: {

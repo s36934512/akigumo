@@ -39,6 +39,7 @@ export async function touchUploadSession(tx: PrismaTypes.TransactionClient, sess
 
 export function getUploadSession(sessionId: string) {
     return prisma.$transaction(async (tx) => {
+        await touchUploadSession(tx, sessionId);
         return tx.uploadSession.findUniqueOrThrow({ where: { id: sessionId } });
     });
 }

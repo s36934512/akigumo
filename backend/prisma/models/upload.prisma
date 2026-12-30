@@ -87,6 +87,7 @@ model UploadItem {
 
     name String
 
+    transferId   String? @unique @map("transfer_id")
     physicalPath String? @unique @map("physical_path")
 
     extensionCode String? @map("extension_code")

@@ -31,6 +31,7 @@ export const itemResponse = z.object({
     sessionId: z.uuid(),
     parentId: z.uuid().nullable(),
     sourceItemId: z.uuid().nullable(),
+    transferId: z.uuidv4().nullable(),
     checksum: z.string().nullable(),
     extensionCode: z.string().nullable(),
     mimeType: z.string().nullable(),

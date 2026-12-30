@@ -98,7 +98,7 @@ export function retryAnalysis(
     itemId: string,
 ) {
     return tx.uploadItem.update({
-        where: { id: itemId, sessionId, status: "FAILED" },
+        where: { id: itemId, sessionId, status: "FAILED", NOT: { physicalPath: null } },
         data: { status: "PREPARING" },
     });
 }
