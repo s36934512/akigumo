@@ -1,0 +1,156 @@
+enum UploadSessionStatus {
+    OPEN
+    CLOSED
+    EXPIRED
+    CANCELLED
+}
+
+enum UploadItemType {
+    FILE
+    DIRECTORY
+}
+
+enum UploadItemOrigin {
+    UPLOAD
+    EXTRACTION
+}
+
+enum UploadItemStatus {
+    PENDING
+    RECEIVING
+    PREPARING
+    READY
+    FAILED
+    REMOVED
+}
+
+enum UploadPlanStatus {
+    DRAFT
+    CONFIRMED
+    CANCELLED
+}
+
+enum UploadExecutionStatus {
+    PENDING
+    RUNNING
+    FAILED
+    SUCCEEDED
+    CANCEL_REQUESTED
+    CANCELLED
+}
+
+model UploadSession {
+    id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+
+    status UploadSessionStatus @default(OPEN)
+
+    createdAt      DateTime  @default(now()) @map("created_at")
+    lastActivityAt DateTime  @default(now()) @map("last_activity_at")
+    expiresAt      DateTime  @map("expires_at")
+    closedAt       DateTime? @map("closed_at")
+
+    items         UploadItem[]
+    uploadBatches UploadBatch[]
+    uploadPlans   UploadPlan[]
+
+    @@index([status, expiresAt])
+    @@map("upload_session")
+}
+
+model UploadBatch {
+    id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+
+    sessionId String @map("session_id") @db.Uuid
+
+    createdAt DateTime @default(now()) @map("created_at")
+
+    session UploadSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+
+    items UploadItem[]
+
+    @@index([sessionId])
+    @@map("upload_batch")
+}
+
+model UploadItem {
+    id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+
+    sessionId     String  @map("session_id") @db.Uuid
+    uploadBatchId String? @map("upload_batch_id") @db.Uuid
+    parentId      String? @map("parent_id") @db.Uuid
+    sourceItemId  String? @map("source_item_id") @db.Uuid
+    fileId        String? @map("file_id") @db.Uuid
+
+    type   UploadItemType
+    origin UploadItemOrigin
+    status UploadItemStatus @default(PENDING)
+
+    name String
+
+    physicalPath String? @unique @map("physical_path")
+
+    extensionCode String? @map("extension_code")
+    mimeType      String? @map("mime_type")
+
+    size     BigInt?
+    checksum String?
+    metadata Json?
+
+    lastError Json? @map("last_error")
+
+    createdAt DateTime @default(now()) @map("created_at")
+    updatedAt DateTime @updatedAt @map("updated_at")
+
+    session     UploadSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+    uploadBatch UploadBatch?  @relation(fields: [uploadBatchId], references: [id], onDelete: Restrict)
+
+    parent         UploadItem?  @relation("UploadItemTree", fields: [parentId], references: [id], onDelete: Restrict)
+    children       UploadItem[] @relation("UploadItemTree")
+    sourceItem     UploadItem?  @relation("UploadItemSource", fields: [sourceItemId], references: [id], onDelete: Restrict)
+    extractedItems UploadItem[] @relation("UploadItemSource")
+
+    file File? @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+    @@index([sessionId, parentId])
+    @@index([sessionId, status])
+    @@index([uploadBatchId])
+    @@index([sourceItemId])
+    @@index([fileId])
+    @@map("upload_item")
+}
+
+model UploadPlan {
+    id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+
+    sessionId String           @map("session_id") @db.Uuid
+    status    UploadPlanStatus @default(DRAFT)
+    version   Int              @default(1)
+    payload   Json
+
+    createdAt   DateTime  @default(now()) @map("created_at")
+    updatedAt   DateTime  @updatedAt @map("updated_at")
+    confirmedAt DateTime? @map("confirmed_at")
+
+    session   UploadSession    @relation(fields: [sessionId], references: [id])
+    execution UploadExecution?
+
+    @@index([sessionId, status])
+    @@map("upload_plan")
+}
+
+model UploadExecution {
+    id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+
+    planId       String                @unique @map("plan_id") @db.Uuid
+    workflowId   String                @unique @map("workflow_id") @db.Uuid
+    status       UploadExecutionStatus @default(PENDING)
+    compiledPlan Json                  @map("compiled_plan")
+
+    createdAt  DateTime  @default(now()) @map("created_at")
+    startedAt  DateTime? @map("started_at")
+    finishedAt DateTime? @map("finished_at")
+
+    plan UploadPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+    @@map("upload_execution")
+}

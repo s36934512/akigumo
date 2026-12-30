@@ -1,0 +1,23 @@
+model ResourceManifest {
+    id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+
+    createdAt DateTime @default(now()) @map("created_at")
+
+    entries ResourceEntry[]
+
+    @@map("resource_manifest")
+}
+
+model ResourceEntry {
+    manifestId String @map("manifest_id") @db.Uuid
+    path       String
+    fileId     String @map("file_id") @db.Uuid
+
+    manifest ResourceManifest @relation(fields: [manifestId], references: [id], onDelete: Cascade)
+
+    file File @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+    @@id([manifestId, path])
+    @@index([fileId])
+    @@map("resource_entry")
+}

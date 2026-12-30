@@ -1,0 +1,25 @@
+enum FileProvenanceType {
+    UPLOAD
+    EXTRACTION
+}
+
+model FileProvenance {
+    id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+
+    type FileProvenanceType
+
+    fileId       String  @map("file_id") @db.Uuid
+    sourceFileId String? @map("source_file_id") @db.Uuid
+
+    originalPath String  @map("original_path")
+    reused       Boolean @default(false)
+
+    createdAt DateTime @default(now()) @map("created_at")
+
+    file       File  @relation("ProvenanceTarget", fields: [fileId], references: [id])
+    sourceFile File? @relation("ProvenanceSource", fields: [sourceFileId], references: [id])
+
+    @@index([fileId])
+    @@index([sourceFileId])
+    @@map("file_provenance")
+}

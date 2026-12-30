@@ -1,0 +1,24 @@
+model FileVariant {
+    id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+
+    fileId String @map("file_id") @db.Uuid
+
+    variantKey String @map("variant_key")
+
+    physicalPath String @unique @map("physical_path")
+
+    extensionCode String? @map("extension_code")
+    mimeType      String? @map("mime_type")
+
+    size     BigInt
+    metadata Json?
+
+    createdAt      DateTime @default(now()) @map("created_at")
+    lastAccessedAt DateTime @default(now()) @map("last_accessed_at")
+
+    file File @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+    @@unique([fileId, variantKey])
+    @@index([lastAccessedAt])
+    @@map("file_variant")
+}
