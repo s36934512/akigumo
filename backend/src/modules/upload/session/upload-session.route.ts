@@ -8,6 +8,8 @@ import {
     sessionResponse,
 } from "./upload-session.schema.js";
 
+const path = "/upload/sessions";
+const tags = ["Upload"];
 const sessionResult = {
     description: "上傳工作階段",
     content: {
@@ -19,14 +21,16 @@ const sessionResult = {
 
 export const createSessionRoute = createRoute({
     method: "post",
-    path: "/archive/upload-sessions",
+    path,
+    tags,
     summary: "建立上傳工作階段",
     responses: { 201: sessionResult },
 });
 
 export const listSessionRoute = createRoute({
     method: "post",
-    path: "/archive/upload-sessions/query",
+    path: `${path}/query`,
+    tags,
     summary: "查詢上傳工作階段列表",
     request: {
         body: {
@@ -52,7 +56,8 @@ export const listSessionRoute = createRoute({
 
 export const getSessionRoute = createRoute({
     method: "get",
-    path: "/archive/upload-sessions/{sessionId}",
+    path: `${path}/{sessionId}`,
+    tags,
     summary: "查詢並延長上傳工作階段",
     request: { params: sessionParams },
     responses: {
@@ -65,13 +70,18 @@ export const getSessionRoute = createRoute({
 
 export const getSessionDetailRoute = createRoute({
     method: "get",
-    path: "/archive/upload-sessions/{sessionId}/detail",
+    path: `${path}/{sessionId}/detail`,
+    tags,
     summary: "查詢上傳工作階段摘要",
     request: { params: sessionParams },
     responses: {
         200: {
             description: "工作階段摘要",
-            content: { "application/json": { schema: sessionDetailResponse } },
+            content: {
+                "application/json": {
+                    schema: sessionDetailResponse,
+                },
+            },
         },
         404: { description: "找不到工作階段" },
     },
@@ -79,7 +89,8 @@ export const getSessionDetailRoute = createRoute({
 
 export const closeSessionRoute = createRoute({
     method: "post",
-    path: "/archive/upload-sessions/{sessionId}/close",
+    path: `${path}/{sessionId}/close`,
+    tags,
     summary: "結束上傳工作階段",
     request: { params: sessionParams },
     responses: {
@@ -91,7 +102,8 @@ export const closeSessionRoute = createRoute({
 
 export const cancelSessionRoute = createRoute({
     method: "post",
-    path: "/archive/upload-sessions/{sessionId}/cancel",
+    path: `${path}/{sessionId}/cancel`,
+    tags,
     summary: "放棄上傳工作階段",
     request: { params: sessionParams },
     responses: {

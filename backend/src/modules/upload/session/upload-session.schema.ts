@@ -2,7 +2,15 @@ import { z } from "@hono/zod-openapi";
 
 import { UploadSessionStatusSchema } from "#app/generated/zod/schemas/index.js";
 
-export const sessionParams = z.object({ sessionId: z.uuid() });
+export const sessionParams = z.object({
+    sessionId: z.uuid(),
+});
+
+export const sessionListQuery = z.object({
+    page: z.int().positive().default(1),
+    pageSize: z.int().positive().max(100).default(20),
+    status: UploadSessionStatusSchema.optional(),
+});
 
 export const sessionResponse = z.object({
     id: z.uuid(),
@@ -13,14 +21,7 @@ export const sessionResponse = z.object({
     closedAt: z.iso.datetime().nullable(),
 });
 
-export const sessionListQuery = z.object({
-    page: z.int().positive().default(1),
-    pageSize: z.int().positive().max(100).default(20),
-    status: UploadSessionStatusSchema.optional(),
-});
-
-export const sessionDetailResponse = sessionResponse.extend({
-    uploadItemCount: z.int().nonnegative(),
+export const sessionSummarySchema = z.object({
     planCount: z.int().nonnegative(),
     preparationStatus: z.enum([
         "NONE",
@@ -47,6 +48,13 @@ export const sessionDetailResponse = sessionResponse.extend({
         })
         .nullable(),
     resourceProtected: z.boolean(),
+});
+
+export type SessionSummary = z.infer<typeof sessionSummarySchema>;
+
+export const sessionDetailResponse = sessionResponse.extend({
+    ...sessionSummarySchema.shape,
+    uploadItemCount: z.int().nonnegative(),
 });
 
 export const sessionPageResponse = z.object({
