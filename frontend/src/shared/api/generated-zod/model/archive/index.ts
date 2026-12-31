@@ -7,3 +7,5 @@
 
 export * from './postApiV1ArchiveCreate202.zod';
 export * from './postApiV1ArchiveCreateBody.zod';
+export * from './postApiV1ArchiveQuery200.zod';
+export * from './postApiV1ArchiveQueryBody.zod';

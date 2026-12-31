@@ -37,6 +37,21 @@ export class DefaultService {
       this.http,
       );
     }
+  /**
+ * 以 fileId 從磁碟讀取原始檔案，回傳 binary content 與正確的 Content-Type。圖片類型可直接作為 <img src="..."> 使用，並支援 HTTP Range。
+ * @summary 讀取檔案原始內容
+ */
+ getApiV1RawFileId<TData = Blob>(
+    fileId: string,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/raw/${fileId}`, method: 'GET',
+        responseType: 'blob'
+    },
+      this.http,
+      );
+    }
   };
 
 export type GetApiV1StreamClientResult = NonNullable<string>
+export type GetApiV1RawFileIdClientResult = NonNullable<Blob>

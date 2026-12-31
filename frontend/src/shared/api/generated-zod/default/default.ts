@@ -12,3 +12,13 @@ import * as zod from 'zod';
  */
 export const GetApiV1StreamResponse = zod.unknown()
 
+/**
+ * 以 fileId 從磁碟讀取原始檔案，回傳 binary content 與正確的 Content-Type。圖片類型可直接作為 <img src="..."> 使用，並支援 HTTP Range。
+ * @summary 讀取檔案原始內容
+ */
+export const GetApiV1RawFileIdParams = zod.object({
+  "fileId": zod.uuid().describe('檔案 UUID')
+})
+
+export const GetApiV1RawFileIdResponse = zod.unknown()
+

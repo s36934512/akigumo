@@ -35,3 +35,117 @@ export const PostApiV1ArchiveCreateResponse = zod.object({
   "workflowId": zod.uuid()
 })
 
+/**
+ * Execute an Archive query.
+ * @summary 查詢 Archive 清單
+ */
+export const postApiV1ArchiveQueryBodyQueryArchiveTypeDefault = [];
+export const postApiV1ArchiveQueryBodyQueryArchiveTypeMax = 2;
+
+export const postApiV1ArchiveQueryBodyQueryIncludeEquivalentDefault = false;
+export const postApiV1ArchiveQueryBodyQuerySearchDefault = ``;
+export const postApiV1ArchiveQueryBodyQuerySortMin = 1;
+export const postApiV1ArchiveQueryBodyQuerySortMax = 4;
+
+export const postApiV1ArchiveQueryBodyQueryPageSizeDefault = 30;
+export const postApiV1ArchiveQueryBodyQueryPageSizeMin = 1;
+export const postApiV1ArchiveQueryBodyQueryPageSizeMax = 100;
+
+export const postApiV1ArchiveQueryBodyQueryCursorDefault = null;
+export const postApiV1ArchiveQueryBodyQueryCursorMin = 1;
+
+export const postApiV1ArchiveQueryBodyQueryIncludeCurrentFileFormatDefault = false;
+export const postApiV1ArchiveQueryBodyQueryIncludeCurrentFileDefault = false;
+export const postApiV1ArchiveQueryBodyQueryIncludeConceptListDefault = false;
+export const postApiV1ArchiveQueryBodyQueryIncludeConceptCountDefault = false;
+export const postApiV1ArchiveQueryBodyQueryIncludeDefault = {};
+
+export const PostApiV1ArchiveQueryBody = zod.object({
+  "query": zod.object({
+  "scope": zod.union([zod.object({
+  "type": zod.enum(['ROOT'])
+}),zod.object({
+  "type": zod.enum(['PARENT']),
+  "parentId": zod.uuid()
+})]),
+  "archiveType": zod.array(zod.enum(['ARCHIVE', 'FILE_CONTAINER'])).max(postApiV1ArchiveQueryBodyQueryArchiveTypeMax).default(postApiV1ArchiveQueryBodyQueryArchiveTypeDefault),
+  "type": zod.enum(['LIST_ARCHIVE']),
+  "includeEquivalent": zod.boolean().default(postApiV1ArchiveQueryBodyQueryIncludeEquivalentDefault),
+  "conceptFilter": zod.object({
+  "and": zod.array(zod.uuid()).optional(),
+  "or": zod.array(zod.uuid()).optional(),
+  "not": zod.array(zod.uuid()).optional()
+}).optional(),
+  "search": zod.string().default(postApiV1ArchiveQueryBodyQuerySearchDefault),
+  "sort": zod.array(zod.object({
+  "field": zod.enum(['position', 'name', 'createdAt', 'updatedAt']),
+  "direction": zod.enum(['asc', 'desc'])
+})).min(postApiV1ArchiveQueryBodyQuerySortMin).max(postApiV1ArchiveQueryBodyQuerySortMax).default([{ field: 'position', direction: 'asc', }]),
+  "pageSize": zod.int().min(postApiV1ArchiveQueryBodyQueryPageSizeMin).max(postApiV1ArchiveQueryBodyQueryPageSizeMax).default(postApiV1ArchiveQueryBodyQueryPageSizeDefault),
+  "cursor": zod.string().min(postApiV1ArchiveQueryBodyQueryCursorMin).nullish().default(postApiV1ArchiveQueryBodyQueryCursorDefault),
+  "include": zod.object({
+  "currentFileFormat": zod.boolean().default(postApiV1ArchiveQueryBodyQueryIncludeCurrentFileFormatDefault),
+  "currentFile": zod.boolean().default(postApiV1ArchiveQueryBodyQueryIncludeCurrentFileDefault),
+  "conceptList": zod.boolean().default(postApiV1ArchiveQueryBodyQueryIncludeConceptListDefault),
+  "conceptCount": zod.boolean().default(postApiV1ArchiveQueryBodyQueryIncludeConceptCountDefault)
+}).default(postApiV1ArchiveQueryBodyQueryIncludeDefault)
+})
+})
+
+export const postApiV1ArchiveQueryResponseDataRevisionRegExp = new RegExp('^(0|[1-9]\\d*)$');
+export const postApiV1ArchiveQueryResponseDataArchiveListItemConceptCountMin = 0;
+
+export const postApiV1ArchiveQueryResponseDataPaginationTotalMin = 0;
+
+export const postApiV1ArchiveQueryResponseDataPaginationPageSizeExclusiveMin = 0;
+
+
+
+export const PostApiV1ArchiveQueryResponse = zod.object({
+  "type": zod.enum(['LIST_ARCHIVE']),
+  "data": zod.object({
+  "revision": zod.string().regex(postApiV1ArchiveQueryResponseDataRevisionRegExp),
+  "archiveList": zod.array(zod.object({
+  "archive": zod.object({
+  "id": zod.uuid(),
+  "type": zod.enum(['ARCHIVE', 'FILE_CONTAINER']),
+  "name": zod.string(),
+  "description": zod.string().nullable(),
+  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
+
+}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value'),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "updatedAt": zod.iso.datetime({"offset":true})
+}),
+  "placement": zod.object({
+  "placementId": zod.uuid(),
+  "parent": zod.union([zod.object({
+  "type": zod.enum(['ROOT'])
+}),zod.object({
+  "type": zod.enum(['ARCHIVE']),
+  "archiveId": zod.uuid()
+})]),
+  "position": zod.string()
+}),
+  "currentFileId": zod.uuid().nullish(),
+  "currentFileFormat": zod.object({
+  "mimeType": zod.string().nullable(),
+  "extensionCode": zod.string().nullable()
+}).nullish(),
+  "conceptList": zod.array(zod.object({
+  "conceptId": zod.uuid(),
+  "type": zod.string().nullable()
+})).optional(),
+  "conceptCount": zod.int().min(postApiV1ArchiveQueryResponseDataArchiveListItemConceptCountMin).optional()
+})),
+  "pagination": zod.object({
+  "total": zod.int().min(postApiV1ArchiveQueryResponseDataPaginationTotalMin),
+  "pageSize": zod.int().gt(postApiV1ArchiveQueryResponseDataPaginationPageSizeExclusiveMin),
+  "nextCursor": zod.string().nullable(),
+  "previousCursor": zod.string().nullable(),
+  "hasNextPage": zod.boolean(),
+  "hasPreviousPage": zod.boolean()
+})
+})
+})
+

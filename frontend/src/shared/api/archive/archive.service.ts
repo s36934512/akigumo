@@ -15,7 +15,9 @@ import {
 
 import type {
   PostApiV1ArchiveCreate202,
-  PostApiV1ArchiveCreateBody
+  PostApiV1ArchiveCreateBody,
+  PostApiV1ArchiveQuery200,
+  PostApiV1ArchiveQueryBody
 } from '../model';
 
 import { angularHttp } from '.././angular-http';
@@ -45,6 +47,22 @@ export class ArchiveService {
       this.http,
       );
     }
+  /**
+ * Execute an Archive query.
+ * @summary 查詢 Archive 清單
+ */
+ postApiV1ArchiveQuery<TData = PostApiV1ArchiveQuery200>(
+    postApiV1ArchiveQueryBody: PostApiV1ArchiveQueryBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/query`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ArchiveQueryBody
+    },
+      this.http,
+      );
+    }
   };
 
 export type PostApiV1ArchiveCreateClientResult = NonNullable<PostApiV1ArchiveCreate202>
+export type PostApiV1ArchiveQueryClientResult = NonNullable<PostApiV1ArchiveQuery200>
