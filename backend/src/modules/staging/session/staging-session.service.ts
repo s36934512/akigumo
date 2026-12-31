@@ -6,7 +6,11 @@ import {
     prisma,
 } from "#app/infrastructure/database/prisma.js";
 import type { StagingSessionStatus } from "#generated/prisma/client.js";
-import { lockStagingSession, stagingProtection } from "../staging-protection.service.js";
+
+import {
+    lockStagingSession,
+    stagingProtection,
+} from "../staging-protection.service.js";
 import type { SessionSummary } from "./staging-session.schema.js";
 
 export const idleTimeoutMs = env.storage.stagingIdleMinutes * 60_000;
@@ -36,28 +40,25 @@ export async function touchStagingSession(
         where: {
             id: sessionId,
             status: "OPEN",
-            expiresAt: {
-                gt: activity.lastActivityAt,
-            },
+            expiresAt: { gt: activity.lastActivityAt },
         },
         data: activity,
     });
 
-    if (session) return session;
+    if (session) {
+        return session;
+    }
 
     const existing = await tx.stagingSession.findUnique({
-        where: {
-            id: sessionId,
-        },
-        select: {
-            id: true,
-        },
+        where: { id: sessionId },
+        select: { id: true },
     });
 
-    if (!existing)
+    if (!existing) {
         throw new HTTPException(404, {
             message: "找不到暫存工作階段",
         });
+    }
 
     throw new HTTPException(409, {
         message: "暫存工作階段已關閉或過期",
@@ -78,9 +79,7 @@ export async function listStagingSessions(
         prisma.stagingSession.count({ where }),
         prisma.stagingSession.findMany({
             where,
-            orderBy: {
-                createdAt: "desc",
-            },
+            orderBy: { createdAt: "desc" },
             skip: (page - 1) * pageSize,
             take: pageSize,
         }),
@@ -94,18 +93,22 @@ export async function getStagingSessionDetail(
     getSummary: (sessionId: string) => Promise<SessionSummary>,
 ) {
     const session = await prisma.stagingSession.findUnique({
-        where: {
-            id: sessionId,
-        },
+        where: { id: sessionId },
     });
 
-    if (!session)
+    if (!session) {
         throw new HTTPException(404, { message: "找不到暫存工作階段" });
+    }
 
     const [summary, resourceProtected, itemCount] = await Promise.all([
         getSummary(sessionId),
         stagingProtection.isProtected(prisma, sessionId),
-        prisma.stagingItem.count({ where: { sessionId, status: { not: "REMOVED" } } }),
+        prisma.stagingItem.count({
+            where: {
+                sessionId,
+                status: { not: "REMOVED" },
+            },
+        }),
     ]);
 
     return {
@@ -125,17 +128,28 @@ export function endStagingSession(
 
         const session = await getStagingSessionState(tx, sessionId);
 
-        if (!session)
+        if (!session) {
             throw new HTTPException(404, { message: "找不到暫存工作階段" });
-        if (session.status !== "OPEN" || session.expiresAt <= new Date())
-            throw new HTTPException(409, { message: "暫存工作階段已結束或過期" });
+        }
 
-        if (await stagingProtection.isProtected(tx, sessionId))
-            throw new HTTPException(409, { message: "工作階段仍有受保護的暫存資源" });
+        if (session.status !== "OPEN" || session.expiresAt <= new Date()) {
+            throw new HTTPException(409, {
+                message: "暫存工作階段已結束或過期",
+            });
+        }
+
+        if (await stagingProtection.isProtected(tx, sessionId)) {
+            throw new HTTPException(409, {
+                message: "工作階段仍有受保護的暫存資源",
+            });
+        }
 
         return tx.stagingSession.update({
             where: { id: sessionId },
-            data: { status, closedAt: new Date() },
+            data: {
+                status,
+                closedAt: new Date(),
+            },
         });
     });
 }
@@ -145,9 +159,7 @@ export function getStagingSessionState(
     sessionId: string,
 ) {
     return tx.stagingSession.findUnique({
-        where: {
-            id: sessionId,
-        },
+        where: { id: sessionId },
         select: {
             status: true,
             expiresAt: true,

@@ -1,14 +1,14 @@
 import { isDeepStrictEqual } from "node:util";
 import { HTTPException } from "hono/http-exception";
-import { Prisma, type StagingItem } from "#generated/prisma/client.js";
 
 import {
     type PrismaTypes,
     prisma,
 } from "#app/infrastructure/database/prisma.js";
+import { Prisma, type StagingItem } from "#generated/prisma/client.js";
 
-import { lockStagingItems } from "../staging-protection.service.js";
 import { verifyStagingFile } from "../staging.storage.js";
+import { lockStagingItems } from "../staging-protection.service.js";
 
 export async function getPreparationSource(
     sessionId: string,
@@ -30,7 +30,14 @@ export async function getPreparationSource(
             origin: true,
         },
     });
-    const file = await verifyStagingFile(sessionId, itemId, item.physicalPath, item.size);
+
+    const file = await verifyStagingFile(
+        sessionId,
+        itemId,
+        item.physicalPath,
+        item.size,
+    );
+
     return { ...item, ...file };
 }
 
@@ -65,9 +72,7 @@ export function getCandidateItems(
             sessionId,
             status: { not: "REMOVED" },
             cleanedAt: null,
-            id: {
-                in: itemIdList,
-            },
+            id: { in: itemIdList },
         },
         select: {
             id: true,
@@ -88,12 +93,19 @@ export interface ItemMetadata {
 }
 
 export function normalizeMetadata(input: ItemMetadata) {
-    if (!/^[a-f0-9]{64}$/.test(input.checksum))
+    if (!/^[a-f0-9]{64}$/.test(input.checksum)) {
         throw new HTTPException(409, { message: "無效的檔案校驗值" });
+    }
 
-    const metadata = input.metadata === undefined ? null : Object.fromEntries(
-        Object.entries(input.metadata).filter((entry) => entry[1] !== undefined),
-    );
+    const metadata =
+        input.metadata === undefined
+            ? null
+            : Object.fromEntries(
+                  Object.entries(input.metadata).filter(
+                      (entry) => entry[1] !== undefined,
+                  ),
+              );
+
     return {
         checksum: input.checksum,
         extensionCode: input.extensionCode,
@@ -107,10 +119,20 @@ type PublishedMetadata = Pick<
     "checksum" | "extensionCode" | "mimeType" | "metadata"
 >;
 
-export function requireSameMetadata(item: PublishedMetadata, input: ItemMetadata) {
+export function requireSameMetadata(
+    item: PublishedMetadata,
+    input: ItemMetadata,
+) {
     const { checksum, extensionCode, mimeType, metadata } = item;
-    if (!isDeepStrictEqual({ checksum, extensionCode, mimeType, metadata }, normalizeMetadata(input)))
+
+    if (
+        !isDeepStrictEqual(
+            { checksum, extensionCode, mimeType, metadata },
+            normalizeMetadata(input),
+        )
+    ) {
         throw new HTTPException(409, { message: "已發布的檔案資訊不可變更" });
+    }
 }
 
 export async function publishItemMetadata(
@@ -120,6 +142,7 @@ export async function publishItemMetadata(
     input: ItemMetadata,
 ) {
     await lockStagingItems(tx, sessionId, [itemId]);
+
     const item = await tx.stagingItem.findFirst({
         where: {
             id: itemId,
@@ -127,20 +150,32 @@ export async function publishItemMetadata(
             type: "FILE",
             status: { in: ["AVAILABLE", "READY"] },
             cleanedAt: null,
-            session: { status: "OPEN", expiresAt: { gt: new Date() } },
+            session: {
+                status: "OPEN",
+                expiresAt: { gt: new Date() },
+            },
         },
     });
-    if (!item) throw new HTTPException(409, { message: "暫存檔案無法發布資訊" });
+
+    if (!item) {
+        throw new HTTPException(409, { message: "暫存檔案無法發布資訊" });
+    }
 
     await verifyStagingFile(sessionId, itemId, item.physicalPath, item.size);
+
     if (item.status === "READY") {
         requireSameMetadata(item, input);
         return item;
     }
 
     const values = normalizeMetadata(input);
+
     return tx.stagingItem.update({
-        where: { id: itemId, sessionId, status: "AVAILABLE" },
+        where: {
+            id: itemId,
+            sessionId,
+            status: "AVAILABLE",
+        },
         data: {
             ...values,
             metadata: values.metadata ?? Prisma.DbNull,

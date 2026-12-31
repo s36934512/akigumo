@@ -27,16 +27,19 @@ const accessCheckIntervalMs = 10_000;
 function parseTransferIdentity(upload: Upload): TransferIdentity {
     const result = transferIdentity.safeParse(upload);
 
-    if (!result.success)
+    if (!result.success) {
         throw new HTTPException(400, { message: "無效的傳輸識別碼" });
+    }
 
     return result.data;
 }
 
 function parseTransferFile(upload: Upload) {
     const result = transferFile.safeParse(upload);
-    if (!result.success)
+
+    if (!result.success) {
         throw new HTTPException(409, { message: "無效的傳輸檔案或長度" });
+    }
 
     return result.data;
 }
@@ -63,7 +66,9 @@ function monitorTransfer(
     }
 
     const monitoring = monitorAccess().catch((error: unknown) => {
-        if (signal.aborted) return;
+        if (signal.aborted) {
+            return;
+        }
 
         if (error instanceof HTTPException) {
             abortTransfer(error.status);
@@ -95,8 +100,10 @@ export function createReceiveLifecycle(
     return {
         bind(upload) {
             const identity = parseTransferIdentity(upload);
-            if (parseTransferFile(upload).offset !== 0)
+
+            if (parseTransferFile(upload).offset !== 0) {
                 throw new HTTPException(409, { message: "傳輸起始位置錯誤" });
+            }
 
             return bindTransfer(identity);
         },
@@ -119,8 +126,10 @@ export function createReceiveLifecycle(
             }
 
             await authorizeTransfer(identity, method === "PATCH");
-            if (method === "PATCH")
+
+            if (method === "PATCH") {
                 return monitorTransfer(identity, abortTransfer);
+            }
         },
 
         finish(upload) {

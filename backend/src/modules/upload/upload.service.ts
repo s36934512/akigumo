@@ -52,8 +52,9 @@ export function createUploadTransfer(batchItemId: string) {
             where: { id: batchItemId },
         });
 
-        if (!batchItem)
+        if (!batchItem) {
             throw new HTTPException(404, { message: "找不到批次項目" });
+        }
 
         const { sessionId, itemId } = batchItem;
 
@@ -68,8 +69,9 @@ export function createUploadTransfer(batchItemId: string) {
             item.status !== "PENDING" ||
             item.physicalPath !== null ||
             item.cleanedAt
-        )
+        ) {
             throw new HTTPException(409, { message: "僅可傳輸尚未交付的檔案" });
+        }
 
         // Different batches can reference the same locked staging item.
         const active = await tx.uploadTransfer.findFirst({
@@ -78,25 +80,18 @@ export function createUploadTransfer(batchItemId: string) {
                     sessionId,
                     itemId,
                 },
-                status: {
-                    in: ["PENDING", "RECEIVING"],
-                },
+                status: { in: ["PENDING", "RECEIVING"] },
             },
-            select: {
-                id: true,
-            },
+            select: { id: true },
         });
 
-        if (active)
+        if (active) {
             throw new HTTPException(409, { message: "此檔案已有進行中的傳輸" });
+        }
 
         const transfer = await tx.uploadTransfer.create({
-            data: {
-                batchItemId,
-            },
-            select: {
-                id: true,
-            },
+            data: { batchItemId },
+            select: { id: true },
         });
 
         await stagingProtection.acquire(
@@ -111,9 +106,7 @@ export function createUploadTransfer(batchItemId: string) {
 
 export async function lockTransfer(tx: Transaction, transferId: string) {
     const address = await tx.uploadTransfer.findUnique({
-        where: {
-            id: transferId,
-        },
+        where: { id: transferId },
         select: {
             batchItem: {
                 select: {
@@ -124,7 +117,9 @@ export async function lockTransfer(tx: Transaction, transferId: string) {
         },
     });
 
-    if (!address) throw new HTTPException(404, { message: "找不到傳輸紀錄" });
+    if (!address) {
+        throw new HTTPException(404, { message: "找不到傳輸紀錄" });
+    }
 
     const { sessionId, itemId } = address.batchItem;
 
@@ -136,9 +131,7 @@ export async function lockTransfer(tx: Transaction, transferId: string) {
     `;
 
     const transfer = await tx.uploadTransfer.findUniqueOrThrow({
-        where: {
-            id: transferId,
-        },
+        where: { id: transferId },
     });
 
     return { ...transfer, sessionId, itemId };
@@ -157,10 +150,14 @@ export function endUploadTransfer(
         const { id, sessionId, itemId, tusId, status, createdAt } =
             await lockTransfer(tx, transferId);
 
-        if (status === "CANCELLED" || status === "FAILED") return;
+        if (status === "CANCELLED" || status === "FAILED") {
+            return;
+        }
+
         if (status === "COMPLETED") {
-            if (reason === "CANCELLED")
+            if (reason === "CANCELLED") {
                 throw new HTTPException(409, { message: "傳輸已完成" });
+            }
 
             return;
         }
@@ -168,8 +165,9 @@ export function endUploadTransfer(
         if (
             reason === "UNBOUND_TIMEOUT" &&
             (tusId !== null || Date.now() - createdAt.getTime() < idleTimeoutMs)
-        )
+        ) {
             return;
+        }
 
         if (reason === "EXPIRED") {
             const { session } = await getStagingContentState(
@@ -178,15 +176,15 @@ export function endUploadTransfer(
                 itemId,
             );
 
-            if (session.status === "OPEN" && session.expiresAt > new Date())
+            if (session.status === "OPEN" && session.expiresAt > new Date()) {
                 return;
+            }
         }
 
         const finishedAt = new Date();
+
         await tx.uploadTransfer.update({
-            where: {
-                id,
-            },
+            where: { id },
             data: {
                 status:
                     reason === "CANCELLED" || reason === "EXPIRED"
@@ -201,6 +199,8 @@ export function endUploadTransfer(
 
         await stagingProtection.releaseOwner(tx, transferOwner(sessionId, id));
 
-        if (tusId) await discardPendingContent(tx, sessionId, itemId, tusId);
+        if (tusId) {
+            await discardPendingContent(tx, sessionId, itemId, tusId);
+        }
     });
 }

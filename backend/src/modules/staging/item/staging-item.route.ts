@@ -4,11 +4,11 @@ import { sessionParams } from "../session/staging-session.schema.js";
 import {
     createItemBody,
     itemPageQuery,
-    itemParams,
-    updateItemBody,
     itemPageResponse,
+    itemParams,
     itemPreviewResponse,
     itemResponse,
+    updateItemBody,
 } from "./staging-item.schema.js";
 
 const path = "/staging/sessions/{sessionId}/items";
@@ -27,13 +27,17 @@ export const createItemRoute = createRoute({
         params: sessionParams,
         body: {
             required: true,
-            content: { "application/json": { schema: createItemBody } },
+            content: {
+                "application/json": { schema: createItemBody },
+            },
         },
     },
     responses: {
         201: {
             description: "暫存項目",
-            content: { "application/json": { schema: itemResponse } },
+            content: {
+                "application/json": { schema: itemResponse },
+            },
         },
         ...errorResponseMap,
     },
@@ -48,7 +52,9 @@ export const listItemsRoute = createRoute({
     responses: {
         200: {
             description: "暫存項目清單",
-            content: { "application/json": { schema: itemResponse.array() } },
+            content: {
+                "application/json": { schema: itemResponse.array() },
+            },
         },
         ...errorResponseMap,
     },
@@ -56,7 +62,9 @@ export const listItemsRoute = createRoute({
 
 const itemResult = {
     description: "暫存項目",
-    content: { "application/json": { schema: itemResponse } },
+    content: {
+        "application/json": { schema: itemResponse },
+    },
 };
 
 export const getItemRoute = createRoute({
@@ -65,7 +73,10 @@ export const getItemRoute = createRoute({
     path: `${path}/{itemId}`,
     summary: "查詢暫存項目",
     request: { params: itemParams },
-    responses: { 200: itemResult, ...errorResponseMap },
+    responses: {
+        200: itemResult,
+        ...errorResponseMap,
+    },
 });
 
 export const updateItemRoute = createRoute({
@@ -77,10 +88,15 @@ export const updateItemRoute = createRoute({
         params: itemParams,
         body: {
             required: true,
-            content: { "application/json": { schema: updateItemBody } },
+            content: {
+                "application/json": { schema: updateItemBody },
+            },
         },
     },
-    responses: { 200: itemResult, ...errorResponseMap },
+    responses: {
+        200: itemResult,
+        ...errorResponseMap,
+    },
 });
 
 export const removeItemRoute = createRoute({
@@ -92,7 +108,9 @@ export const removeItemRoute = createRoute({
     responses: {
         200: {
             description: "已移除的暫存項目",
-            content: { "application/json": { schema: itemResponse } },
+            content: {
+                "application/json": { schema: itemResponse },
+            },
         },
         ...errorResponseMap,
     },
@@ -110,7 +128,9 @@ export const listItemChildrenRoute = createRoute({
     responses: {
         200: {
             description: "子項目分頁",
-            content: { "application/json": { schema: itemPageResponse } },
+            content: {
+                "application/json": { schema: itemPageResponse },
+            },
         },
         ...errorResponseMap,
     },
@@ -125,7 +145,9 @@ export const previewItemRoute = createRoute({
     responses: {
         200: {
             description: "預覽資料",
-            content: { "application/json": { schema: itemPreviewResponse } },
+            content: {
+                "application/json": { schema: itemPreviewResponse },
+            },
         },
         ...errorResponseMap,
     },

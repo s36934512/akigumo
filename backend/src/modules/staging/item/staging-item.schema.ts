@@ -32,9 +32,14 @@ export const createItemBody = z.strictObject({
 export type CreateItemInput = z.infer<typeof createItemBody>;
 
 export const updateItemBody = createItemBody
-    .pick({ name: true, parentId: true })
+    .pick({
+        name: true,
+        parentId: true,
+    })
     .partial()
-    .refine((input) => input.name !== undefined || input.parentId !== undefined);
+    .refine(
+        (input) => input.name !== undefined || input.parentId !== undefined,
+    );
 
 export type UpdateItemInput = z.infer<typeof updateItemBody>;
 
@@ -43,10 +48,12 @@ export const itemResponse = z.object({
     sessionId: z.uuid(),
     parentId: z.uuid().nullable(),
     derivationId: z.uuid().nullable(),
-    derivation: z.object({
-        sourceItemId: z.uuid(),
-        sourceName: z.string(),
-    }).nullable(),
+    derivation: z
+        .object({
+            sourceItemId: z.uuid(),
+            sourceName: z.string(),
+        })
+        .nullable(),
     checksum: z.string().nullable(),
     extensionCode: z.string().nullable(),
     mimeType: z.string().nullable(),

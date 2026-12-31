@@ -11,17 +11,17 @@ const tags = ["Upload"];
 
 const batchBody = z.strictObject({
     sessionId: z.uuid(),
-    itemIdList: z.array(z.uuid().toLowerCase()).min(1),
+    itemIdList: z.uuid().toLowerCase().array().min(1),
 });
 
 const batchResponse = z.object({
     id: z.uuid(),
-    itemList: z.array(
-        z.object({
+    itemList: z
+        .object({
             id: z.uuid(),
             itemId: z.uuid(),
-        }),
-    ),
+        })
+        .array(),
 });
 
 const errorResponseMap = {
@@ -38,9 +38,7 @@ const createBatchRoute = createRoute({
         body: {
             required: true,
             content: {
-                "application/json": {
-                    schema: batchBody,
-                },
+                "application/json": { schema: batchBody },
             },
         },
     },
@@ -48,9 +46,7 @@ const createBatchRoute = createRoute({
         201: {
             description: "上傳批次與批次項目",
             content: {
-                "application/json": {
-                    schema: batchResponse,
-                },
+                "application/json": { schema: batchResponse },
             },
         },
         ...errorResponseMap,
@@ -117,5 +113,6 @@ export const uploadRouter = createRouter()
         const { transferId } = c.req.valid("param");
 
         await endUploadTransfer(transferId, "CANCELLED");
+
         return c.body(null, 204);
     });

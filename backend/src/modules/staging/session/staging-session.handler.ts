@@ -10,8 +10,8 @@ import {
 } from "./staging-session.route.js";
 import type { SessionSummary } from "./staging-session.schema.js";
 import {
-    endStagingSession,
     createStagingSession,
+    endStagingSession,
     getStagingSession,
     getStagingSessionDetail,
     listStagingSessions,
@@ -54,18 +54,12 @@ export function createSessionRouter(lifecycle: SessionLifecycle) {
         .openapi(closeSessionRoute, async (c) => {
             const { sessionId } = c.req.valid("param");
 
-            return c.json(
-                await endStagingSession(sessionId, "CLOSED"),
-                200,
-            );
+            return c.json(await endStagingSession(sessionId, "CLOSED"), 200);
         })
 
         .openapi(cancelSessionRoute, async (c) => {
             const { sessionId } = c.req.valid("param");
 
-            return c.json(
-                await endStagingSession(sessionId, "CANCELLED"),
-                200,
-            );
+            return c.json(await endStagingSession(sessionId, "CANCELLED"), 200);
         });
 }

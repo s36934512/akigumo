@@ -29,19 +29,15 @@ async function recoverUploadOwners() {
                     (await tx.uploadTransfer.findFirst({
                         where: {
                             id: owner.ownerId,
-                            batchItem: {
-                                sessionId: owner.sessionId,
-                            },
-                            status: {
-                                in: ["PENDING", "RECEIVING"],
-                            },
+                            batchItem: { sessionId: owner.sessionId },
+                            status: { in: ["PENDING", "RECEIVING"] },
                         },
-                        select: {
-                            id: true,
-                        },
+                        select: { id: true },
                     }));
 
-                if (!active) await stagingProtection.releaseOwner(tx, owner);
+                if (!active) {
+                    await stagingProtection.releaseOwner(tx, owner);
+                }
             });
         } catch (error) {
             logger.warn({ err: error, owner }, "傳輸保護復原失敗");
@@ -52,15 +48,13 @@ async function recoverUploadOwners() {
 async function reconcileTransfer(transport: TusTransport, tusId: string) {
     const { store } = transport;
     const transfer = await prisma.uploadTransfer.findUnique({
-        where: {
-            tusId,
-        },
-        include: {
-            batchItem: true,
-        },
+        where: { tusId },
+        include: { batchItem: true },
     });
 
-    if (!transfer) return store.discard(tusId);
+    if (!transfer) {
+        return store.discard(tusId);
+    }
 
     const { sessionId, itemId } = transfer.batchItem;
 
@@ -94,8 +88,9 @@ async function reconcileTransfer(transport: TusTransport, tusId: string) {
                 ) {
                     await endUploadTransfer(transfer.id, "INVALID_TRANSFER");
                 } else {
-                    if (file.data.offset === file.data.size)
+                    if (file.data.offset === file.data.size) {
                         await transport.finish(upload);
+                    }
 
                     return;
                 }
@@ -111,26 +106,28 @@ async function reconcileTransfer(transport: TusTransport, tusId: string) {
                 current.tusId !== tusId ||
                 current.status === "PENDING" ||
                 current.status === "RECEIVING"
-            )
+            ) {
                 return;
-            if (await stagingProtection.isProtected(tx, sessionId, itemId))
-                return;
+            }
 
-            if (current.status === "COMPLETED")
+            if (await stagingProtection.isProtected(tx, sessionId, itemId)) {
+                return;
+            }
+
+            if (current.status === "COMPLETED") {
                 await verifyDeliveredContent(tx, sessionId, itemId, tusId);
-            else await discardPendingContent(tx, sessionId, itemId, tusId);
+            } else {
+                await discardPendingContent(tx, sessionId, itemId, tusId);
+            }
 
             await store.discard(tusId);
 
-            if (!current.cleanedAt)
+            if (!current.cleanedAt) {
                 await tx.uploadTransfer.update({
-                    where: {
-                        id: current.id,
-                    },
-                    data: {
-                        cleanedAt: new Date(),
-                    },
+                    where: { id: current.id },
+                    data: { cleanedAt: new Date() },
                 });
+            }
         },
         { timeout: 60_000 },
     );
@@ -139,18 +136,18 @@ async function reconcileTransfer(transport: TusTransport, tusId: string) {
 async function recoverUnboundTransfer(id: string, sessionId: string) {
     const session = await getStagingSessionState(prisma, sessionId);
 
-    if (session?.status !== "OPEN" || session.expiresAt <= new Date())
+    if (session?.status !== "OPEN" || session.expiresAt <= new Date()) {
         await endUploadTransfer(id, "EXPIRED");
-    else await endUploadTransfer(id, "UNBOUND_TIMEOUT");
+    } else {
+        await endUploadTransfer(id, "UNBOUND_TIMEOUT");
+    }
 }
 
 export async function recoverUploads(transport: TusTransport) {
     await recoverUploadOwners();
 
     const transferList = await prisma.uploadTransfer.findMany({
-        where: {
-            cleanedAt: null,
-        },
+        where: { cleanedAt: null },
         select: {
             id: true,
             tusId: true,
@@ -183,6 +180,7 @@ export async function recoverUploads(transport: TusTransport) {
             } else {
                 await prisma.$transaction(async (tx) => {
                     const current = await lockTransfer(tx, transfer.id);
+
                     if (
                         current.tusId ||
                         current.cleanedAt ||
@@ -191,16 +189,13 @@ export async function recoverUploads(transport: TusTransport) {
                             current.sessionId,
                             current.itemId,
                         ))
-                    )
+                    ) {
                         return;
+                    }
 
                     await tx.uploadTransfer.update({
-                        where: {
-                            id: current.id,
-                        },
-                        data: {
-                            cleanedAt: new Date(),
-                        },
+                        where: { id: current.id },
+                        data: { cleanedAt: new Date() },
                     });
                 });
             }
@@ -212,7 +207,10 @@ export async function recoverUploads(transport: TusTransport) {
         }
     }
 
-    for (const id of await transport.store.listIds()) idSet.add(id);
+    for (const id of await transport.store.listIds()) {
+        idSet.add(id);
+    }
+
     for (const tusId of idSet) {
         try {
             await transport.withLock(tusId, () =>

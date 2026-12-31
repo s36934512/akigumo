@@ -27,6 +27,12 @@
             "preset": "recommended",
             "complexity": {
                 "useLiteralKeys": "off"
+            },
+            "style": {
+                "useBlockStatements": {
+                    "level": "error",
+                    "fix": "safe"
+                }
             }
         }
     },

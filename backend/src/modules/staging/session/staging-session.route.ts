@@ -13,9 +13,7 @@ const tags = ["Staging"];
 const sessionResult = {
     description: "暫存工作階段",
     content: {
-        "application/json": {
-            schema: sessionResponse,
-        },
+        "application/json": { schema: sessionResponse },
     },
 };
 
@@ -24,7 +22,9 @@ export const createSessionRoute = createRoute({
     path,
     tags,
     summary: "建立暫存工作階段",
-    responses: { 201: sessionResult },
+    responses: {
+        201: sessionResult,
+    },
 });
 
 export const listSessionRoute = createRoute({
@@ -36,9 +36,7 @@ export const listSessionRoute = createRoute({
         body: {
             required: true,
             content: {
-                "application/json": {
-                    schema: sessionListQuery,
-                },
+                "application/json": { schema: sessionListQuery },
             },
         },
     },
@@ -46,9 +44,7 @@ export const listSessionRoute = createRoute({
         200: {
             description: "工作階段分頁",
             content: {
-                "application/json": {
-                    schema: sessionPageResponse,
-                },
+                "application/json": { schema: sessionPageResponse },
             },
         },
     },
@@ -78,9 +74,7 @@ export const getSessionDetailRoute = createRoute({
         200: {
             description: "工作階段摘要",
             content: {
-                "application/json": {
-                    schema: sessionDetailResponse,
-                },
+                "application/json": { schema: sessionDetailResponse },
             },
         },
         404: { description: "找不到工作階段" },

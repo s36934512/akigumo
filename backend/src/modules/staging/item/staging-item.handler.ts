@@ -3,21 +3,21 @@ import { createRouter } from "#app/infrastructure/http/router.js";
 import {
     createItemRoute,
     getItemRoute,
-    updateItemRoute,
     listItemChildrenRoute,
     listItemsRoute,
     previewItemRoute,
     removeItemRoute,
+    updateItemRoute,
 } from "./staging-item.route.js";
 import {
     createStagingItem,
     getStagingItem,
-    updateStagingItem,
     getStagingItemPreview,
     listStagingItemChildren,
     listStagingItems,
     mapItemToResponse,
     removeStagingItem,
+    updateStagingItem,
 } from "./staging-item.service.js";
 
 export function createItemRouter() {
@@ -25,7 +25,10 @@ export function createItemRouter() {
         .openapi(createItemRoute, async (c) => {
             const { sessionId } = c.req.valid("param");
 
-            const item = await createStagingItem(sessionId, c.req.valid("json"));
+            const item = await createStagingItem(
+                sessionId,
+                c.req.valid("json"),
+            );
 
             return c.json(mapItemToResponse(item), 201);
         })
@@ -40,6 +43,7 @@ export function createItemRouter() {
 
         .openapi(getItemRoute, async (c) => {
             const { sessionId, itemId } = c.req.valid("param");
+
             const item = await getStagingItem(sessionId, itemId);
 
             return c.json(mapItemToResponse(item), 200);
@@ -47,6 +51,7 @@ export function createItemRouter() {
 
         .openapi(updateItemRoute, async (c) => {
             const { sessionId, itemId } = c.req.valid("param");
+
             const item = await updateStagingItem(
                 sessionId,
                 itemId,
