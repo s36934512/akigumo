@@ -16,6 +16,8 @@ export interface ExtractArchiveOptions {
     archivePath: string;
     outputDir: string;
     maxBytes?: number;
+    uploadZip?: boolean;
+    signal?: AbortSignal;
 }
 
 export interface ExtractArchiveResult {
@@ -26,6 +28,8 @@ export async function extractArchiveWithPython({
     archivePath,
     outputDir,
     maxBytes,
+    uploadZip,
+    signal,
 }: ExtractArchiveOptions): Promise<ExtractArchiveResult> {
     const pythonCommand =
         process.env.PYTHON_BIN ||
@@ -34,10 +38,12 @@ export async function extractArchiveWithPython({
     let stdout: string;
 
     try {
-        ({ stdout } = await execFileAsync(
+        signal?.throwIfAborted();
+        const execution = execFileAsync(
             pythonCommand,
             [
                 SCRIPT_PATH,
+                ...(uploadZip ? ["--upload-zip"] : []),
                 archivePath,
                 outputDir,
                 ...(maxBytes !== undefined
@@ -50,13 +56,22 @@ export async function extractArchiveWithPython({
                 windowsHide: true,
                 encoding: "utf8",
             },
-        ));
+        );
+        // Wait for child exit before the worker removes the private output tree.
+        const terminate = () => execution.child.kill();
+        signal?.addEventListener("abort", terminate, { once: true });
+        try {
+            ({ stdout } = await execution);
+            signal?.throwIfAborted();
+        } finally {
+            signal?.removeEventListener("abort", terminate);
+        }
     } catch (error) {
-        const details = error as NodeJS.ErrnoException & {
-            code?: string | number;
-            stderr?: string;
-            killed?: boolean;
-            signal?: string;
+        if (!(error instanceof Error)) throw error;
+        const details = {
+            code: "code" in error ? error.code : undefined,
+            stderr: "stderr" in error && typeof error.stderr === "string" ? error.stderr : undefined,
+            killed: "killed" in error && error.killed === true,
         };
 
         if (details.code === "ENOENT") {
