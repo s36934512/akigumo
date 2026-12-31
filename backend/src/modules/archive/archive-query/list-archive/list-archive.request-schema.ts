@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-import { ArchiveStructureFilterSchema } from "./list-archive.structure-schema.js";
+const ArchiveQueryScopeSchema = z.discriminatedUnion("type", [
+    z.strictObject({ type: z.literal("ROOT") }),
+    z.strictObject({ type: z.literal("PARENT"), parentId: z.uuid() }),
+]);
 
 const ArchiveListSortFieldSchema = z.enum([
     "position",
@@ -11,61 +14,70 @@ const ArchiveListSortFieldSchema = z.enum([
 
 const ArchiveListSortDirectionSchema = z.enum(["asc", "desc"]);
 
-export const ArchiveListSortItemSchema = z.object({
+const ArchiveListSortItemSchema = z.strictObject({
     field: ArchiveListSortFieldSchema,
     direction: ArchiveListSortDirectionSchema,
 });
 
 export const ArchiveListSortSchema = ArchiveListSortItemSchema.array()
+    .min(1)
+    .max(ArchiveListSortFieldSchema.options.length)
+    .superRefine((sortList, ctx) => {
+        const fieldSet = new Set<string>();
+
+        for (const [index, item] of sortList.entries()) {
+            if (fieldSet.has(item.field)) {
+                ctx.addIssue({
+                    code: "custom",
+                    path: [index, "field"],
+                    message: "排序欄位不可重複",
+                });
+            }
+
+            fieldSet.add(item.field);
+        }
+    })
     .default([
         {
             field: "position",
             direction: "asc",
         },
-    ])
-    .superRefine((sortList, ctx) => {
-        const fieldList = sortList.map((item) => item.field);
+    ]);
 
-        if (new Set(fieldList).size !== fieldList.length) {
-            ctx.addIssue({
-                code: "custom",
-                message: "排序欄位不可重複",
-            });
-        }
-    });
-
-export const ArchiveListIncludeSchema = z.object({
+const ArchiveListIncludeSchema = z.strictObject({
+    currentFileFormat: z.boolean().default(false),
     currentFile: z.boolean().default(false),
     conceptList: z.boolean().default(false),
     conceptCount: z.boolean().default(false),
 });
 
-export const ListArchiveQuerySchema = ArchiveStructureFilterSchema.extend({
+const ArchiveListConceptFilterSchema = z.strictObject({
+    and: z.uuid().array().optional(),
+    or: z.uuid().array().optional(),
+    not: z.uuid().array().optional(),
+});
+
+export const ListArchiveQuerySchema = z.strictObject({
+    scope: ArchiveQueryScopeSchema,
+    archiveType: z
+        .array(z.enum(["ARCHIVE", "FILE_CONTAINER"]))
+        .max(2)
+        .default([]),
     type: z.literal("LIST_ARCHIVE"),
 
-    includeEquivalent: z.boolean().optional(),
-    conceptFilter: z
-        .object({
-            and: z.uuid().array().optional(),
-            or: z.uuid().array().optional(),
-            not: z.uuid().array().optional(),
-        })
-        .optional(),
+    includeEquivalent: z.boolean().default(false),
+
+    conceptFilter: ArchiveListConceptFilterSchema.optional(),
+
     search: z.string().trim().default(""),
 
     sort: ArchiveListSortSchema,
 
     pageSize: z.int().min(1).max(100).default(30),
 
-    cursor: z.string().nullable().default(null),
+    cursor: z.string().min(1).nullable().default(null),
 
-    include: ArchiveListIncludeSchema.default({
-        currentFile: false,
-        conceptList: false,
-        conceptCount: false,
-    }),
+    include: ArchiveListIncludeSchema.prefault({}),
 });
 
 export type ListArchiveQuery = z.output<typeof ListArchiveQuerySchema>;
-
-export type ListArchiveQueryInput = z.input<typeof ListArchiveQuerySchema>;

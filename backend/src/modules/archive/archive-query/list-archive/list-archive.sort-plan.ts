@@ -15,7 +15,7 @@ type ArchiveSortDefinition = {
     nullable: boolean;
 };
 
-export type ArchiveSortPlanItem = {
+type ArchiveSortPlanItem = {
     field: ArchiveSortPlanField;
     direction: ArchiveSortDirection;
     expression: string;
@@ -40,19 +40,19 @@ const SORT_DEFINITION_MAP = {
         nullable: false,
     },
     name: {
-        expression: "i.name",
+        expression: "state.name",
         valueType: "STRING",
-        nullable: true,
+        nullable: false,
     },
     createdAt: {
-        expression: "i.sourceCreatedAt",
+        expression: "i.createdAt",
         valueType: "DATETIME",
-        nullable: true,
+        nullable: false,
     },
     updatedAt: {
-        expression: "coalesce(i.sourceUpdatedAt, i.sourceCreatedAt)",
+        expression: "state.createdAt",
         valueType: "DATETIME",
-        nullable: true,
+        nullable: false,
     },
 } as const satisfies Record<ArchiveSortField, ArchiveSortDefinition>;
 
@@ -72,7 +72,10 @@ function getCursorValueExpression(
 function getCursorEquality(item: ArchiveSortPlanItem): string {
     const { expression, parameterExpression: parameter } = item;
     const equality = `${expression} = ${parameter}`;
-    if (!item.nullable) return equality;
+
+    if (!item.nullable) {
+        return equality;
+    }
 
     return `(${equality} OR (${expression} IS NULL AND ${parameter} IS NULL))`;
 }
@@ -81,13 +84,17 @@ function getCursorComparison(item: ArchiveSortPlanItem): string {
     const { expression, parameterExpression: parameter, direction } = item;
     const operator = direction === "asc" ? ">" : "<";
     const comparison = `${expression} ${operator} ${parameter}`;
-    if (!item.nullable) return comparison;
+
+    if (!item.nullable) {
+        return comparison;
+    }
 
     // Neo4j places nulls last in ASC and first in DESC, including PREVIOUS.
     const crossesNullBoundary =
         direction === "asc"
             ? `${expression} IS NULL AND ${parameter} IS NOT NULL`
             : `${expression} IS NOT NULL AND ${parameter} IS NULL`;
+
     return `(${comparison} OR (${crossesNullBoundary}))`;
 }
 
@@ -97,7 +104,7 @@ function getCursorComparison(item: ArchiveSortPlanItem): string {
  * - Keyset Cursor Predicate
  * - Cursor 排序值投影
  *
- * 追加 id ASC，確保排序具有唯一性。
+ * 追加與最後一欄同向的 id，確保排序具有唯一性。
  */
 export function createArchiveSortPlan(
     sortList: ArchiveSortInput,
@@ -120,7 +127,7 @@ export function createArchiveSortPlan(
 
     sortPlanList.push({
         field: "id",
-        direction: "asc",
+        direction: sortList[sortList.length - 1].direction,
         expression: "i.id",
         parameterExpression: "$cursorId",
         nullable: false,
@@ -153,7 +160,11 @@ export function createArchiveSortPlan(
 
     const cursorProjectionList = sortPlanList
         .slice(0, -1)
-        .map((item) => item.expression);
+        .map((item) =>
+            item.field === "createdAt" || item.field === "updatedAt"
+                ? `toString(${item.expression})`
+                : item.expression,
+        );
 
     return {
         sortPlanList,

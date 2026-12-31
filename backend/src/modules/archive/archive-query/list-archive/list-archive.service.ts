@@ -1,194 +1,141 @@
 import { HTTPException } from "hono/http-exception";
+import { z } from "zod";
 
-import { ArchiveModelSchema } from "#app/generated/zod/schemas/index.js";
-import { findCurrentFileFormatMap } from "#app/modules/archive/file-format.js";
 import type { ArchiveParent } from "#app/modules/archive/schema/index.js";
-import { resolveEquivalentConceptMap } from "#app/modules/ontology/ontology-equivalence/read/read.service.js";
+import { uniqueArray } from "#app/utils/array.js";
 
+import { findFileFormatMap } from "../../file-format.js";
 import {
-    createArchiveQueryHash,
-    decodeArchiveCursor,
+    type ArchiveCursorDirection,
     encodeArchiveCursor,
 } from "./list-archive.cursor.js";
-import { findArchiveStructure } from "./list-archive.graph-repository.js";
-import { findArchiveByIdList } from "./list-archive.repository.js";
+import {
+    type ArchiveStructure,
+    findArchiveStructure,
+} from "./list-archive.graph-repository.js";
+import { findEntityStateByIdList } from "./list-archive.repository.js";
 import type { ListArchiveQuery } from "./list-archive.request-schema.js";
-import { assertArchiveQueryRevision } from "./list-archive.revision.js";
+import type { ListArchiveResultSchema } from "./list-archive.response-schema.js";
 
-export async function expandConceptFilter({
-    conceptFilter,
-    includeEquivalent,
-}: Pick<ListArchiveQuery, "conceptFilter" | "includeEquivalent">) {
-    const seedList = Object.values(conceptFilter ?? {}).flat();
-    const memberMap =
-        includeEquivalent && seedList.length
-            ? await resolveEquivalentConceptMap(seedList)
-            : null;
-    const expand = (id: string) => [...(memberMap?.get(id) ?? [id])].sort();
-    return {
-        and: (conceptFilter?.and ?? []).map(expand),
-        or: (conceptFilter?.or ?? []).map(expand),
-        not: (conceptFilter?.not ?? []).map(expand),
-    };
-}
-
-export async function listArchive(query: ListArchiveQuery) {
-    const conditionMap = await expandConceptFilter(query);
-    // Query Hash
-    const queryHash = createArchiveQueryHash(
-        query,
-        query.includeEquivalent ? conditionMap : undefined,
-    );
-
-    // Decode Cursor
-    const cursorPayload =
-        query.cursor !== null
-            ? decodeArchiveCursor(query.cursor, queryHash)
-            : null;
-
-    // Neo4j Query
-    const structure = await findArchiveStructure({
-        conditionMap,
-        scope: query.scope,
-        showDeleted: query.showDeleted,
-        archiveType: query.archiveType,
-        search: query.search,
-        sort: query.sort,
-        pageSize: query.pageSize,
-        include: query.include,
-
-        direction: cursorPayload?.direction ?? "NEXT",
-        cursorPosition: cursorPayload?.position ?? null,
-
-        // 首頁才需要計算 Total。
-        includeTotal: cursorPayload === null,
-    });
-
-    // Validate Revision
-    if (cursorPayload) {
-        assertArchiveQueryRevision(cursorPayload.revision, structure.revision);
-    }
-
-    // Resolve Total
-    const total = cursorPayload ? cursorPayload.total : structure.total;
-
-    if (total === null) {
-        throw new Error("Archive query did not return the required total.");
-    }
+export async function listArchive(
+    query: ListArchiveQuery,
+): Promise<z.output<typeof ListArchiveResultSchema>> {
+    const page = await findArchiveStructure(query);
+    const { revision, queryHash, total } = page;
 
     const parent: ArchiveParent =
-        query.scope.type === "PARENT"
-            ? { type: "ARCHIVE", archiveId: query.scope.parentId }
-            : { type: "ROOT" };
+        query.scope.type === "ROOT"
+            ? { type: "ROOT" }
+            : {
+                  type: "ARCHIVE",
+                  archiveId: query.scope.parentId,
+              };
+
     const archiveList = await hydrateArchiveList(
-        structure.archiveList.map((item) => ({ ...item, parent })),
+        page.archiveList,
+        parent,
         query.include,
     );
 
-    // Create cursors from the displayed page
-    const firstItem = structure.archiveList.at(0);
-    const lastItem = structure.archiveList.at(-1);
+    function cursor(direction: ArchiveCursorDirection) {
+        const item = page.archiveList.at(direction === "NEXT" ? -1 : 0);
 
-    const nextCursor =
-        structure.hasNextPage && lastItem
+        return item
             ? encodeArchiveCursor({
+                  direction,
+                  revision,
                   queryHash,
-
-                  revision: structure.revision,
-
-                  direction: "NEXT",
-                  position: {
-                      archiveId: lastItem.id,
-                      valueList: lastItem.cursorValueList,
-                  },
-
                   total,
+                  position: {
+                      archiveId: item.archiveId,
+                      valueList: item.cursorValueList,
+                  },
               })
             : null;
+    }
 
-    const previousCursor =
-        structure.hasPreviousPage && firstItem
-            ? encodeArchiveCursor({
-                  queryHash,
-                  revision: structure.revision,
-                  direction: "PREVIOUS",
-                  position: {
-                      archiveId: firstItem.id,
-                      valueList: firstItem.cursorValueList,
-                  },
-                  total,
-              })
-            : null;
+    const nextCursor = page.hasNextPage ? cursor("NEXT") : null;
+
+    const previousCursor = page.hasPreviousPage ? cursor("PREVIOUS") : null;
 
     return {
+        revision,
         archiveList,
-
         pagination: {
             total,
             pageSize: query.pageSize,
             nextCursor,
             previousCursor,
-            hasPreviousPage: previousCursor !== null,
             hasNextPage: nextCursor !== null,
+            hasPreviousPage: previousCursor !== null,
         },
     };
 }
 
-type ArchiveStructure = Omit<
-    Awaited<ReturnType<typeof findArchiveStructure>>["archiveList"][number],
-    "cursorValueList"
-> & { parent: ArchiveParent };
 export async function hydrateArchiveList(
     structureList: ArchiveStructure[],
+    parent: ArchiveParent,
     include: ListArchiveQuery["include"],
 ) {
-    // PostgreSQL Hydration
-    const idList = structureList.map((item) => item.id);
+    const stateIdList = uniqueArray(structureList.map((item) => item.stateId));
 
-    const [archiveModelList, fileFormatMap] = await Promise.all([
-        findArchiveByIdList(idList),
-        findCurrentFileFormatMap(include.currentFile ? structureList : []),
+    const fileIdList = structureList
+        .map((item) => item.currentFileId)
+        .filter((id): id is string => id !== null);
+
+    const [stateList, formatMap] = await Promise.all([
+        findEntityStateByIdList(stateIdList),
+        include.currentFileFormat ? findFileFormatMap(fileIdList) : undefined,
     ]);
 
-    const archiveMap = new Map(
-        archiveModelList.map((archive) => [archive.id, archive]),
-    );
+    const stateMap = new Map(stateList.map((state) => [state.id, state]));
 
-    // Validate hydration in Neo4j order.
     return structureList.map((item) => {
-        const archive = archiveMap.get(item.id);
+        const state = stateMap.get(item.stateId);
+        const currentFileId = item.currentFileId;
 
-        if (!archive || !ArchiveModelSchema.safeParse(archive).success) {
+        const currentFileFormat = currentFileId
+            ? (formatMap?.get(currentFileId) ?? null)
+            : null;
+
+        if (
+            !state ||
+            (include.currentFileFormat &&
+                currentFileId !== null &&
+                currentFileFormat === null)
+        ) {
             throw new HTTPException(503, {
                 message: "ARCHIVE_PROJECTION_STALE",
             });
         }
 
         return {
-            archive,
-
-            placement: {
-                parent: item.parent,
-                position: item.position,
-
-                deletionId: item.deletionId,
-
-                deletedAt: item.deletedAt,
+            archive: {
+                id: item.archiveId,
+                type: item.type,
+                name: state.name,
+                description: state.description,
+                metadata: z.json().parse(state.metadata),
+                createdAt: item.createdAt.toISOString(),
+                updatedAt: state.createdAt.toISOString(),
             },
-
+            placement: {
+                placementId: item.placementId,
+                parent,
+                position: item.position,
+            },
             ...(include.currentFile && {
-                currentFileId: item.currentFileId ?? null,
-                currentFileFormat: item.currentFileId
-                    ? fileFormatMap.get(item.currentFileId)
-                    : undefined,
+                currentFileId,
             }),
-
+            ...(include.currentFileFormat && {
+                currentFileFormat,
+            }),
             ...(include.conceptList && {
-                conceptList: item.conceptList ?? [],
+                conceptList: item.conceptList,
             }),
-
             ...(include.conceptCount && {
-                conceptCount: item.conceptCount ?? 0,
+                conceptCount: new Set(item.conceptList.map((c) => c.conceptId))
+                    .size,
             }),
         };
     });

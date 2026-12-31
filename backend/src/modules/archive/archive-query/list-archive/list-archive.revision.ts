@@ -1,72 +1,39 @@
 import { HTTPException } from "hono/http-exception";
+import neo4j, { type ManagedTransaction } from "neo4j-driver";
 import { z } from "zod";
 
-export const ArchiveQueryRevisionSchema = z.object({
-    collectionRevision: z.string().regex(/^\d+$/),
-    archiveDataRevision: z.string().regex(/^\d+$/),
-});
+import { matchRoot } from "#app/modules/graph/cypher/archive.js";
 
-export type ArchiveQueryRevision = z.infer<typeof ArchiveQueryRevisionSchema>;
+export const ArchiveQueryRevisionSchema = z.string().regex(/^(0|[1-9]\d*)$/);
 
-export function createArchiveQueryRevision(input: {
-    collectionRevision: unknown;
-    archiveDataRevision: unknown;
-}): ArchiveQueryRevision {
-    return ArchiveQueryRevisionSchema.parse({
-        collectionRevision: normalizeRevisionValue(
-            input.collectionRevision,
-            "collectionRevision",
-        ),
-        archiveDataRevision: normalizeRevisionValue(
-            input.archiveDataRevision,
-            "archiveDataRevision",
-        ),
-    });
+export function createArchiveQueryRevision(value: unknown) {
+    const result = ArchiveQueryRevisionSchema.safeParse(
+        neo4j.isInt(value) ||
+            typeof value === "bigint" ||
+            (typeof value === "number" && Number.isSafeInteger(value))
+            ? String(value)
+            : value,
+    );
+
+    if (!result.success) {
+        throw new HTTPException(503, { message: "ARCHIVE_PROJECTION_STALE" });
+    }
+
+    return result.data;
 }
 
-function normalizeRevisionValue(value: unknown, field: string): string {
-    if (typeof value === "string" && /^\d+$/.test(value)) {
-        return value;
-    }
+export async function readArchiveRevision(tx: ManagedTransaction) {
+    const { records } = await tx.run(
+        `${matchRoot("root")} RETURN root._globalRevision AS revision`,
+    );
 
-    if (
-        typeof value === "number" &&
-        Number.isSafeInteger(value) &&
-        value >= 0
-    ) {
-        return String(value);
-    }
-
-    if (typeof value === "bigint" && value >= 0n) {
-        return value.toString();
-    }
-
-    if (
-        value !== null &&
-        typeof value === "object" &&
-        "toString" in value &&
-        typeof value.toString === "function"
-    ) {
-        const result = value.toString();
-
-        if (/^\d+$/.test(result)) {
-            return result;
-        }
-    }
-
-    throw new Error(`Invalid revision: ${field}`);
+    return createArchiveQueryRevision(
+        records.length === 1 ? records[0].get("revision") : null,
+    );
 }
 
-export function assertArchiveQueryRevision(
-    expected: ArchiveQueryRevision,
-    actual: ArchiveQueryRevision,
-): void {
-    if (
-        expected.collectionRevision !== actual.collectionRevision ||
-        expected.archiveDataRevision !== actual.archiveDataRevision
-    ) {
-        throw new HTTPException(409, {
-            message: "CURSOR_STALE",
-        });
+export function assertArchiveQueryRevision(expected: string, actual: string) {
+    if (expected !== actual) {
+        throw new HTTPException(409, { message: "CURSOR_STALE" });
     }
 }

@@ -1,20 +1,20 @@
-import { createRoute } from "@hono/zod-openapi";
+import { createRoute, z } from "@hono/zod-openapi";
 
-import {
-    ArchiveQueryRequestSchema,
-    ArchiveQueryResponseSchema,
-} from "./archive-query.schema.js";
+import { ListArchiveQuerySchema } from "./list-archive/list-archive.request-schema.js";
+import { ListArchiveResponseSchema } from "./list-archive/list-archive.response-schema.js";
 
 export const route = createRoute({
     method: "post",
     path: "/archive/query",
-    summary: "Query archives",
+    tags: ["Archive"],
+    summary: "查詢 Archive 清單",
     description: "Execute an Archive query.",
     request: {
         body: {
+            required: true,
             content: {
                 "application/json": {
-                    schema: ArchiveQueryRequestSchema,
+                    schema: z.strictObject({ query: ListArchiveQuerySchema }),
                 },
             },
         },
@@ -22,14 +22,13 @@ export const route = createRoute({
     responses: {
         200: {
             content: {
-                "application/json": {
-                    schema: ArchiveQueryResponseSchema,
-                },
+                "application/json": { schema: ListArchiveResponseSchema },
             },
             description: "查詢成功",
         },
-        400: {
-            description: "請求格式錯誤",
-        },
+        404: { description: "ARCHIVE_NOT_FOUND" },
+        409: { description: "CURSOR_STALE" },
+        503: { description: "ARCHIVE_PROJECTION_STALE" },
+        400: { description: "請求格式錯誤" },
     },
 });

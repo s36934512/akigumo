@@ -1,25 +1,34 @@
 import { z } from "zod";
 
-import { ArchiveModelSchema } from "#app/generated/zod/schemas/index.js";
 import {
     ArchiveFileFormatSchema,
     ArchiveParentSchema,
 } from "#app/modules/archive/schema/index.js";
 
-export const ArchivePlacementSchema = z.object({
+import { JsonValueSchema } from "#app/shared/schema/json.js";
+import { ArchiveQueryRevisionSchema } from "./list-archive.revision.js";
+
+const ArchivePlacementSchema = z.object({
+    placementId: z.uuid(),
     parent: ArchiveParentSchema,
     position: z.string(),
-
-    deletionId: z.uuid().nullable(),
-    deletedAt: z.date().nullable(),
 });
 
 export const ArchiveCollectionItemSchema = z.object({
-    archive: ArchiveModelSchema,
+    archive: z.object({
+        id: z.uuid(),
+        type: z.enum(["ARCHIVE", "FILE_CONTAINER"]),
+        name: z.string(),
+        description: z.string().nullable(),
+        metadata: JsonValueSchema,
+        createdAt: z.iso.datetime(),
+        updatedAt: z.iso.datetime(),
+    }),
+
     placement: ArchivePlacementSchema,
 
     currentFileId: z.uuid().nullable().optional(),
-    currentFileFormat: ArchiveFileFormatSchema.optional(),
+    currentFileFormat: ArchiveFileFormatSchema.nullable().optional(),
 
     conceptList: z
         .object({
@@ -33,6 +42,8 @@ export const ArchiveCollectionItemSchema = z.object({
 });
 
 export const ListArchiveResultSchema = z.object({
+    revision: ArchiveQueryRevisionSchema,
+
     archiveList: ArchiveCollectionItemSchema.array(),
 
     pagination: z.object({

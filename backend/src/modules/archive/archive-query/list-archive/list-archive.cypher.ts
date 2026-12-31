@@ -1,215 +1,154 @@
 import {
-    isDeletedContains,
-    isVisibleContains,
+    isActiveContains,
     matchRoot,
 } from "#app/modules/graph/cypher/archive.js";
-import {
-    hasArchiveConcept,
-    isVisibleNode,
-    matchDirectConcept,
-    matchValueConcept,
-} from "#app/modules/graph/cypher/concept.js";
+import { hasArchiveConcept } from "#app/modules/graph/cypher/concept.js";
 
-import type { ArchiveStructureQuery } from "./list-archive.input.js";
+import type { ListArchiveQuery } from "./list-archive.request-schema.js";
 import type { ArchiveSortPlan } from "./list-archive.sort-plan.js";
 
-const getMatchCypher = `
-    MATCH (scopeNode)-[r:CONTAINS]->(i:Archive)
+const matches = hasArchiveConcept("i", "s", "c", {
+    idList: "ids",
+});
+
+const archiveTypeExpression = `
+    CASE
+        WHEN i:FileContainer THEN 'FILE_CONTAINER'
+        ELSE 'ARCHIVE'
+    END
 `;
 
-function getScopeNodeCypher(scope: ArchiveStructureQuery["scope"]) {
-    switch (scope.type) {
-        case "ROOT":
-            return `
-                WITH root, root AS scopeNode
-            `;
+const filteredMatch = `
+    MATCH (scopeNode)-[r:CONTAINS]->(i:Archive)
+    WHERE ${isActiveContains("r")}
+        AND NOT i:Delete
+        AND (
+            size($archiveType) = 0
+            OR ${archiveTypeExpression} IN $archiveType
+        )
+        AND all(ids IN $conditionMap.and WHERE ${matches})
+        AND (
+            size($conditionMap.or) = 0
+            OR any(ids IN $conditionMap.or WHERE ${matches})
+        )
+        AND none(ids IN $conditionMap.not WHERE ${matches})
 
-        case "PARENT":
-            return `
-                MATCH (scopeNode:Archive { id: $parentId })
-            `;
+    MATCH (i)-[h:HAS_STATE]->(state:EntityState)
+    WHERE h.validToRevision IS NULL
+        AND (
+            $search = ''
+            OR toLower(state.name) CONTAINS toLower($search)
+        )
+`;
+
+const concepts = `
+    COLLECT {
+        MATCH (i)-[:HAS_CONCEPT]->(c:Concept)
+        WHERE NOT c:Delete
+        RETURN {
+            conceptId: c.id,
+            type: null
+        } AS item
+
+        UNION
+
+        MATCH (i)-[:WITH]->(s:Statement)-[role:WITH|ABOUT_KEY]->(c:Concept)
+        WHERE NOT s:Delete AND NOT c:Delete
+        RETURN {
+            conceptId: c.id,
+            type: CASE
+                WHEN type(role) = 'WITH' THEN s.type
+            END
+        } AS item
     }
-}
+`;
 
-function getWhereCypher() {
-    const matches = hasArchiveConcept("i", "s", "c", { idList: "ids" });
-    return `
-        WHERE
-            ${isVisibleContains("r")}
-            AND all(ids IN $conditionMap.and WHERE ${matches})
-            AND (size($conditionMap.or)=0 OR any(ids IN $conditionMap.or WHERE ${matches}))
-            AND none(ids IN $conditionMap.not WHERE ${matches})
-            AND (
-                size($archiveType) = 0
-                OR any(label IN labels(i) WHERE label IN $archiveType)
-            )
-            AND (
-                $search = ""
-                OR toLower(i.name) CONTAINS toLower($search)
-            )
-    `;
-}
+export const currentFileProjection = `
+    CALL (i) {
+        OPTIONAL MATCH (i)-[cover:COVER]->(target:Archive:FileContainer)
+        WHERE cover.validToRevision IS NULL
+            AND NOT target:Delete
+            AND NOT i:FileContainer
 
-function getConceptCypher(include: ArchiveStructureQuery["include"]) {
-    const returnFieldList = [
-        include.conceptList ? "conceptList" : null,
-        include.conceptCount
-            ? `
-                size(coll.distinct(
-                    [item IN conceptList | item.conceptId]
-                )) AS conceptCount
-            `
-            : null,
-    ].filter((part): part is string => part !== null);
+        WITH CASE
+            WHEN i:FileContainer THEN i
+            ELSE target
+        END AS container
 
-    return `
-        CALL (i) {
-            OPTIONAL MATCH ${matchValueConcept("i", "s", "cp")}
-            WHERE $showDeleted
-                OR (NOT s:Delete AND NOT cp:Delete)
+        OPTIONAL MATCH (container)-[d:DISPLAY_AS]->(f:File)
+        WHERE d.validToRevision IS NULL
+            AND d.deletedAt IS NULL
 
-            OPTIONAL MATCH (s)-[:ABOUT_KEY]->(kc:Concept)
-            WHERE ${isVisibleNode("kc")}
+        RETURN f.id AS currentFileId
+    }
+`;
 
-            WITH i,
-                collect(DISTINCT
-                    CASE
-                        WHEN cp IS NOT NULL
-                        THEN {
-                            conceptId: cp.id,
-                            type: s.type
-                        }
-                    END
-                ) AS valueConceptList,
-                collect(DISTINCT
-                    CASE
-                        WHEN kc IS NOT NULL
-                        THEN {
-                            conceptId: kc.id,
-                            type: null
-                        }
-                    END
-                ) AS keyConceptList
-
-            WITH i,
-                valueConceptList + keyConceptList AS withConceptList
-
-            OPTIONAL MATCH ${matchDirectConcept("i", "c")}
-            WHERE ${isVisibleNode("c")}
-
-            WITH withConceptList,
-                collect(DISTINCT
-                    CASE
-                        WHEN c IS NOT NULL
-                        THEN {
-                            conceptId: c.id,
-                            type: null
-                        }
-                    END
-                ) AS hasConceptList
-
-            WITH withConceptList + hasConceptList AS conceptList
-
-            RETURN
-                ${returnFieldList.join(",\n")}
-        }
-    `;
-}
-
-function getScopeCypher(scope: ArchiveStructureQuery["scope"]) {
-    return `
-        ${matchRoot("root")}
-        ${getScopeNodeCypher(scope)}
-    `;
-}
-
-export function getArchiveRevisionCypher(
-    scope: ArchiveStructureQuery["scope"],
+export function getArchiveStructureCypher(
+    { scope, include }: ListArchiveQuery,
+    sortPlan: ArchiveSortPlan,
+    firstPage: boolean,
 ) {
-    return `
-        ${getScopeCypher(scope)}
-        RETURN coalesce(scopeNode._collectionRevision, 1) AS collectionRevision,
-               coalesce(root._archiveDataRevision, 1) AS archiveDataRevision
-    `;
-}
+    const includeFile = include.currentFile || include.currentFileFormat;
 
-export function getArchiveStructureCypher({
-    scope,
-    include,
-    includeTotal,
-    sortPlan,
-}: {
-    scope: ArchiveStructureQuery["scope"];
-    include: ArchiveStructureQuery["include"];
-    includeTotal: boolean;
-    sortPlan: ArchiveSortPlan;
-}) {
-    const filteredMatch = `${getMatchCypher} ${getWhereCypher()}`;
-    const totalPart = includeTotal
-        ? `CALL (scopeNode) {
-            ${filteredMatch}
-            RETURN count(DISTINCT i.id) AS total
-        }`
+    const includeConcept = include.conceptList || include.conceptCount;
+
+    const scopeMatch =
+        scope.type === "ROOT"
+            ? matchRoot("scopeNode")
+            : `
+                MATCH (scopeNode:Archive {id: $parentId})
+                WHERE NOT scopeNode:Delete
+                    AND NOT scopeNode:FileContainer
+            `;
+
+    const totalQuery = firstPage
+        ? `
+            CALL (scopeNode) {
+                ${filteredMatch}
+                RETURN count(i) AS total
+            }
+        `
         : "WITH scopeNode, null AS total";
 
-    const includePart = [
-        include.conceptList || include.conceptCount
-            ? getConceptCypher(include)
-            : null,
-    ].filter((part): part is string => part !== null);
-
-    const archiveFieldList = [
-        "archiveId: i.id",
-        "position: r.position",
-        "deletionId: r.deletionId",
-        "deletedAt: r.deletedAt",
-
-        include.currentFile
-            ? `
-                currentFileId:
-                    [(i)-[:DISPLAY_AS]->(f:File) | f.id][0]
-            `
-            : null,
-
-        include.conceptList ? "conceptList: conceptList" : null,
-
-        include.conceptCount ? "conceptCount: conceptCount" : null,
-
-        `
-            cursorValueList: [
-                ${sortPlan.cursorProjectionList.join(",\n")}
-            ]
-        `,
-    ].filter((part): part is string => part !== null);
-
-    // Pick the same placement before NEXT and PREVIOUS. Only duplicate
-    // relationships need a second sort, independent of the list order.
     return `
-        ${getScopeCypher(scope)}
-        ${totalPart}
+        ${scopeMatch}
+
+        ${totalQuery}
 
         CALL (scopeNode) {
             ${filteredMatch}
 
-            WITH i, collect(r) AS placementList
-            WITH i, CASE WHEN size(placementList) = 1 THEN placementList[0]
-                ELSE head(COLLECT {
-                    UNWIND placementList AS placement
-                    RETURN placement
-                    ORDER BY ${isDeletedContains("placement")}, placement.position,
-                             placement.deletedAt, placement.deletionId
-                    LIMIT 1
-                })
-            END AS r
-            WHERE NOT $hasCursor OR (${sortPlan.cursorPredicate})
+            WITH i, r, state
+            ${firstPage ? "" : `WHERE ${sortPlan.cursorPredicate}`}
+
             ORDER BY ${sortPlan.orderByClause}
             LIMIT $fetchLimit
 
-            ${includePart.join("\n")}
+            ${includeFile ? currentFileProjection : ""}
 
-            WITH * ORDER BY ${sortPlan.orderByClause}
+            WITH i, r, state
+                ${includeFile ? ", currentFileId" : ""}
+
+            ORDER BY ${sortPlan.orderByClause}
+
             RETURN collect({
-                ${archiveFieldList.join(",\n")}
+                archiveId: i.id,
+                stateId: state.id,
+                type: ${archiveTypeExpression},
+                createdAt: i.createdAt,
+
+                placementId: r.placementId,
+                position: r.position,
+
+                currentFileId:
+                    ${includeFile ? "currentFileId" : "null"},
+
+                conceptList:
+                    ${includeConcept ? concepts : "[]"},
+
+                cursorValueList: [
+                    ${sortPlan.cursorProjectionList.join(", ")}
+                ]
             }) AS archiveList
         }
 

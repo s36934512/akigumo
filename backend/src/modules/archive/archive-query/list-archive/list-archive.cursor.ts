@@ -5,10 +5,7 @@ import { z } from "zod";
 import { env } from "#app/config/env.js";
 
 import type { ListArchiveQuery } from "./list-archive.request-schema.js";
-import {
-    type ArchiveQueryRevision,
-    ArchiveQueryRevisionSchema,
-} from "./list-archive.revision.js";
+import { ArchiveQueryRevisionSchema } from "./list-archive.revision.js";
 
 const CURSOR_VERSION = 1;
 const CURSOR_TTL_MS = 30 * 60 * 1000;
@@ -22,39 +19,29 @@ const ArchiveCursorPositionSchema = z.object({
 
 const ArchiveCursorPayloadSchema = z.object({
     version: z.literal(CURSOR_VERSION),
-    queryHash: z.string().length(64),
-
+    queryHash: z.string().regex(/^[a-f0-9]{64}$/),
     revision: ArchiveQueryRevisionSchema,
-
     direction: ArchiveCursorDirectionSchema,
-
     position: ArchiveCursorPositionSchema,
-
-    total: z.number().int().nonnegative(),
-
-    expiresAt: z.number().int().positive(),
+    total: z.int().nonnegative(),
+    expiresAt: z.int().positive(),
 });
 
 export type ArchiveCursorDirection = z.infer<
     typeof ArchiveCursorDirectionSchema
 >;
 
-export type ArchiveCursorPosition = z.infer<typeof ArchiveCursorPositionSchema>;
+type ArchiveCursorPayload = z.infer<typeof ArchiveCursorPayloadSchema>;
 
-export type ArchiveCursorPayload = z.infer<typeof ArchiveCursorPayloadSchema>;
+type CreateArchiveCursorInput = Omit<
+    ArchiveCursorPayload,
+    "version" | "expiresAt"
+>;
 
-type CreateArchiveCursorInput = {
-    queryHash: string;
-    revision: ArchiveQueryRevision;
-    direction: ArchiveCursorDirection;
-    position: ArchiveCursorPosition;
-    total: number;
-};
-
-function signCursorPayload(payload: string): string {
+function signCursorPayload(payload: string): Buffer {
     return createHmac("sha256", env.archiveQuery.cursorSecret)
         .update(payload)
-        .digest("base64url");
+        .digest();
 }
 
 function createInvalidCursorError(): HTTPException {
@@ -69,63 +56,26 @@ function createStaleCursorError(): HTTPException {
     });
 }
 
-/**
- * Query Hash 不包含 cursor。
- *
- * 所有會影響查詢結果或排序的參數都必須包含。
- */
-export function createArchiveQueryHash(
-    query: ListArchiveQuery,
-    expansion?: unknown,
-): string {
-    const queryFingerprint = {
-        conceptFilter: query.conceptFilter,
-        includeEquivalent: query.includeEquivalent,
-        expansion,
-        scope: query.scope,
-
-        showDeleted: query.showDeleted,
-
-        archiveType: [...query.archiveType].sort(),
-
-        search: query.search,
-
-        sort: query.sort,
-
-        pageSize: query.pageSize,
-
-        include: query.include,
-    };
-
-    return createHash("sha256")
-        .update(JSON.stringify(queryFingerprint))
-        .digest("hex");
+export function createArchiveQueryHash({
+    cursor,
+    ...query
+}: ListArchiveQuery): string {
+    return createHash("sha256").update(JSON.stringify(query)).digest("hex");
 }
 
 export function encodeArchiveCursor(input: CreateArchiveCursorInput): string {
-    const payload: ArchiveCursorPayload = {
+    const payload = ArchiveCursorPayloadSchema.parse({
+        ...input,
         version: CURSOR_VERSION,
-
-        queryHash: input.queryHash,
-
-        revision: input.revision,
-
-        direction: input.direction,
-
-        position: input.position,
-
-        total: input.total,
-
         expiresAt: Date.now() + CURSOR_TTL_MS,
-    };
+    });
 
-    const serializedPayload = JSON.stringify(payload);
+    const encodedPayload = Buffer.from(
+        JSON.stringify(payload),
+        "utf8",
+    ).toString("base64url");
 
-    const encodedPayload = Buffer.from(serializedPayload, "utf8").toString(
-        "base64url",
-    );
-
-    const signature = signCursorPayload(encodedPayload);
+    const signature = signCursorPayload(encodedPayload).toString("base64url");
 
     return `${encodedPayload}.${signature}`;
 }
@@ -140,11 +90,7 @@ export function decodeArchiveCursor(
         throw createInvalidCursorError();
     }
 
-    const expectedSignature = Buffer.from(
-        signCursorPayload(encodedPayload),
-        "base64url",
-    );
-
+    const expectedSignature = signCursorPayload(encodedPayload);
     const actualSignature = Buffer.from(signature, "base64url");
 
     if (
@@ -165,19 +111,18 @@ export function decodeArchiveCursor(
         throw createInvalidCursorError();
     }
 
-    const payloadResult = ArchiveCursorPayloadSchema.safeParse(parsedPayload);
+    const result = ArchiveCursorPayloadSchema.safeParse(parsedPayload);
 
-    if (!payloadResult.success) {
+    if (!result.success) {
         throw createInvalidCursorError();
     }
 
-    const payload = payloadResult.data;
+    const payload = result.data;
 
-    if (payload.expiresAt <= Date.now()) {
-        throw createStaleCursorError();
-    }
-
-    if (payload.queryHash !== expectedQueryHash) {
+    if (
+        payload.expiresAt <= Date.now() ||
+        payload.queryHash !== expectedQueryHash
+    ) {
         throw createStaleCursorError();
     }
 

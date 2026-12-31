@@ -1,12 +1,12 @@
 import { createRouter } from "#app/infrastructure/http/router.js";
 
 import { route } from "./archive-query.route.js";
-import { queryArchive } from "./archive-query.service.js";
+import { listArchive } from "./list-archive/list-archive.service.js";
 
 export const archiveQueryRouter = createRouter().openapi(route, async (c) => {
-    const payload = c.req.valid("json");
+    const { query } = c.req.valid("json");
 
-    const result = await queryArchive(payload);
+    const data = await listArchive(query);
 
-    return c.json(result, 200);
+    return c.json({ type: query.type, data }, 200);
 });
