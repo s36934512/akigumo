@@ -4,12 +4,18 @@
  * My API
  * OpenAPI spec version: 1.0.0
  */
+import type { PostApiV1ArchiveCreateBodyMetadata } from './postApiV1ArchiveCreateBodyMetadata';
 import type { PostApiV1ArchiveCreateBodyParentListItem } from './postApiV1ArchiveCreateBodyParentListItem';
-import type { PostApiV1ArchiveCreateBodyType } from './postApiV1ArchiveCreateBodyType';
 
 export type PostApiV1ArchiveCreateBody = {
-  type: PostApiV1ArchiveCreateBodyType;
-  /** @minLength 1 */
+  /** @pattern \S */
   name: string;
+  description?: string;
+  /**
+     * Arbitrary JSON value
+     * @nullable
+     */
+  metadata?: PostApiV1ArchiveCreateBodyMetadata;
+  /** @minItems 1 */
   parentList?: PostApiV1ArchiveCreateBodyParentListItem[];
 };
