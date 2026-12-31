@@ -7,7 +7,7 @@ import type {
     AbortTransfer,
     TransferMonitor,
     TusLifecycle,
-} from "#app/infrastructure/tus/tus-server.js";
+} from "#app/infrastructure/tus/index.js";
 
 import {
     type TransferIdentity,
@@ -22,13 +22,15 @@ import {
     publishTransfer,
 } from "./upload-receive.service.js";
 
-const accessCheckIntervalMs = 10_000;
+const ACCESS_CHECK_INTERVAL_MS = 10_000;
 
 function parseTransferIdentity(upload: Upload): TransferIdentity {
     const result = transferIdentity.safeParse(upload);
 
     if (!result.success) {
-        throw new HTTPException(400, { message: "無效的傳輸識別碼" });
+        throw new HTTPException(400, {
+            message: "無效的傳輸識別碼",
+        });
     }
 
     return result.data;
@@ -38,7 +40,9 @@ function parseTransferFile(upload: Upload) {
     const result = transferFile.safeParse(upload);
 
     if (!result.success) {
-        throw new HTTPException(409, { message: "無效的傳輸檔案或長度" });
+        throw new HTTPException(409, {
+            message: "無效的傳輸檔案或長度",
+        });
     }
 
     return result.data;
@@ -52,11 +56,30 @@ function monitorTransfer(
 ): TransferMonitor {
     const controller = new AbortController();
     const { signal } = controller;
+
     let receivedData = false;
 
     async function monitorAccess() {
         while (!signal.aborted) {
-            await delay(accessCheckIntervalMs, undefined, { signal });
+            try {
+                await delay(ACCESS_CHECK_INTERVAL_MS, undefined, {
+                    signal,
+                });
+            } catch (error: unknown) {
+                if (
+                    signal.aborted &&
+                    error instanceof Error &&
+                    error.name === "AbortError"
+                ) {
+                    return;
+                }
+
+                throw error;
+            }
+
+            if (signal.aborted) {
+                return;
+            }
 
             const hasActivity = receivedData;
             receivedData = false;
@@ -66,10 +89,6 @@ function monitorTransfer(
     }
 
     const monitoring = monitorAccess().catch((error: unknown) => {
-        if (signal.aborted) {
-            return;
-        }
-
         if (error instanceof HTTPException) {
             abortTransfer(error.status);
             return;
@@ -79,6 +98,7 @@ function monitorTransfer(
             { err: error, transferId: identity.transferId },
             "無法驗證傳輸權限",
         );
+
         abortTransfer(503);
     });
 
@@ -100,9 +120,12 @@ export function createReceiveLifecycle(
     return {
         bind(upload) {
             const identity = parseTransferIdentity(upload);
+            const file = parseTransferFile(upload);
 
-            if (parseTransferFile(upload).offset !== 0) {
-                throw new HTTPException(409, { message: "傳輸起始位置錯誤" });
+            if (file.offset !== 0) {
+                throw new HTTPException(409, {
+                    message: "傳輸起始位置錯誤",
+                });
             }
 
             return bindTransfer(identity);
@@ -118,14 +141,15 @@ export function createReceiveLifecycle(
             const identity = parseTransferIdentity(upload);
             const file = parseTransferFile(upload);
 
-            // tus clients treat a full HEAD offset as success even if finish rolled back.
+            // tus clients treat a full HEAD offset as success
+            // even if finish rolled back.
             if (method === "HEAD" && file.offset === file.size) {
                 await publishTransfer(identity, file, enqueueAnalysis);
 
                 return;
             }
 
-            await authorizeTransfer(identity, method === "PATCH");
+            await authorizeTransfer(identity, false);
 
             if (method === "PATCH") {
                 return monitorTransfer(identity, abortTransfer);

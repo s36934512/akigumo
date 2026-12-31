@@ -20,13 +20,17 @@ import type {
 
 type Transaction = PrismaTypes.TransactionClient;
 
+type ReceiveOperation = "BIND" | "RECEIVE" | "FINISH";
+
+type LockedTransfer = Awaited<ReturnType<typeof lockTransfer>>;
+
 export type EnqueueAnalysis = (
     tx: Transaction,
     sessionId: string,
     itemId: string,
 ) => Promise<void>;
 
-const refreshIntervalMs = Math.min(idleTimeoutMs / 3, 60_000);
+const REFRESH_INTERVAL_MS = Math.min(idleTimeoutMs / 3, 60_000);
 
 export async function isTransferBound({
     transferId,
@@ -45,29 +49,52 @@ export async function isTransferBound({
     return transfer !== null;
 }
 
+function canReceiveTransfer(
+    transfer: LockedTransfer,
+    tusId: string,
+    operation: ReceiveOperation,
+): boolean {
+    const { status } = transfer;
+    const bound = transfer.tusId === tusId;
+
+    switch (operation) {
+        case "BIND":
+            return (
+                (status === "PENDING" && transfer.tusId === null) ||
+                (status === "RECEIVING" && bound)
+            );
+
+        case "RECEIVE":
+            return status === "RECEIVING" && bound;
+
+        case "FINISH":
+            return bound && (status === "RECEIVING" || status === "COMPLETED");
+    }
+}
+
 async function lockReceiveTarget(
     tx: Transaction,
     { transferId, batchItemId, tusId }: TransferIdentity,
-    operation: "BIND" | "RECEIVE" | "FINISH",
+    operation: ReceiveOperation,
 ) {
     const transfer = await lockTransfer(tx, transferId);
     const { sessionId, itemId, status } = transfer;
-    const canBind =
-        operation === "BIND" && status === "PENDING" && transfer.tusId === null;
-    const completed = operation === "FINISH" && status === "COMPLETED";
-    const bound =
-        transfer.tusId === tusId && (status === "RECEIVING" || completed);
 
     if (
         transfer.batchItemId !== batchItemId ||
         transfer.cleanedAt ||
-        (!canBind && !bound)
+        !canReceiveTransfer(transfer, tusId, operation)
     ) {
-        throw new HTTPException(409, { message: "傳輸綁定已失效" });
+        throw new HTTPException(409, {
+            message: "傳輸綁定已失效",
+        });
     }
 
     const item = await getStagingContentState(tx, sessionId, itemId);
+
     const { session } = item;
+    const completed = status === "COMPLETED";
+
     const validContent = completed
         ? item.status === "AVAILABLE" || item.status === "READY"
         : item.status === "PENDING" && item.physicalPath === null;
@@ -80,7 +107,9 @@ async function lockReceiveTarget(
         session.status !== "OPEN" ||
         session.expiresAt <= new Date()
     ) {
-        throw new HTTPException(409, { message: "傳輸目標已失效" });
+        throw new HTTPException(409, {
+            message: "傳輸目標已失效",
+        });
     }
 
     const owner = transferOwner(sessionId, transferId);
@@ -93,7 +122,9 @@ async function lockReceiveTarget(
                 error instanceof Error &&
                 error.message === "STAGING_PROTECTION_MISSING"
             ) {
-                throw new HTTPException(409, { message: "傳輸保護已解除" });
+                throw new HTTPException(409, {
+                    message: "傳輸保護已解除",
+                });
             }
 
             throw error;
@@ -122,6 +153,7 @@ export function bindTransfer(identity: TransferIdentity) {
         }
 
         await touchStagingSession(tx, sessionId);
+
         await tx.uploadTransfer.update({
             where: {
                 id: identity.transferId,
@@ -149,7 +181,7 @@ export function authorizeTransfer(
 
         if (
             hasActivity &&
-            Date.now() - lastActivityAt.getTime() >= refreshIntervalMs
+            Date.now() - lastActivityAt.getTime() >= REFRESH_INTERVAL_MS
         ) {
             await touchStagingSession(tx, sessionId);
         }
@@ -162,7 +194,9 @@ export async function publishTransfer(
     enqueueAnalysis: EnqueueAnalysis,
 ) {
     if (offset !== size) {
-        throw new HTTPException(409, { message: "傳輸尚未完成" });
+        throw new HTTPException(409, {
+            message: "傳輸尚未完成",
+        });
     }
 
     await prisma.$transaction(async (tx) => {
@@ -171,6 +205,7 @@ export async function publishTransfer(
             identity,
             "FINISH",
         );
+
         const content = {
             sessionId,
             itemId,
@@ -185,6 +220,7 @@ export async function publishTransfer(
         }
 
         await touchStagingSession(tx, sessionId);
+
         await tx.uploadTransfer.update({
             where: {
                 id: identity.transferId,
