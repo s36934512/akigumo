@@ -1,60 +1,9 @@
-enum UploadSessionStatus {
-    OPEN
-    CLOSED
-    EXPIRED
-    CANCELLED
-}
-
-enum UploadItemType {
-    FILE
-    DIRECTORY
-}
-
-enum UploadItemOrigin {
-    UPLOAD
-    EXTRACTION
-}
-
-enum UploadItemStatus {
+enum UploadTransferStatus {
     PENDING
     RECEIVING
-    PREPARING
-    READY
+    COMPLETED
     FAILED
-    REMOVED
-}
-
-enum UploadPlanStatus {
-    DRAFT
-    CONFIRMED
     CANCELLED
-}
-
-enum UploadExecutionStatus {
-    PENDING
-    RUNNING
-    FAILED
-    SUCCEEDED
-    CANCEL_REQUESTED
-    CANCELLED
-}
-
-model UploadSession {
-    id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
-
-    status UploadSessionStatus @default(OPEN)
-
-    createdAt      DateTime  @default(now()) @map("created_at")
-    lastActivityAt DateTime  @default(now()) @map("last_activity_at")
-    expiresAt      DateTime  @map("expires_at")
-    closedAt       DateTime? @map("closed_at")
-
-    items         UploadItem[]
-    uploadBatches UploadBatch[]
-    uploadPlans   UploadPlan[]
-
-    @@index([status, expiresAt])
-    @@map("upload_session")
 }
 
 model UploadBatch {
@@ -64,94 +13,55 @@ model UploadBatch {
 
     createdAt DateTime @default(now()) @map("created_at")
 
-    session UploadSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+    session StagingSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
 
-    items UploadItem[]
+    items UploadBatchItem[]
 
+    @@unique([sessionId, id])
     @@index([sessionId])
     @@map("upload_batch")
 }
 
-model UploadItem {
+model UploadBatchItem {
     id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
 
-    sessionId     String  @map("session_id") @db.Uuid
-    uploadBatchId String? @map("upload_batch_id") @db.Uuid
-    parentId      String? @map("parent_id") @db.Uuid
-    sourceItemId  String? @map("source_item_id") @db.Uuid
-    fileId        String? @map("file_id") @db.Uuid
-
-    type   UploadItemType
-    origin UploadItemOrigin
-    status UploadItemStatus @default(PENDING)
-
-    name String
-
-    transferId   String? @unique @map("transfer_id")
-    physicalPath String? @unique @map("physical_path")
-
-    extensionCode String? @map("extension_code")
-    mimeType      String? @map("mime_type")
-
-    size     BigInt?
-    checksum String?
-    metadata Json?
-
-    lastError Json? @map("last_error")
+    sessionId String @map("session_id") @db.Uuid
+    batchId   String @map("batch_id") @db.Uuid
+    itemId    String @map("item_id") @db.Uuid
 
     createdAt DateTime @default(now()) @map("created_at")
-    updatedAt DateTime @updatedAt @map("updated_at")
 
-    session     UploadSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
-    uploadBatch UploadBatch?  @relation(fields: [uploadBatchId], references: [id], onDelete: Restrict)
+    batch UploadBatch @relation(fields: [sessionId, batchId], references: [sessionId, id], onDelete: Restrict)
 
-    parent         UploadItem?  @relation("UploadItemTree", fields: [parentId], references: [id], onDelete: Restrict)
-    children       UploadItem[] @relation("UploadItemTree")
-    sourceItem     UploadItem?  @relation("UploadItemSource", fields: [sourceItemId], references: [id], onDelete: Restrict)
-    extractedItems UploadItem[] @relation("UploadItemSource")
+    item StagingItem @relation(fields: [sessionId, itemId], references: [sessionId, id], onDelete: Restrict)
 
-    file File? @relation(fields: [fileId], references: [id], onDelete: Restrict)
+    transfers UploadTransfer[]
 
-    @@index([sessionId, parentId])
-    @@index([sessionId, status])
-    @@index([uploadBatchId])
-    @@index([sourceItemId])
-    @@index([fileId])
-    @@map("upload_item")
+    @@unique([batchId, itemId])
+    @@index([itemId])
+    @@map("upload_batch_item")
 }
 
-model UploadPlan {
+model UploadTransfer {
     id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
 
-    sessionId String           @map("session_id") @db.Uuid
-    status    UploadPlanStatus @default(DRAFT)
-    version   Int              @default(1)
-    payload   Json
+    batchItemId String @map("batch_item_id") @db.Uuid
 
-    createdAt   DateTime  @default(now()) @map("created_at")
-    updatedAt   DateTime  @updatedAt @map("updated_at")
-    confirmedAt DateTime? @map("confirmed_at")
+    tusId String? @unique @map("tus_id")
 
-    session   UploadSession    @relation(fields: [sessionId], references: [id])
-    execution UploadExecution?
+    status UploadTransferStatus @default(PENDING)
 
-    @@index([sessionId, status])
-    @@map("upload_plan")
-}
-
-model UploadExecution {
-    id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
-
-    planId       String                @unique @map("plan_id") @db.Uuid
-    workflowId   String                @unique @map("workflow_id") @db.Uuid
-    status       UploadExecutionStatus @default(PENDING)
-    compiledPlan Json                  @map("compiled_plan")
+    lastError Json? @map("last_error")
 
     createdAt  DateTime  @default(now()) @map("created_at")
     startedAt  DateTime? @map("started_at")
     finishedAt DateTime? @map("finished_at")
+    cleanedAt  DateTime? @map("cleaned_at")
 
-    plan UploadPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+    batchItem UploadBatchItem @relation(fields: [batchItemId], references: [id], onDelete: Restrict)
 
-    @@map("upload_execution")
+    @@unique([batchItemId], map: "upload_transfer_active_batch_item_key", where: raw("(status = ANY (ARRAY['PENDING'::\"UploadTransferStatus\", 'RECEIVING'::\"UploadTransferStatus\"]))"))
+    @@index([batchItemId, status])
+    @@index([status, cleanedAt])
+    @@map("upload_transfer")
 }

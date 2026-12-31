@@ -25,9 +25,9 @@ model File {
 
     provenanceList  FileProvenance[] @relation("ProvenanceTarget")
     derivedList     FileProvenance[] @relation("ProvenanceSource")
+    importFiles     ImportExecutionFile[]
     variants        FileVariant[]
     resourceEntries ResourceEntry[]
-    uploadItems     UploadItem[]
 
     @@index([checksum, size])
     @@index([storageStatus])

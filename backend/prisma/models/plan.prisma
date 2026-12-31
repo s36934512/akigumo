@@ -1,0 +1,77 @@
+enum ImportPlanStatus {
+    DRAFT
+    CONFIRMED
+    CANCELLED
+}
+
+enum ImportExecutionStatus {
+    PENDING
+    RUNNING
+    FAILED
+    SUCCEEDED
+    CANCEL_REQUESTED
+    CANCELLED
+}
+
+model ImportPlan {
+    id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+
+    sessionId String @map("session_id") @db.Uuid
+
+    status  ImportPlanStatus @default(DRAFT)
+    version Int              @default(1)
+    payload Json
+
+    createdAt   DateTime  @default(now()) @map("created_at")
+    updatedAt   DateTime  @updatedAt @map("updated_at")
+    confirmedAt DateTime? @map("confirmed_at")
+
+    session StagingSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+
+    execution ImportExecution?
+
+    @@unique([sessionId, id])
+    @@index([sessionId, status])
+    @@map("import_plan")
+}
+
+model ImportExecution {
+    id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+
+    sessionId  String @map("session_id") @db.Uuid
+    planId     String @unique @map("plan_id") @db.Uuid
+    workflowId String @unique @map("workflow_id") @db.Uuid
+
+    status ImportExecutionStatus @default(PENDING)
+
+    compiledPlan Json @map("compiled_plan")
+
+    createdAt  DateTime  @default(now()) @map("created_at")
+    startedAt  DateTime? @map("started_at")
+    finishedAt DateTime? @map("finished_at")
+
+    plan ImportPlan @relation(fields: [sessionId, planId], references: [sessionId, id], onDelete: Restrict)
+    files ImportExecutionFile[]
+
+    @@unique([sessionId, planId])
+    @@unique([sessionId, id])
+
+    @@map("import_execution")
+}
+
+model ImportExecutionFile {
+    sessionId     String @map("session_id") @db.Uuid
+    executionId   String @map("execution_id") @db.Uuid
+    operationId   String @map("operation_id") @db.Uuid
+    stagingItemId String @map("staging_item_id") @db.Uuid
+    fileId        String @map("file_id") @db.Uuid
+
+    execution ImportExecution @relation(fields: [sessionId, executionId], references: [sessionId, id], onDelete: Restrict)
+    item      StagingItem     @relation(fields: [sessionId, stagingItemId], references: [sessionId, id], onDelete: Restrict)
+    file      File            @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+    @@id([executionId, stagingItemId])
+    @@index([stagingItemId])
+    @@index([fileId])
+    @@map("import_execution_file")
+}

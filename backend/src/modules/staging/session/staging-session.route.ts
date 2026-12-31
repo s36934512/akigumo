@@ -6,12 +6,12 @@ import {
     sessionPageResponse,
     sessionParams,
     sessionResponse,
-} from "./upload-session.schema.js";
+} from "./staging-session.schema.js";
 
-const path = "/upload/sessions";
-const tags = ["Upload"];
+const path = "/staging/sessions";
+const tags = ["Staging"];
 const sessionResult = {
-    description: "上傳工作階段",
+    description: "暫存工作階段",
     content: {
         "application/json": {
             schema: sessionResponse,
@@ -23,7 +23,7 @@ export const createSessionRoute = createRoute({
     method: "post",
     path,
     tags,
-    summary: "建立上傳工作階段",
+    summary: "建立暫存工作階段",
     responses: { 201: sessionResult },
 });
 
@@ -31,7 +31,7 @@ export const listSessionRoute = createRoute({
     method: "post",
     path: `${path}/query`,
     tags,
-    summary: "查詢上傳工作階段列表",
+    summary: "查詢暫存工作階段列表",
     request: {
         body: {
             required: true,
@@ -58,7 +58,7 @@ export const getSessionRoute = createRoute({
     method: "get",
     path: `${path}/{sessionId}`,
     tags,
-    summary: "查詢並延長上傳工作階段",
+    summary: "查詢並延長暫存工作階段",
     request: { params: sessionParams },
     responses: {
         200: sessionResult,
@@ -72,7 +72,7 @@ export const getSessionDetailRoute = createRoute({
     method: "get",
     path: `${path}/{sessionId}/detail`,
     tags,
-    summary: "查詢上傳工作階段摘要",
+    summary: "查詢暫存工作階段摘要",
     request: { params: sessionParams },
     responses: {
         200: {
@@ -91,7 +91,7 @@ export const closeSessionRoute = createRoute({
     method: "post",
     path: `${path}/{sessionId}/close`,
     tags,
-    summary: "結束上傳工作階段",
+    summary: "結束暫存工作階段",
     request: { params: sessionParams },
     responses: {
         200: sessionResult,
@@ -104,7 +104,7 @@ export const cancelSessionRoute = createRoute({
     method: "post",
     path: `${path}/{sessionId}/cancel`,
     tags,
-    summary: "放棄上傳工作階段",
+    summary: "放棄暫存工作階段",
     request: { params: sessionParams },
     responses: {
         200: sessionResult,

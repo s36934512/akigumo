@@ -1,154 +1,111 @@
-import { link, lstat, mkdir } from "node:fs/promises";
-import { join } from "node:path";
-import type { Upload } from "@tus/server";
 import { HTTPException } from "hono/http-exception";
-import { z } from "zod";
 
+import { type PrismaTypes, prisma } from "#app/infrastructure/database/prisma.js";
 import {
-    type PrismaTypes,
-    prisma,
-} from "#app/infrastructure/database/prisma.js";
-import { TMP_UPLOADS } from "#app/infrastructure/storage/paths.js";
-import { Prisma } from "#generated/prisma/client.js";
+    getStagingContentState,
+    idleTimeoutMs,
+    publishItemContent,
+    stagingProtection,
+    touchStagingSession,
+} from "#app/modules/staging/index.js";
 
-import { touchUploadSession } from "../session/upload-session.service.js";
+import { lockTransfer, transferOwner } from "../upload.service.js";
+import type { TransferFile, TransferIdentity } from "./upload-receive.schema.js";
+
+type Transaction = PrismaTypes.TransactionClient;
 
 export type EnqueueAnalysis = (
-    tx: PrismaTypes.TransactionClient,
+    tx: Transaction,
     sessionId: string,
     itemId: string,
 ) => Promise<void>;
 
-export async function publishTransfer(
-    upload: Upload,
-    enqueueAnalysis: EnqueueAnalysis,
+const refreshIntervalMs = Math.min(idleTimeoutMs / 3, 60_000);
+
+export async function isTransferBound({ transferId, batchItemId, tusId }: TransferIdentity) {
+    const transfer = await prisma.uploadTransfer.findUnique({
+        where: { id: transferId, batchItemId, tusId },
+        select: { id: true },
+    });
+    return transfer !== null;
+}
+
+async function lockReceiveTarget(
+    tx: Transaction,
+    { transferId, batchItemId, tusId }: TransferIdentity,
+    operation: "BIND" | "RECEIVE" | "FINISH",
 ) {
-    const binding = getTransferBinding(upload);
+    const transfer = await lockTransfer(tx, transferId);
+    const { sessionId, itemId, status } = transfer;
+    const canBind = operation === "BIND" && status === "PENDING" && transfer.tusId === null;
+    const completed = operation === "FINISH" && status === "COMPLETED";
+    const bound = transfer.tusId === tusId && (status === "RECEIVING" || completed);
+    if (transfer.batchItemId !== batchItemId || transfer.cleanedAt || (!canBind && !bound))
+        throw new HTTPException(409, { message: "傳輸綁定已失效" });
 
-    const { sessionId, id } = binding;
-    const source = upload.storage?.path;
+    const item = await getStagingContentState(tx, sessionId, itemId);
+    const { session } = item;
+    const validContent = completed
+        ? item.status === "AVAILABLE" || item.status === "READY"
+        : item.status === "PENDING" && item.physicalPath === null;
+    if (!validContent || item.cleanedAt || item.type !== "FILE" || item.origin !== "UPLOAD" ||
+        session.status !== "OPEN" || session.expiresAt <= new Date())
+        throw new HTTPException(409, { message: "傳輸目標已失效" });
 
-    if (!source || upload.size === undefined || upload.offset !== upload.size)
-        throw new HTTPException(409, { message: "傳輸尚未完成" });
-
-    const size = BigInt(upload.size);
-    const directory = join(TMP_UPLOADS, sessionId);
-    const physicalPath = join(directory, id);
-
-    await prisma.$transaction(async (tx) => {
-        await touchUploadSession(tx, sessionId);
-
-        const item = await tx.uploadItem.findFirst({
-            where: binding,
-            select: {
-                status: true,
-                physicalPath: true,
-                size: true,
-            },
-        });
-
-        if (
-            item?.physicalPath === physicalPath &&
-            item.size === size &&
-            item.status !== "REMOVED"
-        )
-            return;
-        if (item?.status !== "RECEIVING" || item.physicalPath)
-            throw new HTTPException(409, { message: "無效的傳輸狀態" });
-
-        const original = await lstat(source, { bigint: true });
-        if (!original.isFile() || original.size !== size)
-            throw new Error("INVALID_TRANSFER_SIZE");
-
-        await mkdir(directory, { recursive: true });
-
+    const owner = transferOwner(sessionId, transferId);
+    if (!completed) {
         try {
-            await link(source, physicalPath);
+            await stagingProtection.requireTargets(tx, owner, [itemId]);
         } catch (error) {
-            if (
-                !(
-                    error instanceof Error &&
-                    "code" in error &&
-                    error.code === "EEXIST"
-                )
-            )
-                throw error;
-
-            // The link may survive a rolled back transaction or a process restart.
-            const existing = await lstat(physicalPath, { bigint: true });
-            if (
-                !existing.isFile() ||
-                existing.dev !== original.dev ||
-                existing.ino !== original.ino
-            )
-                throw error;
+            if (error instanceof Error && error.message === "STAGING_PROTECTION_MISSING")
+                throw new HTTPException(409, { message: "傳輸保護已解除" });
+            throw error;
         }
+    }
+    return { sessionId, itemId, owner, status, lastActivityAt: session.lastActivityAt };
+}
 
-        await tx.uploadItem.update({
-            where: {
-                ...binding,
-                status: "RECEIVING",
-            },
-            data: {
-                status: "PREPARING",
-                physicalPath,
-                size,
-            },
+export function bindTransfer(identity: TransferIdentity) {
+    return prisma.$transaction(async (tx) => {
+        const { sessionId, status } = await lockReceiveTarget(tx, identity, "BIND");
+        if (status === "RECEIVING") return;
+
+        await touchStagingSession(tx, sessionId);
+        await tx.uploadTransfer.update({
+            where: { id: identity.transferId, status: "PENDING" },
+            data: { tusId: identity.tusId, status: "RECEIVING", startedAt: new Date() },
         });
-
-        await enqueueAnalysis(tx, sessionId, id);
     });
 }
 
-const transferMetadata = z.strictObject({
-    sessionId: z.uuid().toLowerCase(),
-    itemId: z.uuid().toLowerCase(),
-});
-
-export function getTransferBinding(upload: Upload) {
-    const result = transferMetadata.safeParse(upload.metadata);
-
-    if (!result.success)
-        throw new HTTPException(400, { message: "無效的傳輸識別碼" });
-
-    const { sessionId, itemId } = result.data;
-
-    return {
-        sessionId,
-        id: itemId,
-        type: "FILE",
-        origin: "UPLOAD",
-        transferId: upload.id,
-    } as const;
+export function authorizeTransfer(identity: TransferIdentity, hasActivity: boolean) {
+    return prisma.$transaction(async (tx) => {
+        const { sessionId, lastActivityAt } = await lockReceiveTarget(tx, identity, "RECEIVE");
+        if (hasActivity && Date.now() - lastActivityAt.getTime() >= refreshIntervalMs)
+            await touchStagingSession(tx, sessionId);
+    });
 }
 
-export async function bindUploadTransfer(upload: Upload) {
-    const binding = getTransferBinding(upload);
+export async function publishTransfer(
+    identity: TransferIdentity,
+    { storage, size, offset }: TransferFile,
+    enqueueAnalysis: EnqueueAnalysis,
+) {
+    if (offset !== size)
+        throw new HTTPException(409, { message: "傳輸尚未完成" });
 
     await prisma.$transaction(async (tx) => {
-        await touchUploadSession(tx, binding.sessionId);
+        const { sessionId, itemId, status, owner } = await lockReceiveTarget(tx, identity, "FINISH");
+        const content = { sessionId, itemId, sourcePath: storage.path, size: BigInt(size) };
+        await publishItemContent(tx, content, identity.tusId);
+        if (status === "COMPLETED") return;
 
-        const { count } = await tx.uploadItem.updateMany({
-            where: {
-                ...binding,
-                transferId: null,
-                physicalPath: null,
-                OR: [
-                    { status: "PENDING" },
-                    {
-                        status: "FAILED",
-                        lastError: { path: ["code"], equals: "TRANSFER_LOST" },
-                    },
-                ],
-            },
-            data: {
-                status: "RECEIVING",
-                lastError: Prisma.DbNull,
-                transferId: binding.transferId,
-            },
+        await touchStagingSession(tx, sessionId);
+        await tx.uploadTransfer.update({
+            where: { id: identity.transferId, tusId: identity.tusId, status: "RECEIVING" },
+            data: { status: "COMPLETED", finishedAt: new Date() },
         });
-
-        if (!count)
-            throw new HTTPException(409, { message: "此項目無法建立傳輸" });
+        await stagingProtection.release(tx, owner, itemId);
+        await enqueueAnalysis(tx, sessionId, itemId);
     });
 }

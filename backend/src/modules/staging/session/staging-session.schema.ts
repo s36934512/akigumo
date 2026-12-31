@@ -1,6 +1,6 @@
 import { z } from "@hono/zod-openapi";
 
-import { UploadSessionStatusSchema } from "#app/generated/zod/schemas/index.js";
+import { StagingSessionStatusSchema } from "#app/generated/zod/schemas/index.js";
 
 export const sessionParams = z.object({
     sessionId: z.uuid(),
@@ -9,16 +9,17 @@ export const sessionParams = z.object({
 export const sessionListQuery = z.object({
     page: z.int().positive().default(1),
     pageSize: z.int().positive().max(100).default(20),
-    status: UploadSessionStatusSchema.optional(),
+    status: StagingSessionStatusSchema.optional(),
 });
 
 export const sessionResponse = z.object({
     id: z.uuid(),
-    status: UploadSessionStatusSchema,
+    status: StagingSessionStatusSchema,
     createdAt: z.iso.datetime(),
     lastActivityAt: z.iso.datetime(),
     expiresAt: z.iso.datetime(),
     closedAt: z.iso.datetime().nullable(),
+    cleanedAt: z.iso.datetime().nullable(),
 });
 
 export const sessionSummarySchema = z.object({
@@ -47,14 +48,14 @@ export const sessionSummarySchema = z.object({
             workflowId: z.uuid(),
         })
         .nullable(),
-    resourceProtected: z.boolean(),
 });
 
 export type SessionSummary = z.infer<typeof sessionSummarySchema>;
 
 export const sessionDetailResponse = sessionResponse.extend({
     ...sessionSummarySchema.shape,
-    uploadItemCount: z.int().nonnegative(),
+    resourceProtected: z.boolean(),
+    itemCount: z.int().nonnegative(),
 });
 
 export const sessionPageResponse = z.object({

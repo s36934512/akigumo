@@ -17,28 +17,37 @@ CREATE TYPE "FileStorageStatus" AS ENUM ('AVAILABLE', 'MISSING', 'PURGED');
 CREATE TYPE "OutboxStatus" AS ENUM ('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED');
 
 -- CreateEnum
+CREATE TYPE "ImportPlanStatus" AS ENUM ('DRAFT', 'CONFIRMED', 'CANCELLED');
+
+-- CreateEnum
+CREATE TYPE "ImportExecutionStatus" AS ENUM ('PENDING', 'RUNNING', 'FAILED', 'SUCCEEDED', 'CANCEL_REQUESTED', 'CANCELLED');
+
+-- CreateEnum
 CREATE TYPE "SearchSyncEntityType" AS ENUM ('ARCHIVE', 'CONCEPT');
 
 -- CreateEnum
 CREATE TYPE "SearchSyncOperation" AS ENUM ('UPSERT', 'DELETE');
 
 -- CreateEnum
-CREATE TYPE "UploadSessionStatus" AS ENUM ('OPEN', 'CLOSED', 'EXPIRED', 'CANCELLED');
+CREATE TYPE "StagingSessionStatus" AS ENUM ('OPEN', 'CLOSED', 'EXPIRED', 'CANCELLED');
 
 -- CreateEnum
-CREATE TYPE "UploadItemType" AS ENUM ('FILE', 'DIRECTORY');
+CREATE TYPE "StagingItemType" AS ENUM ('FILE', 'DIRECTORY');
 
 -- CreateEnum
-CREATE TYPE "UploadItemOrigin" AS ENUM ('UPLOAD', 'EXTRACTION');
+CREATE TYPE "StagingItemOrigin" AS ENUM ('UPLOAD', 'EXTRACTION');
 
 -- CreateEnum
-CREATE TYPE "UploadItemStatus" AS ENUM ('PENDING', 'RECEIVING', 'PREPARING', 'READY', 'FAILED', 'REMOVED');
+CREATE TYPE "StagingItemStatus" AS ENUM ('PENDING', 'AVAILABLE', 'READY', 'REMOVED');
 
 -- CreateEnum
-CREATE TYPE "UploadPlanStatus" AS ENUM ('DRAFT', 'CONFIRMED', 'CANCELLED');
+CREATE TYPE "StagingDerivationType" AS ENUM ('EXTRACTION');
 
 -- CreateEnum
-CREATE TYPE "UploadExecutionStatus" AS ENUM ('PENDING', 'RUNNING', 'FAILED', 'SUCCEEDED', 'CANCEL_REQUESTED', 'CANCELLED');
+CREATE TYPE "StagingProtectionOwnerType" AS ENUM ('UPLOAD', 'PREPARATION', 'EXECUTION');
+
+-- CreateEnum
+CREATE TYPE "UploadTransferStatus" AS ENUM ('PENDING', 'RECEIVING', 'COMPLETED', 'FAILED', 'CANCELLED');
 
 -- CreateTable
 CREATE TABLE "viewing_progress" (
@@ -201,6 +210,46 @@ CREATE TABLE "workflow_state" (
 );
 
 -- CreateTable
+CREATE TABLE "import_plan" (
+    "id" UUID NOT NULL DEFAULT uuidv7(),
+    "session_id" UUID NOT NULL,
+    "status" "ImportPlanStatus" NOT NULL DEFAULT 'DRAFT',
+    "version" INTEGER NOT NULL DEFAULT 1,
+    "payload" JSONB NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+    "confirmed_at" TIMESTAMP(3),
+
+    CONSTRAINT "import_plan_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "import_execution" (
+    "id" UUID NOT NULL DEFAULT uuidv7(),
+    "session_id" UUID NOT NULL,
+    "plan_id" UUID NOT NULL,
+    "workflow_id" UUID NOT NULL,
+    "status" "ImportExecutionStatus" NOT NULL DEFAULT 'PENDING',
+    "compiled_plan" JSONB NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "started_at" TIMESTAMP(3),
+    "finished_at" TIMESTAMP(3),
+
+    CONSTRAINT "import_execution_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "import_execution_file" (
+    "session_id" UUID NOT NULL,
+    "execution_id" UUID NOT NULL,
+    "operation_id" UUID NOT NULL,
+    "staging_item_id" UUID NOT NULL,
+    "file_id" UUID NOT NULL,
+
+    CONSTRAINT "import_execution_file_pkey" PRIMARY KEY ("execution_id","staging_item_id")
+);
+
+-- CreateTable
 CREATE TABLE "resource_manifest" (
     "id" UUID NOT NULL DEFAULT uuidv7(),
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -236,15 +285,66 @@ CREATE TABLE "search_sync_outbox" (
 );
 
 -- CreateTable
-CREATE TABLE "upload_session" (
+CREATE TABLE "staging_session" (
     "id" UUID NOT NULL DEFAULT uuidv7(),
-    "status" "UploadSessionStatus" NOT NULL DEFAULT 'OPEN',
+    "status" "StagingSessionStatus" NOT NULL DEFAULT 'OPEN',
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "last_activity_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "expires_at" TIMESTAMP(3) NOT NULL,
     "closed_at" TIMESTAMP(3),
+    "cleaned_at" TIMESTAMP(3),
 
-    CONSTRAINT "upload_session_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "staging_session_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "staging_item" (
+    "id" UUID NOT NULL DEFAULT uuidv7(),
+    "session_id" UUID NOT NULL,
+    "parent_id" UUID,
+    "derivation_id" UUID,
+    "type" "StagingItemType" NOT NULL,
+    "origin" "StagingItemOrigin" NOT NULL,
+    "status" "StagingItemStatus" NOT NULL DEFAULT 'PENDING',
+    "name" TEXT NOT NULL,
+    "physical_path" TEXT,
+    "extension_code" TEXT,
+    "mime_type" TEXT,
+    "size" BIGINT,
+    "checksum" TEXT,
+    "metadata" JSONB,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+    "removed_at" TIMESTAMP(3),
+    "cleaned_at" TIMESTAMP(3),
+
+    CONSTRAINT "staging_item_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "staging_derivation" (
+    "id" UUID NOT NULL DEFAULT uuidv7(),
+    "session_id" UUID NOT NULL,
+    "source_item_id" UUID NOT NULL,
+    "type" "StagingDerivationType" NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "invalidated_at" TIMESTAMP(3),
+    "cleaned_at" TIMESTAMP(3),
+
+    CONSTRAINT "staging_derivation_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "staging_protection" (
+    "id" UUID NOT NULL DEFAULT uuidv7(),
+    "session_id" UUID NOT NULL,
+    "item_id" UUID,
+    "owner_type" "StagingProtectionOwnerType" NOT NULL,
+    "owner_id" TEXT NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "released_at" TIMESTAMP(3),
+
+    CONSTRAINT "staging_protection_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -257,56 +357,29 @@ CREATE TABLE "upload_batch" (
 );
 
 -- CreateTable
-CREATE TABLE "upload_item" (
+CREATE TABLE "upload_batch_item" (
     "id" UUID NOT NULL DEFAULT uuidv7(),
     "session_id" UUID NOT NULL,
-    "upload_batch_id" UUID,
-    "parent_id" UUID,
-    "source_item_id" UUID,
-    "file_id" UUID,
-    "type" "UploadItemType" NOT NULL,
-    "origin" "UploadItemOrigin" NOT NULL,
-    "status" "UploadItemStatus" NOT NULL DEFAULT 'PENDING',
-    "name" TEXT NOT NULL,
-    "physical_path" TEXT,
-    "extension_code" TEXT,
-    "mime_type" TEXT,
-    "size" BIGINT,
-    "checksum" TEXT,
-    "metadata" JSONB,
+    "batch_id" UUID NOT NULL,
+    "item_id" UUID NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "upload_batch_item_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "upload_transfer" (
+    "id" UUID NOT NULL DEFAULT uuidv7(),
+    "batch_item_id" UUID NOT NULL,
+    "tus_id" TEXT,
+    "status" "UploadTransferStatus" NOT NULL DEFAULT 'PENDING',
     "last_error" JSONB,
-    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL,
-
-    CONSTRAINT "upload_item_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "upload_plan" (
-    "id" UUID NOT NULL DEFAULT uuidv7(),
-    "session_id" UUID NOT NULL,
-    "status" "UploadPlanStatus" NOT NULL DEFAULT 'DRAFT',
-    "version" INTEGER NOT NULL DEFAULT 1,
-    "payload" JSONB NOT NULL,
-    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL,
-    "confirmed_at" TIMESTAMP(3),
-
-    CONSTRAINT "upload_plan_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "upload_execution" (
-    "id" UUID NOT NULL DEFAULT uuidv7(),
-    "plan_id" UUID NOT NULL,
-    "workflow_id" UUID NOT NULL,
-    "status" "UploadExecutionStatus" NOT NULL DEFAULT 'PENDING',
-    "compiled_plan" JSONB NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "started_at" TIMESTAMP(3),
     "finished_at" TIMESTAMP(3),
+    "cleaned_at" TIMESTAMP(3),
 
-    CONSTRAINT "upload_execution_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "upload_transfer_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateIndex
@@ -370,6 +443,30 @@ CREATE INDEX "outbox_workflow_id_idx" ON "outbox"("workflow_id");
 CREATE INDEX "workflow_state_correlation_id_idx" ON "workflow_state"("correlation_id");
 
 -- CreateIndex
+CREATE INDEX "import_plan_session_id_status_idx" ON "import_plan"("session_id", "status");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "import_plan_session_id_id_key" ON "import_plan"("session_id", "id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "import_execution_plan_id_key" ON "import_execution"("plan_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "import_execution_workflow_id_key" ON "import_execution"("workflow_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "import_execution_session_id_plan_id_key" ON "import_execution"("session_id", "plan_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "import_execution_session_id_id_key" ON "import_execution"("session_id", "id");
+
+-- CreateIndex
+CREATE INDEX "import_execution_file_staging_item_id_idx" ON "import_execution_file"("staging_item_id");
+
+-- CreateIndex
+CREATE INDEX "import_execution_file_file_id_idx" ON "import_execution_file"("file_id");
+
+-- CreateIndex
 CREATE INDEX "resource_entry_file_id_idx" ON "resource_entry"("file_id");
 
 -- CreateIndex
@@ -379,37 +476,82 @@ CREATE INDEX "search_sync_outbox_status_scheduled_at_created_at_idx" ON "search_
 CREATE INDEX "search_sync_outbox_entity_type_entity_id_created_at_idx" ON "search_sync_outbox"("entity_type", "entity_id", "created_at");
 
 -- CreateIndex
-CREATE INDEX "upload_session_status_expires_at_idx" ON "upload_session"("status", "expires_at");
+CREATE INDEX "staging_session_status_expires_at_idx" ON "staging_session"("status", "expires_at");
+
+-- CreateIndex
+CREATE INDEX "staging_session_status_cleaned_at_idx" ON "staging_session"("status", "cleaned_at");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "staging_item_physical_path_key" ON "staging_item"("physical_path");
+
+-- CreateIndex
+CREATE INDEX "staging_item_session_id_parent_id_idx" ON "staging_item"("session_id", "parent_id");
+
+-- CreateIndex
+CREATE INDEX "staging_item_session_id_status_idx" ON "staging_item"("session_id", "status");
+
+-- CreateIndex
+CREATE INDEX "staging_item_session_id_derivation_id_idx" ON "staging_item"("session_id", "derivation_id");
+
+-- CreateIndex
+CREATE INDEX "staging_item_status_cleaned_at_idx" ON "staging_item"("status", "cleaned_at");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "staging_item_session_id_id_key" ON "staging_item"("session_id", "id");
+
+-- CreateIndex
+CREATE INDEX "staging_derivation_source_item_id_type_idx" ON "staging_derivation"("source_item_id", "type");
+
+-- CreateIndex
+CREATE INDEX "staging_derivation_session_id_invalidated_at_idx" ON "staging_derivation"("session_id", "invalidated_at");
+
+-- CreateIndex
+CREATE INDEX "staging_derivation_cleaned_at_invalidated_at_idx" ON "staging_derivation"("cleaned_at", "invalidated_at");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "staging_derivation_session_id_id_key" ON "staging_derivation"("session_id", "id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "staging_derivation_active_source_type_key" ON "staging_derivation"("session_id", "source_item_id", "type") WHERE (invalidated_at IS NULL);
+
+-- CreateIndex
+CREATE INDEX "staging_protection_session_id_released_at_idx" ON "staging_protection"("session_id", "released_at");
+
+-- CreateIndex
+CREATE INDEX "staging_protection_item_id_released_at_idx" ON "staging_protection"("item_id", "released_at");
+
+-- CreateIndex
+CREATE INDEX "staging_protection_owner_type_owner_id_released_at_idx" ON "staging_protection"("owner_type", "owner_id", "released_at");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "staging_protection_active_session_key" ON "staging_protection"("session_id", "owner_type", "owner_id") WHERE (item_id IS NULL AND released_at IS NULL);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "staging_protection_active_item_key" ON "staging_protection"("session_id", "item_id", "owner_type", "owner_id") WHERE (item_id IS NOT NULL AND released_at IS NULL);
 
 -- CreateIndex
 CREATE INDEX "upload_batch_session_id_idx" ON "upload_batch"("session_id");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "upload_item_physical_path_key" ON "upload_item"("physical_path");
+CREATE UNIQUE INDEX "upload_batch_session_id_id_key" ON "upload_batch"("session_id", "id");
 
 -- CreateIndex
-CREATE INDEX "upload_item_session_id_parent_id_idx" ON "upload_item"("session_id", "parent_id");
+CREATE INDEX "upload_batch_item_item_id_idx" ON "upload_batch_item"("item_id");
 
 -- CreateIndex
-CREATE INDEX "upload_item_session_id_status_idx" ON "upload_item"("session_id", "status");
+CREATE UNIQUE INDEX "upload_batch_item_batch_id_item_id_key" ON "upload_batch_item"("batch_id", "item_id");
 
 -- CreateIndex
-CREATE INDEX "upload_item_upload_batch_id_idx" ON "upload_item"("upload_batch_id");
+CREATE UNIQUE INDEX "upload_transfer_tus_id_key" ON "upload_transfer"("tus_id");
 
 -- CreateIndex
-CREATE INDEX "upload_item_source_item_id_idx" ON "upload_item"("source_item_id");
+CREATE INDEX "upload_transfer_batch_item_id_status_idx" ON "upload_transfer"("batch_item_id", "status");
 
 -- CreateIndex
-CREATE INDEX "upload_item_file_id_idx" ON "upload_item"("file_id");
+CREATE INDEX "upload_transfer_status_cleaned_at_idx" ON "upload_transfer"("status", "cleaned_at");
 
 -- CreateIndex
-CREATE INDEX "upload_plan_session_id_status_idx" ON "upload_plan"("session_id", "status");
-
--- CreateIndex
-CREATE UNIQUE INDEX "upload_execution_plan_id_key" ON "upload_execution"("plan_id");
-
--- CreateIndex
-CREATE UNIQUE INDEX "upload_execution_workflow_id_key" ON "upload_execution"("workflow_id");
+CREATE UNIQUE INDEX "upload_transfer_active_batch_item_key" ON "upload_transfer"("batch_item_id") WHERE (status = ANY (ARRAY['PENDING'::"UploadTransferStatus", 'RECEIVING'::"UploadTransferStatus"]));
 
 -- AddForeignKey
 ALTER TABLE "ArchiveDeletionItem" ADD CONSTRAINT "ArchiveDeletionItem_deletionId_fkey" FOREIGN KEY ("deletionId") REFERENCES "ArchiveDeletion"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -424,31 +566,55 @@ ALTER TABLE "file_provenance" ADD CONSTRAINT "file_provenance_source_file_id_fke
 ALTER TABLE "file_variant" ADD CONSTRAINT "file_variant_file_id_fkey" FOREIGN KEY ("file_id") REFERENCES "file"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "import_plan" ADD CONSTRAINT "import_plan_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "staging_session"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "import_execution" ADD CONSTRAINT "import_execution_session_id_plan_id_fkey" FOREIGN KEY ("session_id", "plan_id") REFERENCES "import_plan"("session_id", "id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "import_execution_file" ADD CONSTRAINT "import_execution_file_session_id_execution_id_fkey" FOREIGN KEY ("session_id", "execution_id") REFERENCES "import_execution"("session_id", "id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "import_execution_file" ADD CONSTRAINT "import_execution_file_session_id_staging_item_id_fkey" FOREIGN KEY ("session_id", "staging_item_id") REFERENCES "staging_item"("session_id", "id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "import_execution_file" ADD CONSTRAINT "import_execution_file_file_id_fkey" FOREIGN KEY ("file_id") REFERENCES "file"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "resource_entry" ADD CONSTRAINT "resource_entry_manifest_id_fkey" FOREIGN KEY ("manifest_id") REFERENCES "resource_manifest"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "resource_entry" ADD CONSTRAINT "resource_entry_file_id_fkey" FOREIGN KEY ("file_id") REFERENCES "file"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "upload_batch" ADD CONSTRAINT "upload_batch_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "upload_session"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "staging_item" ADD CONSTRAINT "staging_item_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "staging_session"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "upload_item" ADD CONSTRAINT "upload_item_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "upload_session"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "staging_item" ADD CONSTRAINT "staging_item_session_id_parent_id_fkey" FOREIGN KEY ("session_id", "parent_id") REFERENCES "staging_item"("session_id", "id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "upload_item" ADD CONSTRAINT "upload_item_upload_batch_id_fkey" FOREIGN KEY ("upload_batch_id") REFERENCES "upload_batch"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "staging_item" ADD CONSTRAINT "staging_item_session_id_derivation_id_fkey" FOREIGN KEY ("session_id", "derivation_id") REFERENCES "staging_derivation"("session_id", "id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "upload_item" ADD CONSTRAINT "upload_item_parent_id_fkey" FOREIGN KEY ("parent_id") REFERENCES "upload_item"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "staging_derivation" ADD CONSTRAINT "staging_derivation_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "staging_session"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "upload_item" ADD CONSTRAINT "upload_item_source_item_id_fkey" FOREIGN KEY ("source_item_id") REFERENCES "upload_item"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "staging_derivation" ADD CONSTRAINT "staging_derivation_session_id_source_item_id_fkey" FOREIGN KEY ("session_id", "source_item_id") REFERENCES "staging_item"("session_id", "id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "upload_item" ADD CONSTRAINT "upload_item_file_id_fkey" FOREIGN KEY ("file_id") REFERENCES "file"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "staging_protection" ADD CONSTRAINT "staging_protection_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "staging_session"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "upload_plan" ADD CONSTRAINT "upload_plan_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "upload_session"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "staging_protection" ADD CONSTRAINT "staging_protection_session_id_item_id_fkey" FOREIGN KEY ("session_id", "item_id") REFERENCES "staging_item"("session_id", "id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "upload_execution" ADD CONSTRAINT "upload_execution_plan_id_fkey" FOREIGN KEY ("plan_id") REFERENCES "upload_plan"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "upload_batch" ADD CONSTRAINT "upload_batch_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "staging_session"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "upload_batch_item" ADD CONSTRAINT "upload_batch_item_session_id_batch_id_fkey" FOREIGN KEY ("session_id", "batch_id") REFERENCES "upload_batch"("session_id", "id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "upload_batch_item" ADD CONSTRAINT "upload_batch_item_session_id_item_id_fkey" FOREIGN KEY ("session_id", "item_id") REFERENCES "staging_item"("session_id", "id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "upload_transfer" ADD CONSTRAINT "upload_transfer_batch_item_id_fkey" FOREIGN KEY ("batch_item_id") REFERENCES "upload_batch_item"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

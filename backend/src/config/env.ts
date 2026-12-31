@@ -22,7 +22,7 @@ const envSchema = z.object({
 
     STORAGE_PATH: z.string().default("./storage"),
     TMP_PATH: z.string().default("./tmp"),
-    UPLOAD_SESSION_IDLE_MINUTES: z.coerce
+    STAGING_SESSION_IDLE_MINUTES: z.coerce
         .number()
         .int()
         .min(1)
@@ -59,6 +59,6 @@ export const env = {
     storage: {
         path: parsedEnv.STORAGE_PATH,
         tmpPath: parsedEnv.TMP_PATH,
-        uploadIdleMinutes: parsedEnv.UPLOAD_SESSION_IDLE_MINUTES,
+        stagingIdleMinutes: parsedEnv.STAGING_SESSION_IDLE_MINUTES,
     },
 };
