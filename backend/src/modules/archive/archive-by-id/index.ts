@@ -1,8 +1,5 @@
-import {
-    archiveByIdBatchRouter,
-    archiveByIdRouter,
-} from "./archive-by-id.handler.js";
+import { archiveByIdRouter } from "./archive-by-id.handler.js";
 
 export const capability = {
-    routes: [archiveByIdBatchRouter, archiveByIdRouter],
+    routes: [archiveByIdRouter],
 };

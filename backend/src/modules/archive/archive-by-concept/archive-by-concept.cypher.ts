@@ -1,32 +1,58 @@
-import { hasArchivePlacement } from "#app/modules/graph/cypher/archive.js";
+import { isVisibleArchive } from "#app/modules/graph/cypher/archive.js";
+import {
+    isVisibleConcept,
+    isVisibleStatement,
+    matchDirectConcept,
+    matchStatementConcept,
+} from "#app/modules/graph/cypher/concept.js";
 
 export const query = `
-    MATCH (c:Concept) WHERE c.id IN $conceptIdList
+    UNWIND $conceptIdList AS conceptId
 
-    OPTIONAL MATCH (a1:Archive)-[:WITH]->(s1)-[:WITH]->(c)
-    WHERE NOT s1:Delete
+    MATCH (c:Concept {id: conceptId})
+    WHERE ${isVisibleConcept("c", "ch")}
 
-    WITH c, collect(DISTINCT a1) AS withArchiveList
+    CALL (c) {
+        MATCH ${matchDirectConcept("a", "c")}
+        WHERE a:Archive
+        RETURN a
 
-    OPTIONAL MATCH (a2:Archive)-[:WITH]->(s2)-[:ABOUT_KEY]->(c)
-    WHERE NOT s2:Delete
+        UNION ALL
 
-    WITH c, withArchiveList,
-        collect(DISTINCT a2) AS keyArchiveList
+        MATCH ${matchStatementConcept("a", "s", "c", true)}
+        WHERE a:Archive
+            AND ${isVisibleStatement("s", {
+                key: "key",
+                keyState: "keyState",
+                value: "value",
+                valueState: "valueState",
+            })}
+        RETURN a
+    }
 
-    OPTIONAL MATCH (a3:Archive)-[:HAS_CONCEPT]->(c)
-    WHERE NOT a3:Delete
+    WITH DISTINCT a
+    WHERE ${isVisibleArchive("a", "parent", "placement")}
 
-    WITH withArchiveList, keyArchiveList,
-        collect(DISTINCT a3) AS hasConceptList
+    WITH a ORDER BY a.id
+    WITH collect(a) AS archiveNodeList
 
-    WITH withArchiveList + keyArchiveList + hasConceptList AS candidateArchiveList
+    WITH size(archiveNodeList) AS total,
+        archiveNodeList[$offset..$end] AS pageNodeList
 
-    UNWIND candidateArchiveList AS archive
+    CALL (pageNodeList) {
+        UNWIND pageNodeList AS a
 
-    WITH DISTINCT archive
-    WHERE ${hasArchivePlacement("archive", "parent", "r", "showDeleted")}
+        OPTIONAL MATCH (a)-[h:HAS_STATE]->(state:EntityState)
+        WHERE h.validToRevision IS NULL
 
-    WITH archive ORDER BY archive.id
-    RETURN collect(archive.id) AS archiveList
+        WITH a, collect(state.id) AS stateIdList
+        ORDER BY a.id
+
+        RETURN collect({
+            archiveId: a.id,
+            stateIdList: stateIdList
+        }) AS archiveList
+    }
+
+    RETURN total, archiveList
 `;

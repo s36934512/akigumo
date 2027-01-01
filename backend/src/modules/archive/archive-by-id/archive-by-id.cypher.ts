@@ -1,59 +1,105 @@
+import { isVisibleArchive } from "#app/modules/graph/cypher/archive.js";
 import {
-    hasArchivePlacement,
-    isActiveContains,
-} from "#app/modules/graph/cypher/archive.js";
-import {
+    isVisibleConcept,
+    isVisibleStatement,
     matchDirectConcept,
-    matchValueConcept,
+    matchStatementConcept,
 } from "#app/modules/graph/cypher/concept.js";
+import { isActiveNode } from "#app/modules/graph/cypher/node.js";
 
 export const query = `
-    UNWIND $archiveList AS item
-    MATCH (a:Archive { id: item.archiveId })
+    UNWIND range(0, size($archiveIdList) - 1) AS idx
 
-    WHERE ${hasArchivePlacement("a", "parent", "r")}
-        OR (
-            item.showDeleted
-            AND ${hasArchivePlacement("a", "parent", "r", "deleted")}
-            AND NOT ${hasArchivePlacement("a", "parent", "r")}
-        )
+    MATCH (a:Archive {id: $archiveIdList[idx]})-[h:HAS_STATE]->(state:EntityState)
+    WHERE ${isVisibleArchive("a", "parent", "placement")}
+        AND h.validToRevision IS NULL
 
-    OPTIONAL MATCH (a)-[:DISPLAY_AS]->(f:File)
+    CALL (a) {
+        OPTIONAL MATCH (a)-[cover:COVER]->(target:Archive:FileContainer)
+        WHERE NOT a:FileContainer
+            AND ${isVisibleArchive("target", "owner", "edge")}
+            AND cover.validToRevision IS NULL
+            AND cover.deletedAt IS NULL
 
-    OPTIONAL MATCH ${matchValueConcept("a", "s", "cp")}
-    WHERE NOT s:Delete AND NOT cp:Delete
+        WITH target, cover
+        ORDER BY cover.position, target.id
+        LIMIT 1
 
-    WITH a, f,
-        collect(DISTINCT
-            CASE
-                WHEN cp IS NOT NULL
-                THEN {conceptId: cp.id, type: s.type}
-            END
-        ) AS withConceptList
+        RETURN target AS firstCover
+    }
 
-    OPTIONAL MATCH ${matchDirectConcept("a", "c")}
-    WHERE NOT c:Delete
+    WITH idx, a, state,
+        CASE
+            WHEN a:FileContainer THEN a
+            ELSE firstCover
+        END AS container
 
-    WITH a, f, withConceptList,
-        collect(DISTINCT
-            CASE
-                WHEN c IS NOT NULL
-                THEN {conceptId: c.id, type: null}
-            END
-        ) AS hasConceptList
+    OPTIONAL MATCH (container)-[display:DISPLAY_AS]->(f:File)
+    WHERE display.validToRevision IS NULL
+        AND display.deletedAt IS NULL
 
     RETURN
         a.id AS archiveId,
+        state.id AS stateId,
+        a.createdAt AS createdAt,
+        CASE
+            WHEN a:FileContainer THEN 'FILE_CONTAINER'
+            ELSE 'ARCHIVE'
+        END AS type,
         f.id AS currentFileId,
+
         COLLECT {
-            MATCH (a:FileContainer)-[edge:CONTAINS]->(original:File)
-            WHERE ${isActiveContains("edge")} AND NOT EXISTS { (:File)-[:DERIVED]->(original) }
-            WITH original, coalesce(original = f, false) OR EXISTS { (original)-[:DERIVED]->(f) } AS current
-            ORDER BY current DESC, original.createdAt DESC, original.id
-            RETURN {fileId:original.id,name:original.originalName,current:current}
+            MATCH (a:FileContainer)-[version:DISPLAY_AS|DISPLAY_AS_HISTORY]->(file:File)
+            WHERE version.deletedAt IS NULL
+                AND (
+                    (
+                        type(version) = 'DISPLAY_AS'
+                        AND version.validToRevision IS NULL
+                    )
+                    OR (
+                        type(version) = 'DISPLAY_AS_HISTORY'
+                        AND version.validToRevision IS NOT NULL
+                    )
+                )
+
+            WITH version, file
+            ORDER BY version.validFromRevision DESC, file.id
+
+            RETURN {
+                fileId: file.id,
+                name: version.resourcePath,
+                current: type(version) = 'DISPLAY_AS'
+            } AS item
         } AS versionList,
-        [
-            item IN withConceptList + hasConceptList
-            WHERE item IS NOT NULL
-        ] AS conceptList
+
+        COLLECT {
+            MATCH ${matchStatementConcept("a", "s", "c")}
+            MATCH (s)-[:ABOUT_KEY]->(k:Concept)-[kh:HAS_STATE]->(ks:EntityState)
+            WHERE ${isVisibleStatement("s", {
+                key: "key",
+                keyState: "keyState",
+                value: "value",
+                valueState: "valueState",
+            })}
+                AND ${isVisibleConcept("c", "ch")}
+                AND ${isActiveNode("k")}
+                AND kh.validToRevision IS NULL
+
+            RETURN {
+                conceptId: c.id,
+                type: coalesce(s.type, ks.name)
+            } AS reference
+
+            UNION
+
+            MATCH ${matchDirectConcept("a", "c")}
+            WHERE ${isVisibleConcept("c", "ch")}
+
+            RETURN {
+                conceptId: c.id,
+                type: null
+            } AS reference
+        } AS conceptList
+
+    ORDER BY idx
 `;

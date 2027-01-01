@@ -6,60 +6,45 @@ import {
     ResponseSchema,
 } from "./archive-by-id.schema.js";
 
+const responses = {
+    200: {
+        content: {
+            "application/json": { schema: ResponseSchema },
+        },
+        description: "成功取得 Archive 結構。",
+    },
+    404: { description: "找不到指定的 Archive。" },
+    503: { description: "Archive 狀態或檔案投影不完整。" },
+};
+
 export const route = createRoute({
     method: "post",
     path: "/archive/id",
     summary: "取得 Archive 結構",
-    description: "根據 Archive ID 取得 Archive 詳細資料及其結構。",
+    description: "回傳指定的可見 Archive，未命中時回傳 404。",
     request: {
         body: {
+            required: true,
             content: {
-                "application/json": {
-                    schema: RequestSchema,
-                },
+                "application/json": { schema: RequestSchema },
             },
         },
     },
-    responses: {
-        200: {
-            content: {
-                "application/json": {
-                    schema: ResponseSchema,
-                },
-            },
-            description: "成功取得 Archive 結構。",
-        },
-        404: {
-            description: "找不到指定的 Archive。",
-        },
-    },
+    responses,
 });
 
 export const batchRoute = createRoute({
     method: "post",
     path: "/archive/id/batch",
     summary: "批次取得 Archive 結構",
-    description: "根據 Archive ID 取得 Archive 詳細資料及其結構。",
+    description: "依輸入順序回傳可見項目，全部未命中時回傳 404。",
     request: {
         body: {
+            required: true,
             content: {
-                "application/json": {
-                    schema: RequestBatchSchema,
-                },
+                "application/json": { schema: RequestBatchSchema },
             },
         },
     },
-    responses: {
-        200: {
-            content: {
-                "application/json": {
-                    schema: ResponseSchema,
-                },
-            },
-            description: "成功取得 Archive 結構。",
-        },
-        404: {
-            description: "找不到指定的 Archive。",
-        },
-    },
+    responses,
 });

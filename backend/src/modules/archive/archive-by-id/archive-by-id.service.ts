@@ -1,96 +1,77 @@
-import { z } from "zod";
-
+import { HTTPException } from "hono/http-exception";
 import { driver } from "#app/infrastructure/database/neo4j.js";
-import { prisma } from "#app/infrastructure/database/prisma.js";
-import { findCurrentFileFormatMap } from "#app/modules/archive/file-format.js";
-import { uniqueArray } from "#app/utils/array.js";
-
+import { findFileFormatMap } from "#app/modules/archive/file-format.js";
+import { ArchiveStructureSchema } from "../archive-query/list-archive/list-archive.graph-repository.js";
+import { findEntityStateByIdList } from "../archive-query/list-archive/list-archive.repository.js";
 import { query } from "./archive-by-id.cypher.js";
 import {
     type ArchiveById,
     ArchiveByIdResponseSchema,
+    ResponseSchema,
 } from "./archive-by-id.schema.js";
 
-export async function getArchiveListById(payload: ArchiveById[]) {
+const DetailSchema = ArchiveStructureSchema.omit({
+    placementId: true,
+    position: true,
+}).extend({
+    versionList: ArchiveByIdResponseSchema.shape.versionList.unwrap(),
+});
+
+export async function getArchiveListById(archiveList: ArchiveById[]) {
+    const archiveIdList = archiveList.map(({ archiveId }) => archiveId);
     const { records } = await driver.executeQuery(
         query,
-        {
-            archiveList: payload,
-        },
+        { archiveIdList },
         { database: "neo4j" },
     );
-
-    const structureList = records.map((record) => ({
-        archiveId: z.uuid().parse(record.get("archiveId")),
-        currentFileId: z.uuid().nullable().parse(record.get("currentFileId")),
-        versionList: ArchiveByIdResponseSchema.shape.versionList.parse(
-            record.get("versionList"),
-        ),
-        conceptList: z
-            .object({
-                conceptId: z.uuid(),
-                type: z.string().nullable(),
-            })
-            .array()
-            .parse(record.get("conceptList")),
-    }));
-
-    const archiveIdList = structureList.map(({ archiveId }) => archiveId);
-
-    const conceptIdList = uniqueArray(
-        structureList.flatMap(({ conceptList }) =>
-            conceptList.map(({ conceptId }) => conceptId),
-        ),
+    const parsed = DetailSchema.array().safeParse(
+        records.map((record) => record.toObject()),
     );
-
-    const [archiveList, conceptList, fileFormatMap] = await Promise.all([
-        prisma.archive.findMany({
-            where: {
-                id: { in: archiveIdList },
-            },
-        }),
-        prisma.concept.findMany({
-            where: {
-                id: { in: conceptIdList },
-            },
-            omit: {
-                systemMetadata: true,
-            },
-        }),
-        findCurrentFileFormatMap(structureList),
+    if (
+        !parsed.success ||
+        new Set(parsed.data.map((item) => item.archiveId)).size !==
+            records.length
+    ) {
+        throw new HTTPException(503, { message: "ARCHIVE_PROJECTION_STALE" });
+    }
+    const structureList = parsed.data;
+    const [stateList, formatMap] = await Promise.all([
+        findEntityStateByIdList(structureList.map((item) => item.stateId)),
+        findFileFormatMap(
+            structureList.flatMap((item) =>
+                item.currentFileId ? [item.currentFileId] : [],
+            ),
+        ),
     ]);
-
-    const archiveMap = new Map(
-        archiveList.map((archive) => [archive.id, archive]),
+    const stateMap = new Map(stateList.map((state) => [state.id, state]));
+    return ResponseSchema.parse(
+        structureList.map((item) => {
+            const state = stateMap.get(item.stateId);
+            const currentFileFormat = item.currentFileId
+                ? formatMap.get(item.currentFileId)
+                : null;
+            if (!state || currentFileFormat === undefined) {
+                throw new HTTPException(503, {
+                    message: "ARCHIVE_PROJECTION_STALE",
+                });
+            }
+            return {
+                archive: {
+                    id: item.archiveId,
+                    type: item.type,
+                    name: state.name,
+                    description: state.description,
+                    metadata: state.metadata,
+                    createdAt: item.createdAt.toISOString(),
+                    updatedAt: state.createdAt.toISOString(),
+                },
+                currentFileId: item.currentFileId,
+                currentFileFormat,
+                ...(item.type === "FILE_CONTAINER" && {
+                    versionList: item.versionList,
+                }),
+                conceptList: item.conceptList,
+            };
+        }),
     );
-
-    const conceptMap = new Map(
-        conceptList.map((concept) => [concept.id, concept]),
-    );
-
-    return structureList.flatMap((structure) => {
-        const archive = archiveMap.get(structure.archiveId);
-
-        if (!archive) return [];
-
-        return [
-            {
-                archive,
-                currentFileId: structure.currentFileId,
-                currentFileFormat: structure.currentFileId
-                    ? fileFormatMap.get(structure.currentFileId)
-                    : undefined,
-                ...(archive.type === "FILE_CONTAINER"
-                    ? { versionList: structure.versionList ?? [] }
-                    : {}),
-                conceptList: structure.conceptList.flatMap(
-                    ({ conceptId, type }) => {
-                        const concept = conceptMap.get(conceptId);
-
-                        return concept ? [{ concept, type }] : [];
-                    },
-                ),
-            },
-        ];
-    });
 }

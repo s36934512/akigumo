@@ -1,22 +1,23 @@
 import { z } from "zod";
 
 import {
-    ArchiveModelSchema,
-    ConceptModelSchema,
-} from "#app/generated/zod/schemas/index.js";
-import { ArchiveFileFormatSchema } from "#app/modules/archive/schema/index.js";
+    ArchiveConceptReferenceSchema,
+    ArchiveFileFormatSchema,
+    ArchiveSchema,
+} from "#app/modules/archive/schema/index.js";
 
-export const ArchiveByIdSchema = z.object({
-    archiveId: z.uuid(),
-    showDeleted: z.boolean().default(false),
+export const ArchiveByIdSchema = z.strictObject({
+    archiveId: z.uuid().toLowerCase(),
 });
 
 export type ArchiveById = z.infer<typeof ArchiveByIdSchema>;
 
 export const ArchiveByIdResponseSchema = z.object({
-    archive: ArchiveModelSchema,
+    archive: ArchiveSchema,
+
     currentFileId: z.uuid().nullable(),
-    currentFileFormat: ArchiveFileFormatSchema.optional(),
+    currentFileFormat: ArchiveFileFormatSchema.nullable(),
+
     versionList: z
         .object({
             fileId: z.uuid(),
@@ -25,22 +26,21 @@ export const ArchiveByIdResponseSchema = z.object({
         })
         .array()
         .optional(),
-    conceptList: z
-        .object({
-            concept: ConceptModelSchema,
-            type: z.string().nullable(),
-        })
-        .array(),
+
+    conceptList: ArchiveConceptReferenceSchema.array(),
 });
 
-export const RequestSchema = ArchiveByIdSchema.strict();
+export const RequestSchema = ArchiveByIdSchema;
 
 export const RequestBatchSchema = ArchiveByIdSchema.array()
     .min(1)
     .refine(
         (list) =>
-            new Set(list.map((item) => item.archiveId)).size === list.length,
-        { message: "Archive ID 不可重複" },
+            new Set(list.map(({ archiveId }) => archiveId)).size ===
+            list.length,
+        {
+            message: "Archive ID 不可重複",
+        },
     );
 
 export const ResponseSchema = ArchiveByIdResponseSchema.array();
