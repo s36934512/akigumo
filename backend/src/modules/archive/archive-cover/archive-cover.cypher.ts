@@ -1,39 +1,72 @@
 import {
     isActiveContains,
-    isWorkCollectionOrSeries,
+    isVisibleArchive,
 } from "#app/modules/graph/cypher/archive.js";
-
-const imageProjection = `
-    RETURN {containerId:container.id, name:coalesce(container.name, container.id), fileIdList:
-        COLLECT {
-            MATCH (container)-[edge:CONTAINS]->(file:File)
-            WHERE ${isActiveContains("edge")}
-            RETURN file.id AS fileId
-            ORDER BY EXISTS { MATCH (container)-[:DISPLAY_AS]->(file) } DESC,
-                file.createdAt DESC, file.id
-        }} AS item
-`;
+import { isActiveNode } from "#app/modules/graph/cypher/node.js";
 
 const ownerMatch = `
     MATCH (owner:Archive {id:$archiveId})
-    WHERE ${isWorkCollectionOrSeries("owner")}
+    WHERE NOT owner:FileContainer
+        AND ${isVisibleArchive("owner", "parent", "placement")}
+`;
+
+const imageMatch = `
+    MATCH (container)-[h:HAS_STATE]->(state:EntityState)
+    WHERE h.validToRevision IS NULL
+
+    MATCH (container)-[display:DISPLAY_AS]->(file:File)
+    WHERE display.validToRevision IS NULL
+        AND display.deletedAt IS NULL
+`;
+
+const imageProjection = `
+    {
+        containerId: container.id,
+        name: coalesce(state.name, container.id),
+        fileId: file.id
+    }
 `;
 
 export const readCover = `
     ${ownerMatch}
+
     RETURN COLLECT {
-        MATCH (owner)-[cover:COVER]->(container:FileContainer)
-        WITH container, cover ORDER BY cover.position, container.id
-        ${imageProjection}
-    } AS imageList
+        MATCH (owner)-[cover:COVER]->(container:Archive:FileContainer)
+        WHERE cover.validToRevision IS NULL
+            AND cover.deletedAt IS NULL
+            AND ${isVisibleArchive("container", "containerParent", "containerPlacement")}
+
+        ${imageMatch}
+
+        WITH container, state, file, cover
+        ORDER BY cover.position, container.id
+
+        RETURN ${imageProjection} AS item
+    } AS coverList
 `;
 
-// Only the editor needs a list of selectable descendants.
 export const readCandidates = `
     ${ownerMatch}
-    MATCH path=(owner)-[:CONTAINS*1..]->(container:Archive:FileContainer)
-    WHERE all(edge IN relationships(path) WHERE ${isActiveContains("edge")})
-    WITH container, min([edge IN relationships(path) | [edge.position, endNode(edge).id]]) AS placement
-    ORDER BY placement
-    ${imageProjection}
+
+    MATCH path =
+        (owner)-[:CONTAINS*1..]->(container:Archive:FileContainer)
+    WHERE all(edge IN relationships(path)
+        WHERE ${isActiveContains("edge")}
+    )
+        AND all(node IN nodes(path)
+            WHERE ${isActiveNode("node")}
+        )
+
+    WITH container,
+        min([
+            edge IN relationships(path) |
+            [edge.position, endNode(edge).id]
+        ]) AS placement
+
+    ${imageMatch}
+
+    WITH container, state, file, placement
+    ORDER BY placement, container.id
+
+    RETURN ${imageProjection} AS item
 `;
