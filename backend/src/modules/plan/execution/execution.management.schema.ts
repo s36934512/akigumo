@@ -27,7 +27,7 @@ export const operationResponse = z.object({
     operationId: z.uuid(),
     type: z.string(),
     status: z.enum(["PENDING", "RUNNING", "FAILED", "SUCCEEDED"]),
-    attemptCount: z.number().int().nonnegative(),
+    attemptCount: z.int().nonnegative(),
     startedAt: z.iso.datetime().nullable(),
     finishedAt: z.iso.datetime().nullable(),
     result: JsonValueSchema,
@@ -36,10 +36,10 @@ export const operationResponse = z.object({
 
 export const executionProgressResponse = z.object({
     execution: executionResponse,
-    operationCount: z.number().int().nonnegative(),
-    completedCount: z.number().int().nonnegative(),
-    failedCount: z.number().int().nonnegative(),
-    pendingCount: z.number().int().nonnegative(),
-    runningCount: z.number().int().nonnegative(),
+    operationCount: z.int().nonnegative(),
+    completedCount: z.int().nonnegative(),
+    failedCount: z.int().nonnegative(),
+    pendingCount: z.int().nonnegative(),
+    runningCount: z.int().nonnegative(),
     operations: operationResponse.array(),
 });

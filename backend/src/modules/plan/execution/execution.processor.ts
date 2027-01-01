@@ -7,60 +7,32 @@ import {
 } from "#app/infrastructure/database/prisma.js";
 import { defineProcessor, type Task } from "#app/kernel/index.js";
 
-import { CompiledImportPlanSchema } from "../plan.compiled.schema.js";
+import { claimExecutionStep } from "./execution.claim.js";
 import { dispatchImportOperation } from "./execution.dispatch.js";
+import { lockExecutionStep } from "./execution.lock.js";
 import {
-    lockExecutionStaging,
     releaseExecutionResources,
     requireExecutionResources,
 } from "./execution.resources.js";
 import {
     type ExecutionStep,
-    operationProgressType,
+    IMPORT_EXECUTION_STEP,
+    IMPORT_OPERATION_PROGRESS_TYPE,
     progressSchema,
-    publicationKeySchema,
     type StepResult,
-    stepOperation,
     stepSchema,
 } from "./execution.schema.js";
 
-async function lockStep(
-    tx: PrismaTypes.TransactionClient,
-    task: Task<ExecutionStep>,
-) {
-    const { outboxId, processingId } = task.metadata;
-    const { workflowId } = task.context;
-    const { executionId } = task.payload;
+const DEFAULT_OPERATION_TIMEOUT_MS = 30_000;
+const OPERATION_TIMEOUT_BUFFER_MS = 5_000;
 
-    await lockExecutionStaging(tx, executionId);
-
-    const owned = await tx.$queryRaw<unknown[]>`
-        SELECT id FROM outbox 
-        WHERE id = ${outboxId} 
-            AND workflow_id = ${workflowId}::uuid
-            AND processing_id = ${processingId}::uuid 
-            AND status = 'PROCESSING' 
-        FOR UPDATE
-    `;
-
-    if (!owned.length) {
-        throw new Error("Import step no longer owns its Outbox");
-    }
-
-    await tx.$queryRaw`
-        SELECT id FROM import_execution 
-        WHERE id = ${executionId}::uuid 
-        FOR UPDATE
-    `;
-}
-
-function completedStep(
+function getCompletedStep(
     step: ExecutionStep,
-    count: number,
+    operationCount: number,
 ): Exclude<StepResult, { status: "PUBLISH" }> {
     const index = step.index + 1;
 
-    return index === count
+    return index === operationCount
         ? { status: "SUCCEEDED" }
         : {
               status: "CONTINUE",
@@ -71,154 +43,82 @@ function completedStep(
           };
 }
 
-async function claimStep(task: Task<ExecutionStep>) {
-    const { executionId, index } = task.payload;
-
-    return prisma.$transaction(async (tx) => {
-        await lockStep(tx, task);
-
-        const execution = await tx.importExecution.findUniqueOrThrow({
-            where: { id: executionId },
-        });
-
-        if (execution.workflowId !== task.context.workflowId) {
-            return { error: "SUPERSEDED_ATTEMPT" };
-        }
-
-        const compiledPlan = CompiledImportPlanSchema.parse(
-            execution.compiledPlan,
-        );
-        const { sessionId, operationList } = compiledPlan;
-
-        if (sessionId !== execution.sessionId) {
-            throw new Error("IMPORT_SESSION_MISMATCH");
-        }
-
-        if (execution.status === "CANCELLED") {
-            return { cancelled: true };
-        }
-
-        const operation = operationList[index];
-
-        if (!operation) {
-            throw new Error("Invalid import step");
-        }
-
-        const where = {
-            id: operation.operationId,
+async function getDependencyResultMap(
+    tx: PrismaTypes.TransactionClient,
+    executionId: string,
+    dependencyIdList: string[],
+): Promise<Map<string, JSONType>> {
+    const dependencyList = await tx.workflowState.findMany({
+        where: {
             correlationId: executionId,
-            workflowType: operationProgressType,
-        };
-
-        const row = await tx.workflowState.findUniqueOrThrow({ where });
-
-        const progress = progressSchema.parse(row.data);
-
-        if (row.status === "SUCCEEDED") {
-            return {
-                completed: completedStep(task.payload, operationList.length),
-            };
-        }
-
-        await requireExecutionResources(tx, executionId, compiledPlan);
-
-        if (execution.status === "CANCEL_REQUESTED") {
-            await tx.importExecution.update({
-                where: { id: execution.id },
-                data: {
-                    status: "CANCELLED",
-                    finishedAt: new Date(),
-                },
-            });
-
-            await releaseExecutionResources(tx, executionId, sessionId);
-
-            return { cancelled: true };
-        }
-
-        if (execution.status !== "PENDING" && execution.status !== "RUNNING") {
-            return { error: progress.error ?? execution.status };
-        }
-
-        const processingId = task.metadata.processingId;
-
-        if (
-            row.status !== "RUNNING" ||
-            progress.processingId !== processingId
-        ) {
-            const startedAt = new Date();
-
-            await tx.importExecution.update({
-                where: { id: executionId },
-                data: {
-                    status: "RUNNING",
-                    startedAt: execution.startedAt ?? startedAt,
-                },
-            });
-
-            await tx.workflowState.update({
-                where,
-                data: {
-                    status: "RUNNING",
-                    data: {
-                        attemptCount: progress.attemptCount + 1,
-                        processingId,
-                        startedAt: startedAt.toISOString(),
-                        finishedAt: null,
-                        error: null,
-                        result: null,
-                    },
-                },
-            });
-        }
-
-        return {
-            operation,
-            plan: compiledPlan,
-            sessionId,
-            where,
-            count: operationList.length,
-        };
+            workflowType: IMPORT_OPERATION_PROGRESS_TYPE,
+            id: { in: dependencyIdList },
+            status: "SUCCEEDED",
+        },
+        select: {
+            id: true,
+            data: true,
+        },
     });
+
+    return new Map(
+        dependencyList.map((dependency) => [
+            dependency.id,
+            progressSchema.parse(dependency.data).result,
+        ]),
+    );
 }
 
 async function processExecutionStep(
     task: Task<ExecutionStep>,
 ): Promise<StepResult> {
-    const claim = await claimStep(task);
+    const claim = await claimExecutionStep(task);
 
-    if (claim.completed) {
-        return claim.completed;
+    switch (claim.status) {
+        case "COMPLETED":
+            return getCompletedStep(task.payload, claim.operationCount);
+
+        case "CANCELLED":
+            return { status: "CANCELLED" };
+
+        case "FAILED":
+            return {
+                status: "FAILED",
+                error: claim.error,
+            };
+
+        case "CLAIMED":
+            break;
     }
 
-    if (claim.cancelled) {
-        return { status: "CANCELLED" };
-    }
-    if (!claim.operation) {
-        return { status: "FAILED", error: claim.error ?? "STALE_OPERATION" };
-    }
+    const { operation, plan, sessionId, where, operationCount } = claim;
 
-    const { operation, sessionId, where, count } = claim;
     const { executionId } = task.payload;
+
     const timeout =
         operation.type.startsWith("FILE_") ||
         operation.type.startsWith("MANIFEST_")
             ? kernelConfig.processingLeaseTimeoutMinutes * 60_000
-            : 30_000;
+            : DEFAULT_OPERATION_TIMEOUT_MS;
 
-    // Keep the claim durable across crashes. Serialize duplicates through result commit.
+    // Keep the claim durable across crashes.
+    // Serialize duplicates through result commit.
     return prisma.$transaction(
         async (tx): Promise<StepResult> => {
-            const signal = AbortSignal.timeout(timeout - 5_000);
+            const signal = AbortSignal.timeout(
+                timeout - OPERATION_TIMEOUT_BUFFER_MS,
+            );
 
-            await lockStep(tx, task);
+            await lockExecutionStep(tx, task);
 
-            const row = await tx.workflowState.findUniqueOrThrow({ where });
+            const row = await tx.workflowState.findUniqueOrThrow({
+                where,
+            });
 
             const progress = progressSchema.parse(row.data);
 
             if (row.status === "SUCCEEDED") {
-                return completedStep(task.payload, count);
+                return getCompletedStep(task.payload, operationCount);
             }
 
             if (
@@ -262,29 +162,13 @@ async function processExecutionStep(
                 throw new Error("IMPORT_EXECUTION_NOT_RUNNING");
             }
 
-            await requireExecutionResources(tx, executionId, claim.plan);
+            await requireExecutionResources(tx, executionId, plan);
 
-            const dependencyList = await tx.workflowState.findMany({
-                where: {
-                    correlationId: executionId,
-                    workflowType: operationProgressType,
-                    id: { in: operation.dependencyIdList },
-                    status: "SUCCEEDED",
-                },
-                select: {
-                    id: true,
-                    data: true,
-                },
-            });
-
-            const dependencyResultMap = new Map<string, JSONType>();
-
-            for (const dependency of dependencyList) {
-                dependencyResultMap.set(
-                    dependency.id,
-                    progressSchema.parse(dependency.data).result,
-                );
-            }
+            const dependencyResultMap = await getDependencyResultMap(
+                tx,
+                executionId,
+                operation.dependencyIdList,
+            );
 
             const outcome = operation.dependencyIdList.every((id) =>
                 dependencyResultMap.has(id),
@@ -294,17 +178,21 @@ async function processExecutionStep(
                       signal,
                       executionId,
                       sessionId,
-                      plan: claim.plan,
+                      plan,
                       operation,
                       dependencyResultMap,
                   })
-                : { result: null, error: "DEPENDENCY_NOT_SUCCEEDED" };
+                : {
+                      result: null,
+                      error: "DEPENDENCY_NOT_SUCCEEDED",
+                  };
 
-            if (operation.type === "GRAPH_PUBLISH" && !outcome.error) {
-                // The step only prepared the intent. The Python result completes this operation.
+            if ("key" in outcome && outcome.key) {
+                // The step only prepared the intent.
+                // The Python result completes this operation.
                 return {
                     status: "PUBLISH",
-                    key: publicationKeySchema.parse(outcome.result),
+                    key: outcome.key,
                 };
             }
 
@@ -324,8 +212,11 @@ async function processExecutionStep(
             });
 
             const result: StepResult = outcome.error
-                ? { status: "FAILED", error: outcome.error }
-                : completedStep(task.payload, count);
+                ? {
+                      status: "FAILED",
+                      error: outcome.error,
+                  }
+                : getCompletedStep(task.payload, operationCount);
 
             if (result.status !== "CONTINUE") {
                 await tx.importExecution.update({
@@ -351,7 +242,7 @@ async function processExecutionStep(
 }
 
 export const executionProcessor = defineProcessor(
-    stepOperation,
+    IMPORT_EXECUTION_STEP,
     stepSchema,
     processExecutionStep,
 );

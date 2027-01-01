@@ -9,47 +9,157 @@ import {
 
 import type { CompiledImportPlan } from "../plan.compiled.schema.js";
 
-export const executionResourceType = "IMPORT_EXECUTION_RESOURCE";
+export const IMPORT_EXECUTION_RESOURCE = "IMPORT_EXECUTION_RESOURCE";
 
-type ProtectedResourceType = "FILE" | "RESOURCE_MANIFEST" | "ENTITY_STATE";
+const protectedResourceTypeSchema = z.enum([
+    "FILE",
+    "RESOURCE_MANIFEST",
+    "ENTITY_STATE",
+]);
 
-type ProtectedResource = {
-    type: ProtectedResourceType;
-    id: string;
-};
-
-const protectedResource = z.object({
-    type: z.enum(["FILE", "RESOURCE_MANIFEST", "ENTITY_STATE"]),
+const protectedResourceSchema = z.object({
+    type: protectedResourceTypeSchema,
     resourceId: z.uuid(),
 });
 
-async function loadProtectionKeys(
+type ProtectedResourceType = z.infer<typeof protectedResourceTypeSchema>;
+type ProtectedResource = z.infer<typeof protectedResourceSchema>;
+
+function getResourceKey(resource: ProtectedResource) {
+    return `${resource.type}/${resource.resourceId}`;
+}
+
+function getExecutionOwner(
+    sessionId: string,
+    executionId: string,
+): ProtectionOwner {
+    return {
+        sessionId,
+        ownerType: "EXECUTION",
+        ownerId: executionId,
+    };
+}
+
+async function getProtectionKeySet(
     tx: PrismaTypes.TransactionClient,
     executionId: string,
 ) {
     const resourceList = await tx.workflowState.findMany({
         where: {
             correlationId: executionId,
-            workflowType: executionResourceType,
+            workflowType: IMPORT_EXECUTION_RESOURCE,
             status: "PROTECTED",
         },
-        select: { data: true },
+        select: {
+            data: true,
+        },
     });
 
     return new Set(
-        resourceList.map(({ data }) => {
-            const resource = protectedResource.parse(data);
-
-            return `${resource.type}/${resource.resourceId}`;
-        }),
+        resourceList.map(({ data }) =>
+            getResourceKey(protectedResourceSchema.parse(data)),
+        ),
     );
 }
 
-function executionOwner(
-    sessionId: string,
-    executionId: string,
-): ProtectionOwner {
-    return { sessionId, ownerType: "EXECUTION", ownerId: executionId };
+function collectExecutionResources(plan: CompiledImportPlan) {
+    const resourceMap = new Map<string, ProtectedResource>();
+    const targetSet = new Set<string | null>([null]);
+
+    const addResource = (type: ProtectedResourceType, resourceId: string) => {
+        const resource = { type, resourceId };
+
+        resourceMap.set(getResourceKey(resource), resource);
+    };
+
+    for (const operation of plan.operationList) {
+        const { input } = operation;
+
+        for (const condition of operation.preconditions) {
+            if (condition.type === "STAGING_ITEM_READY") {
+                targetSet.add(condition.stagingItemId);
+            }
+
+            if (condition.type === "FILE_AVAILABLE") {
+                addResource("FILE", condition.fileId);
+            }
+        }
+
+        if ("entries" in input) {
+            for (const entry of input.entries) {
+                addResource("FILE", entry.fileId);
+            }
+        }
+
+        switch (input.type) {
+            case "FILE_CREATE":
+            case "FILE_REUSE":
+            case "FILE_RESTORE":
+                addResource("FILE", input.fileId);
+
+                for (const source of input.sourceList) {
+                    targetSet.add(source.stagingItemId);
+
+                    if (source.origin === "EXTRACTION") {
+                        targetSet.add(source.sourceItemId);
+                    }
+                }
+
+                break;
+
+            case "MANIFEST_CREATE":
+            case "MANIFEST_REUSE":
+                addResource("RESOURCE_MANIFEST", input.manifestId);
+
+                break;
+
+            case "MANIFEST_PATCH":
+                addResource("RESOURCE_MANIFEST", input.baseManifestId);
+
+                addResource("RESOURCE_MANIFEST", input.manifestId);
+
+                break;
+
+            case "ENTITY_STATE_PREPARE":
+                addResource("ENTITY_STATE", input.stateId);
+
+                break;
+
+            case "GRAPH_PUBLISH":
+                for (const definition of input.definitions) {
+                    addResource("ENTITY_STATE", definition.stateId);
+
+                    if (definition.type === "FILE_CONTAINER") {
+                        addResource("FILE", definition.content.fileId);
+
+                        if (definition.content.resource) {
+                            addResource(
+                                "RESOURCE_MANIFEST",
+                                definition.content.resource.manifestId,
+                            );
+                        }
+                    }
+                }
+
+                for (const update of input.contentUpdates) {
+                    addResource("FILE", update.content.fileId);
+
+                    if (update.content.resource) {
+                        addResource(
+                            "RESOURCE_MANIFEST",
+                            update.content.resource.manifestId,
+                        );
+                    }
+                }
+
+                break;
+        }
+    }
+
+    return {
+        resourceList: [...resourceMap.values()],
+        targetList: [...targetSet],
+    };
 }
 
 export async function lockExecutionStaging(
@@ -63,107 +173,8 @@ export async function lockExecutionStaging(
 
     await stagingProtection.lockOwner(
         tx,
-        executionOwner(sessionId, executionId),
+        getExecutionOwner(sessionId, executionId),
     );
-}
-
-function collectExecutionResources(
-    executionId: string,
-    plan: CompiledImportPlan,
-) {
-    const resourceMap = new Map<string, ProtectedResource>();
-
-    const add = (type: ProtectedResourceType, id: string) =>
-        resourceMap.set(`${type}/${id}`, { type, id });
-
-    const targetSet = new Set<string | null>([null]);
-
-    for (const operation of plan.operationList) {
-        const { input } = operation;
-
-        for (const condition of operation.preconditions) {
-            if (condition.type === "STAGING_ITEM_READY") {
-                targetSet.add(condition.stagingItemId);
-            }
-
-            if (condition.type === "FILE_AVAILABLE") {
-                add("FILE", condition.fileId);
-            }
-        }
-
-        if ("entries" in input) {
-            for (const entry of input.entries) {
-                add("FILE", entry.fileId);
-            }
-        }
-
-        switch (input.type) {
-            case "FILE_CREATE":
-            case "FILE_REUSE":
-            case "FILE_RESTORE":
-                add("FILE", input.fileId);
-
-                for (const source of input.sourceList) {
-                    targetSet.add(source.stagingItemId);
-
-                    if (source.origin === "EXTRACTION") {
-                        targetSet.add(source.sourceItemId);
-                    }
-                }
-                break;
-            case "MANIFEST_CREATE":
-            case "MANIFEST_REUSE":
-                add("RESOURCE_MANIFEST", input.manifestId);
-                break;
-            case "MANIFEST_PATCH":
-                add("RESOURCE_MANIFEST", input.baseManifestId);
-                add("RESOURCE_MANIFEST", input.manifestId);
-                break;
-            case "ENTITY_STATE_PREPARE":
-                add("ENTITY_STATE", input.stateId);
-                break;
-            case "GRAPH_PUBLISH":
-                for (const definition of input.definitions) {
-                    add("ENTITY_STATE", definition.stateId);
-
-                    if (definition.type === "FILE_CONTAINER") {
-                        add("FILE", definition.content.fileId);
-
-                        if (definition.content.resource) {
-                            add(
-                                "RESOURCE_MANIFEST",
-                                definition.content.resource.manifestId,
-                            );
-                        }
-                    }
-                }
-
-                for (const update of input.contentUpdates) {
-                    add("FILE", update.content.fileId);
-
-                    if (update.content.resource) {
-                        add(
-                            "RESOURCE_MANIFEST",
-                            update.content.resource.manifestId,
-                        );
-                    }
-                }
-                break;
-        }
-    }
-
-    const resourceList = [...resourceMap.values()].map((resource) => ({
-        correlationId: executionId,
-        workflowType: executionResourceType,
-        status: "PROTECTED",
-        data: {
-            executionId,
-            type: resource.type,
-            resourceId: resource.id,
-        },
-    }));
-
-    return { resourceList, targetList: [...targetSet] };
 }
 
 export async function protectExecutionResources(
@@ -171,14 +182,11 @@ export async function protectExecutionResources(
     executionId: string,
     plan: CompiledImportPlan,
 ) {
-    const { resourceList, targetList } = collectExecutionResources(
-        executionId,
-        plan,
-    );
+    const { resourceList, targetList } = collectExecutionResources(plan);
 
     await stagingProtection.acquire(
         tx,
-        executionOwner(plan.sessionId, executionId),
+        getExecutionOwner(plan.sessionId, executionId),
         targetList,
     );
 
@@ -188,14 +196,48 @@ export async function protectExecutionResources(
         targetList.filter((id) => id !== null),
     );
 
-    const protectedSet = await loadProtectionKeys(tx, executionId);
+    const protectedKeySet = await getProtectionKeySet(tx, executionId);
 
-    const missingList = resourceList.filter(
-        ({ data }) => !protectedSet.has(`${data.type}/${data.resourceId}`),
+    const missingResourceList = resourceList.filter(
+        (resource) => !protectedKeySet.has(getResourceKey(resource)),
     );
 
-    if (missingList.length) {
-        await tx.workflowState.createMany({ data: missingList });
+    if (missingResourceList.length) {
+        await tx.workflowState.createMany({
+            data: missingResourceList.map((resource) => ({
+                correlationId: executionId,
+                workflowType: IMPORT_EXECUTION_RESOURCE,
+                status: "PROTECTED",
+                data: {
+                    executionId,
+                    ...resource,
+                },
+            })),
+        });
+    }
+}
+
+export async function requireExecutionResources(
+    tx: PrismaTypes.TransactionClient,
+    executionId: string,
+    plan: CompiledImportPlan,
+) {
+    const { resourceList, targetList } = collectExecutionResources(plan);
+
+    await stagingProtection.requireTargets(
+        tx,
+        getExecutionOwner(plan.sessionId, executionId),
+        targetList,
+    );
+
+    const protectedKeySet = await getProtectionKeySet(tx, executionId);
+
+    if (
+        resourceList.some(
+            (resource) => !protectedKeySet.has(getResourceKey(resource)),
+        )
+    ) {
+        throw new Error("EXECUTION_RESOURCE_PROTECTION_MISSING");
     }
 }
 
@@ -206,46 +248,20 @@ export async function releaseExecutionResources(
 ) {
     await stagingProtection.releaseOwner(
         tx,
-        executionOwner(sessionId, executionId),
+        getExecutionOwner(sessionId, executionId),
     );
 
     await tx.workflowState.deleteMany({
         where: {
             correlationId: executionId,
-            workflowType: executionResourceType,
+            workflowType: IMPORT_EXECUTION_RESOURCE,
             status: "PROTECTED",
         },
     });
 }
 
-export async function requireExecutionResources(
-    tx: PrismaTypes.TransactionClient,
-    executionId: string,
-    plan: CompiledImportPlan,
-) {
-    const { resourceList, targetList } = collectExecutionResources(
-        executionId,
-        plan,
-    );
-
-    await stagingProtection.requireTargets(
-        tx,
-        executionOwner(plan.sessionId, executionId),
-        targetList,
-    );
-
-    const protectedSet = await loadProtectionKeys(tx, executionId);
-
-    if (
-        resourceList.some(
-            ({ data }) => !protectedSet.has(`${data.type}/${data.resourceId}`),
-        )
-    ) {
-        throw new Error("EXECUTION_RESOURCE_PROTECTION_MISSING");
-    }
-}
-
-// The compiler schedules every file operation before manifests and archive publication.
+// The compiler schedules every file operation before manifests
+// and archive publication.
 export async function requireSavedFiles(
     tx: PrismaTypes.TransactionClient,
     executionId: string,

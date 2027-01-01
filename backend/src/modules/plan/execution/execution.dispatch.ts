@@ -1,49 +1,72 @@
 import { z } from "zod";
 
-import type { PrismaTypes } from "#app/infrastructure/database/prisma.js";
+import { logger } from "#app/infrastructure/logger/index.js";
+import { Prisma } from "#generated/prisma/client.js";
 
-import type {
-    CompiledImportPlan,
-    CompiledOperation,
-} from "../plan.compiled.schema.js";
+import { handlerMap } from "./execution.handler-map.js";
+import {
+    ImportSavepointError,
+    runImportSavepoint,
+} from "./execution.savepoint.js";
+import { publicationKeySchema } from "./execution.schema.js";
+import type { ImportOperationContext } from "./execution.types.js";
 
-export interface ImportOperationContext {
-    tx: PrismaTypes.TransactionClient;
-    signal: AbortSignal;
-    executionId: string;
-    sessionId: string;
-    plan: CompiledImportPlan;
-    operation: CompiledOperation;
-    dependencyResultMap: ReadonlyMap<string, z.JSONType>;
-}
+const resultSchema = z.json();
 
-export type ImportOperationHandler = (
-    input: ImportOperationContext,
-) => Promise<z.JSONType>;
-
-const handlerMap = new Map<CompiledOperation["type"], ImportOperationHandler>();
-
-export function registerImportOperationHandler(
-    type: CompiledOperation["type"],
-    handler: ImportOperationHandler,
-) {
-    if (handlerMap.has(type)) {
-        throw new Error(`Duplicate ImportExecution handler: ${type}`);
+function getFailureKind(error: unknown, validatingResult: boolean) {
+    if (validatingResult) {
+        return "RESULT_VALIDATION";
     }
 
-    handlerMap.set(type, handler);
+    const cause = error instanceof Error ? (error.cause ?? error) : error;
+
+    if (
+        cause instanceof Prisma.PrismaClientKnownRequestError ||
+        cause instanceof Prisma.PrismaClientUnknownRequestError
+    ) {
+        return "DATABASE";
+    }
+
+    return "HANDLER";
 }
 
 export async function dispatchImportOperation(input: ImportOperationContext) {
-    const handler = handlerMap.get(input.operation.type);
+    const handler = handlerMap[input.operation.type];
 
-    if (!handler) {
-        return { result: null, error: "NOT_IMPLEMENTED" };
-    }
+    let validatingResult = false;
 
     try {
-        return { result: z.json().parse(await handler(input)), error: null };
+        return await runImportSavepoint(input.tx, async () => {
+            const output = await handler(input);
+
+            validatingResult = true;
+
+            const result = resultSchema.parse(output);
+
+            if (input.operation.type === "GRAPH_PUBLISH") {
+                return {
+                    key: publicationKeySchema.parse(result),
+                    error: null,
+                };
+            }
+
+            return { result, error: null };
+        });
     } catch (error) {
+        if (error instanceof ImportSavepointError) {
+            throw error;
+        }
+
+        logger.warn(
+            {
+                executionId: input.executionId,
+                operationId: input.operation.operationId,
+                operationType: input.operation.type,
+                failureKind: getFailureKind(error, validatingResult),
+            },
+            "Import operation rolled back",
+        );
+
         return {
             result: null,
             error:
