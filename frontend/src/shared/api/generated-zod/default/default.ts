@@ -13,6 +13,17 @@ import * as zod from 'zod';
 export const GetApiV1StreamResponse = zod.unknown()
 
 /**
+ * @summary 查詢關聯變更結果
+ */
+export const GetApiV1ArchiveConceptBatchWorkflowIdParams = zod.object({
+  "workflowId": zod.uuid()
+})
+
+export const GetApiV1ArchiveConceptBatchWorkflowIdResponse = zod.object({
+  "status": zod.enum(['PENDING', 'SUCCESS', 'FAILED'])
+})
+
+/**
  * 以 fileId 從磁碟讀取原始檔案，回傳 binary content 與正確的 Content-Type。圖片類型可直接作為 <img src="..."> 使用，並支援 HTTP Range。
  * @summary 讀取檔案原始內容
  */

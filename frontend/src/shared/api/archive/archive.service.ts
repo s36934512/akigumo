@@ -14,10 +14,26 @@ import {
 } from '@angular/core';
 
 import type {
+  PatchApiV1ArchiveConceptBatch202,
+  PatchApiV1ArchiveConceptBatchBody,
+  PostApiV1ArchiveConcept202,
+  PostApiV1ArchiveConceptBodyItem,
+  PostApiV1ArchiveCover200,
+  PostApiV1ArchiveCoverBody,
   PostApiV1ArchiveCreate202,
   PostApiV1ArchiveCreateBody,
+  PostApiV1ArchiveId200Item,
+  PostApiV1ArchiveIdBatch200Item,
+  PostApiV1ArchiveIdBatchBodyItem,
+  PostApiV1ArchiveIdBody,
+  PostApiV1ArchiveOrderList200,
+  PostApiV1ArchiveOrderListBody,
+  PostApiV1ArchiveParents200,
+  PostApiV1ArchiveParentsBody,
   PostApiV1ArchiveQuery200,
-  PostApiV1ArchiveQueryBody
+  PostApiV1ArchiveQueryBody,
+  PostApiV1ArchiveReference200,
+  PostApiV1ArchiveReferenceBody
 } from '../model';
 
 import { angularHttp } from '.././angular-http';
@@ -33,6 +49,95 @@ import { angularHttp } from '.././angular-http';
 export class ArchiveService {
   private readonly http = inject(HttpClient);
 /**
+ * 查詢目前引用指定 Concept 的可見 Archive，可選擇包含等價 Concept。結果去重後依 Archive ID 升冪排序，頁碼從 1 開始。
+ * @summary 查詢引用指定 Concept 的 Archive
+ */
+ postApiV1ArchiveReference<TData = PostApiV1ArchiveReference200>(
+    postApiV1ArchiveReferenceBody: PostApiV1ArchiveReferenceBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/reference`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ArchiveReferenceBody
+    },
+      this.http,
+      );
+    }
+  /**
+ * 回傳指定的可見 Archive，未命中時回傳 404。
+ * @summary 取得 Archive 結構
+ */
+ postApiV1ArchiveId<TData = PostApiV1ArchiveId200Item[]>(
+    postApiV1ArchiveIdBody: PostApiV1ArchiveIdBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/id`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ArchiveIdBody
+    },
+      this.http,
+      );
+    }
+  /**
+ * 依輸入順序回傳可見項目，全部未命中時回傳 404。
+ * @summary 批次取得 Archive 結構
+ */
+ postApiV1ArchiveIdBatch<TData = PostApiV1ArchiveIdBatch200Item[]>(
+    postApiV1ArchiveIdBatchBodyItem: PostApiV1ArchiveIdBatchBodyItem[],
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/id/batch`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ArchiveIdBatchBodyItem
+    },
+      this.http,
+      );
+    }
+  /**
+ * 提交 Archive 與 Concept 的關聯建立請求，並回傳流程追蹤 ID。
+ * @summary 建立 Archive 與 Concept 的關聯
+ */
+ postApiV1ArchiveConcept<TData = PostApiV1ArchiveConcept202>(
+    postApiV1ArchiveConceptBodyItem?: PostApiV1ArchiveConceptBodyItem[],
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/concept`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ArchiveConceptBodyItem
+    },
+      this.http,
+      );
+    }
+  /**
+ * @summary 批次變更 Archive 的直接 Concept 關聯
+ */
+ patchApiV1ArchiveConceptBatch<TData = PatchApiV1ArchiveConceptBatch202>(
+    patchApiV1ArchiveConceptBatchBody: PatchApiV1ArchiveConceptBatchBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/concept/batch`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: patchApiV1ArchiveConceptBatchBody
+    },
+      this.http,
+      );
+    }
+  /**
+ * 取得指定 Archive 目前有效的封面清單，並可選擇回傳所有符合封面條件的後代 FileContainer。
+ * @summary 取得 Archive 封面清單
+ */
+ postApiV1ArchiveCover<TData = PostApiV1ArchiveCover200>(
+    postApiV1ArchiveCoverBody: PostApiV1ArchiveCoverBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/cover`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ArchiveCoverBody
+    },
+      this.http,
+      );
+    }
+  /**
  * 建立一般 Archive。未指定父節點時歸屬於 Root。
  * @summary 建立 Archive
  */
@@ -43,6 +148,35 @@ export class ArchiveService {
       {url: `/api/v1/archive/create`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: postApiV1ArchiveCreateBody
+    },
+      this.http,
+      );
+    }
+  /**
+ * 取得指定 Parent 底下所有有效 Archive 的排序 ID 清單及集合版本，用於排序操作與並行控制。
+ * @summary 取得 Archive 排序清單
+ */
+ postApiV1ArchiveOrderList<TData = PostApiV1ArchiveOrderList200>(
+    postApiV1ArchiveOrderListBody?: PostApiV1ArchiveOrderListBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/order-list`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ArchiveOrderListBody
+    },
+      this.http,
+      );
+    }
+  /**
+ * @summary 取得指定 Archive 的有效直接父節點
+ */
+ postApiV1ArchiveParents<TData = PostApiV1ArchiveParents200>(
+    postApiV1ArchiveParentsBody: PostApiV1ArchiveParentsBody,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/parents`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postApiV1ArchiveParentsBody
     },
       this.http,
       );
@@ -64,5 +198,13 @@ export class ArchiveService {
     }
   };
 
+export type PostApiV1ArchiveReferenceClientResult = NonNullable<PostApiV1ArchiveReference200>
+export type PostApiV1ArchiveIdClientResult = NonNullable<PostApiV1ArchiveId200Item[]>
+export type PostApiV1ArchiveIdBatchClientResult = NonNullable<PostApiV1ArchiveIdBatch200Item[]>
+export type PostApiV1ArchiveConceptClientResult = NonNullable<PostApiV1ArchiveConcept202>
+export type PatchApiV1ArchiveConceptBatchClientResult = NonNullable<PatchApiV1ArchiveConceptBatch202>
+export type PostApiV1ArchiveCoverClientResult = NonNullable<PostApiV1ArchiveCover200>
 export type PostApiV1ArchiveCreateClientResult = NonNullable<PostApiV1ArchiveCreate202>
+export type PostApiV1ArchiveOrderListClientResult = NonNullable<PostApiV1ArchiveOrderList200>
+export type PostApiV1ArchiveParentsClientResult = NonNullable<PostApiV1ArchiveParents200>
 export type PostApiV1ArchiveQueryClientResult = NonNullable<PostApiV1ArchiveQuery200>

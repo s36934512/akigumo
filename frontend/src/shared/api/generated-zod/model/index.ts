@@ -9,5 +9,6 @@ export * from './archive';
 export * from './default';
 export * from './plan';
 export * from './preparation';
+export * from './search';
 export * from './staging';
 export * from './upload';

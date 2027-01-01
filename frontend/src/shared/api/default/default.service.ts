@@ -13,6 +13,10 @@ import {
   inject
 } from '@angular/core';
 
+import type {
+  GetApiV1ArchiveConceptBatchWorkflowId200
+} from '../model';
+
 import { angularHttp } from '.././angular-http';
 
 
@@ -38,6 +42,18 @@ export class DefaultService {
       );
     }
   /**
+ * @summary 查詢關聯變更結果
+ */
+ getApiV1ArchiveConceptBatchWorkflowId<TData = GetApiV1ArchiveConceptBatchWorkflowId200>(
+    workflowId: string,
+    ) {
+      return angularHttp<TData>(
+      {url: `/api/v1/archive/concept/batch/${workflowId}`, method: 'GET'
+    },
+      this.http,
+      );
+    }
+  /**
  * 以 fileId 從磁碟讀取原始檔案，回傳 binary content 與正確的 Content-Type。圖片類型可直接作為 <img src="..."> 使用，並支援 HTTP Range。
  * @summary 讀取檔案原始內容
  */
@@ -54,4 +70,5 @@ export class DefaultService {
   };
 
 export type GetApiV1StreamClientResult = NonNullable<string>
+export type GetApiV1ArchiveConceptBatchWorkflowIdClientResult = NonNullable<GetApiV1ArchiveConceptBatchWorkflowId200>
 export type GetApiV1RawFileIdClientResult = NonNullable<Blob>

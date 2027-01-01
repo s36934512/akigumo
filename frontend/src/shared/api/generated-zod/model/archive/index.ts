@@ -5,7 +5,23 @@
  * OpenAPI spec version: 1.0.0
  */
 
+export * from './patchApiV1ArchiveConceptBatch202.zod';
+export * from './patchApiV1ArchiveConceptBatchBody.zod';
+export * from './postApiV1ArchiveConcept202.zod';
+export * from './postApiV1ArchiveConceptBody.zod';
+export * from './postApiV1ArchiveCover200.zod';
+export * from './postApiV1ArchiveCoverBody.zod';
 export * from './postApiV1ArchiveCreate202.zod';
 export * from './postApiV1ArchiveCreateBody.zod';
+export * from './postApiV1ArchiveId200Item.zod';
+export * from './postApiV1ArchiveIdBatch200Item.zod';
+export * from './postApiV1ArchiveIdBatchBody.zod';
+export * from './postApiV1ArchiveIdBody.zod';
+export * from './postApiV1ArchiveOrderList200.zod';
+export * from './postApiV1ArchiveOrderListBody.zod';
+export * from './postApiV1ArchiveParents200.zod';
+export * from './postApiV1ArchiveParentsBody.zod';
 export * from './postApiV1ArchiveQuery200.zod';
 export * from './postApiV1ArchiveQueryBody.zod';
+export * from './postApiV1ArchiveReference200.zod';
+export * from './postApiV1ArchiveReferenceBody.zod';

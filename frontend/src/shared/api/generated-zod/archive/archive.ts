@@ -8,6 +8,187 @@ import * as zod from 'zod';
 
 
 /**
+ * 查詢目前引用指定 Concept 的可見 Archive，可選擇包含等價 Concept。結果去重後依 Archive ID 升冪排序，頁碼從 1 開始。
+ * @summary 查詢引用指定 Concept 的 Archive
+ */
+export const postApiV1ArchiveReferenceBodyPageDefault = 1;
+export const postApiV1ArchiveReferenceBodyPageExclusiveMin = 0;
+export const postApiV1ArchiveReferenceBodyPageMax = 2147483647;
+
+export const postApiV1ArchiveReferenceBodyPageSizeDefault = 30;
+export const postApiV1ArchiveReferenceBodyPageSizeExclusiveMin = 0;
+export const postApiV1ArchiveReferenceBodyPageSizeMax = 100;
+
+export const postApiV1ArchiveReferenceBodyIncludeEquivalentDefault = false;
+
+export const PostApiV1ArchiveReferenceBody = zod.object({
+  "conceptId": zod.uuid(),
+  "page": zod.int().gt(postApiV1ArchiveReferenceBodyPageExclusiveMin).max(postApiV1ArchiveReferenceBodyPageMax).default(postApiV1ArchiveReferenceBodyPageDefault),
+  "pageSize": zod.int().gt(postApiV1ArchiveReferenceBodyPageSizeExclusiveMin).max(postApiV1ArchiveReferenceBodyPageSizeMax).default(postApiV1ArchiveReferenceBodyPageSizeDefault),
+  "includeEquivalent": zod.boolean().default(postApiV1ArchiveReferenceBodyIncludeEquivalentDefault)
+})
+
+export const postApiV1ArchiveReferenceResponsePaginationTotalMin = 0;
+
+export const postApiV1ArchiveReferenceResponsePaginationPageExclusiveMin = 0;
+
+export const postApiV1ArchiveReferenceResponsePaginationPageSizeExclusiveMin = 0;
+
+
+
+export const PostApiV1ArchiveReferenceResponse = zod.object({
+  "archiveList": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string()
+})),
+  "pagination": zod.object({
+  "total": zod.int().min(postApiV1ArchiveReferenceResponsePaginationTotalMin),
+  "page": zod.int().gt(postApiV1ArchiveReferenceResponsePaginationPageExclusiveMin),
+  "pageSize": zod.int().gt(postApiV1ArchiveReferenceResponsePaginationPageSizeExclusiveMin)
+})
+})
+
+/**
+ * 回傳指定的可見 Archive，未命中時回傳 404。
+ * @summary 取得 Archive 結構
+ */
+export const PostApiV1ArchiveIdBody = zod.object({
+  "archiveId": zod.uuid()
+})
+
+export const PostApiV1ArchiveIdResponseItem = zod.object({
+  "archive": zod.object({
+  "id": zod.uuid(),
+  "type": zod.enum(['ARCHIVE', 'FILE_CONTAINER']),
+  "name": zod.string(),
+  "description": zod.string().nullable(),
+  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
+
+}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value'),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "updatedAt": zod.iso.datetime({"offset":true})
+}),
+  "currentFileId": zod.uuid().nullable(),
+  "currentFileFormat": zod.object({
+  "mimeType": zod.string().nullable(),
+  "extensionCode": zod.string().nullable()
+}).nullable(),
+  "versionList": zod.array(zod.object({
+  "fileId": zod.uuid(),
+  "name": zod.string().nullable(),
+  "current": zod.boolean()
+})).optional(),
+  "conceptList": zod.array(zod.object({
+  "conceptId": zod.uuid(),
+  "type": zod.string().nullable()
+}))
+})
+export const PostApiV1ArchiveIdResponse = zod.array(PostApiV1ArchiveIdResponseItem)
+
+/**
+ * 依輸入順序回傳可見項目，全部未命中時回傳 404。
+ * @summary 批次取得 Archive 結構
+ */
+export const PostApiV1ArchiveIdBatchBodyItem = zod.object({
+  "archiveId": zod.uuid()
+})
+export const PostApiV1ArchiveIdBatchBody = zod.array(PostApiV1ArchiveIdBatchBodyItem).min(1)
+
+export const PostApiV1ArchiveIdBatchResponseItem = zod.object({
+  "archive": zod.object({
+  "id": zod.uuid(),
+  "type": zod.enum(['ARCHIVE', 'FILE_CONTAINER']),
+  "name": zod.string(),
+  "description": zod.string().nullable(),
+  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
+
+}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullable().describe('Arbitrary JSON value'),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "updatedAt": zod.iso.datetime({"offset":true})
+}),
+  "currentFileId": zod.uuid().nullable(),
+  "currentFileFormat": zod.object({
+  "mimeType": zod.string().nullable(),
+  "extensionCode": zod.string().nullable()
+}).nullable(),
+  "versionList": zod.array(zod.object({
+  "fileId": zod.uuid(),
+  "name": zod.string().nullable(),
+  "current": zod.boolean()
+})).optional(),
+  "conceptList": zod.array(zod.object({
+  "conceptId": zod.uuid(),
+  "type": zod.string().nullable()
+}))
+})
+export const PostApiV1ArchiveIdBatchResponse = zod.array(PostApiV1ArchiveIdBatchResponseItem)
+
+/**
+ * 提交 Archive 與 Concept 的關聯建立請求，並回傳流程追蹤 ID。
+ * @summary 建立 Archive 與 Concept 的關聯
+ */
+export const postApiV1ArchiveConceptBodyNewConceptListItemNameRegExp = new RegExp('\\S');
+
+
+export const PostApiV1ArchiveConceptBodyItem = zod.object({
+  "archiveId": zod.uuid(),
+  "conceptIdList": zod.array(zod.uuid()),
+  "newConceptList": zod.array(zod.object({
+  "name": zod.string().regex(postApiV1ArchiveConceptBodyNewConceptListItemNameRegExp),
+  "description": zod.string().optional(),
+  "metadata": zod.union([zod.string().describe('Arbitrary JSON value'),zod.number().describe('Arbitrary JSON value'),zod.boolean().describe('Arbitrary JSON value'),zod.looseObject({
+
+}).describe('Arbitrary JSON value'),zod.array(zod.unknown()).describe('Arbitrary JSON value')]).nullish().describe('Arbitrary JSON value')
+}))
+})
+export const PostApiV1ArchiveConceptBody = zod.array(PostApiV1ArchiveConceptBodyItem).min(1)
+
+export const PostApiV1ArchiveConceptResponse = zod.object({
+  "workflowId": zod.uuid()
+})
+
+/**
+ * @summary 批次變更 Archive 的直接 Concept 關聯
+ */
+export const patchApiV1ArchiveConceptBatchBodyChangeListMin = 1;
+
+
+
+export const PatchApiV1ArchiveConceptBatchBody = zod.object({
+  "changeList": zod.array(zod.object({
+  "archiveId": zod.uuid(),
+  "addConceptIdList": zod.array(zod.uuid()),
+  "removeConceptIdList": zod.array(zod.uuid())
+})).min(patchApiV1ArchiveConceptBatchBodyChangeListMin)
+})
+
+export const PatchApiV1ArchiveConceptBatchResponse = zod.object({
+  "workflowId": zod.uuid()
+})
+
+/**
+ * 取得指定 Archive 目前有效的封面清單，並可選擇回傳所有符合封面條件的後代 FileContainer。
+ * @summary 取得 Archive 封面清單
+ */
+export const PostApiV1ArchiveCoverBody = zod.object({
+  "archiveId": zod.uuid(),
+  "includeCandidates": zod.boolean().optional()
+})
+
+export const PostApiV1ArchiveCoverResponse = zod.object({
+  "coverList": zod.array(zod.object({
+  "containerId": zod.uuid(),
+  "fileId": zod.uuid(),
+  "name": zod.string()
+})),
+  "candidateList": zod.array(zod.object({
+  "containerId": zod.uuid(),
+  "fileId": zod.uuid(),
+  "name": zod.string()
+})).optional()
+})
+
+/**
  * 建立一般 Archive。未指定父節點時歸屬於 Root。
  * @summary 建立 Archive
  */
@@ -33,6 +214,44 @@ export const PostApiV1ArchiveCreateBody = zod.object({
 
 export const PostApiV1ArchiveCreateResponse = zod.object({
   "workflowId": zod.uuid()
+})
+
+/**
+ * 取得指定 Parent 底下所有有效 Archive 的排序 ID 清單及集合版本，用於排序操作與並行控制。
+ * @summary 取得 Archive 排序清單
+ */
+export const PostApiV1ArchiveOrderListBody = zod.object({
+  "parent": zod.union([zod.object({
+  "type": zod.enum(['ROOT'])
+}),zod.object({
+  "type": zod.enum(['ARCHIVE']),
+  "archiveId": zod.uuid()
+})])
+})
+
+export const postApiV1ArchiveOrderListResponseCollectionRevisionRegExp = new RegExp('^\\d+$');
+
+
+export const PostApiV1ArchiveOrderListResponse = zod.object({
+  "collectionRevision": zod.string().regex(postApiV1ArchiveOrderListResponseCollectionRevisionRegExp),
+  "orderedChildIdList": zod.array(zod.uuid())
+})
+
+/**
+ * @summary 取得指定 Archive 的有效直接父節點
+ */
+export const PostApiV1ArchiveParentsBody = zod.object({
+  "archiveId": zod.uuid()
+})
+
+export const PostApiV1ArchiveParentsResponse = zod.object({
+  "parentList": zod.array(zod.union([zod.object({
+  "type": zod.enum(['ROOT'])
+}),zod.object({
+  "type": zod.enum(['ARCHIVE']),
+  "archiveId": zod.uuid(),
+  "name": zod.string()
+})]))
 })
 
 /**

@@ -5,4 +5,5 @@
  * OpenAPI spec version: 1.0.0
  */
 
+export * from './getApiV1ArchiveConceptBatchWorkflowId200.zod';
 export * from './getApiV1RawFileId404.zod';
