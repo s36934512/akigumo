@@ -19,14 +19,19 @@ export async function getArchiveOrderList(input: ArchiveOrderListQuery) {
             ? getRootArchiveListCypher
             : getChildArchiveListCypher;
 
-    const { records } = await driver.executeQuery(
+    const {
+        records: [record],
+    } = await driver.executeQuery(
         cypher,
         parent.type === "ARCHIVE" ? { parentId: parent.archiveId } : {},
-        { database: "neo4j" },
+        { database: "neo4j", routing: "READ" },
     );
 
-    if (!records.length)
-        throw new HTTPException(404, { message: "PARENT_NOT_FOUND" });
+    if (!record) {
+        throw new HTTPException(404, {
+            message: "PARENT_NOT_FOUND",
+        });
+    }
 
-    return ResponseSchema.parse(records[0].toObject());
+    return ResponseSchema.parse(record.toObject());
 }
