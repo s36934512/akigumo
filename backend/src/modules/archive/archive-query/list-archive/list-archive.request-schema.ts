@@ -77,7 +77,12 @@ export const ListArchiveQuerySchema = z.strictObject({
 
     cursor: z.string().min(1).nullable().default(null),
 
-    include: ArchiveListIncludeSchema.prefault({}),
+    include: ArchiveListIncludeSchema.default({
+        currentFile: false,
+        currentFileFormat: false,
+        conceptList: false,
+        conceptCount: false,
+    }),
 });
 
 export type ListArchiveQuery = z.output<typeof ListArchiveQuerySchema>;

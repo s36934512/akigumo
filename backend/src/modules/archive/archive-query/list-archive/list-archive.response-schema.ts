@@ -6,8 +6,7 @@ import {
     ArchiveParentSchema,
     ArchiveSchema,
 } from "#app/modules/archive/schema/index.js";
-
-import { ArchiveQueryRevisionSchema } from "./list-archive.revision.js";
+import { GraphRevisionSchema } from "#app/modules/graph/graph-revision.js";
 
 const ArchivePlacementSchema = z.object({
     placementId: z.uuid(),
@@ -29,7 +28,7 @@ export const ArchiveCollectionItemSchema = z.object({
 });
 
 export const ListArchiveResultSchema = z.object({
-    revision: ArchiveQueryRevisionSchema,
+    revision: GraphRevisionSchema,
 
     archiveList: ArchiveCollectionItemSchema.array(),
 

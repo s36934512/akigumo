@@ -1,39 +1,36 @@
 import { HTTPException } from "hono/http-exception";
-import neo4j, { type ManagedTransaction } from "neo4j-driver";
+import type { ManagedTransaction } from "neo4j-driver";
 import { z } from "zod";
 
-import { matchRoot } from "#app/modules/graph/cypher/archive.js";
+import {
+    type GraphRevision,
+    readGraphRevision,
+} from "#app/modules/graph/graph-revision.js";
 
-export const ArchiveQueryRevisionSchema = z.string().regex(/^(0|[1-9]\d*)$/);
+export async function readArchiveRevision(
+    tx: ManagedTransaction,
+): Promise<GraphRevision> {
+    try {
+        return await readGraphRevision(tx);
+    } catch (error) {
+        if (!(error instanceof z.ZodError)) {
+            throw error;
+        }
 
-export function createArchiveQueryRevision(value: unknown) {
-    const result = ArchiveQueryRevisionSchema.safeParse(
-        neo4j.isInt(value) ||
-            typeof value === "bigint" ||
-            (typeof value === "number" && Number.isSafeInteger(value))
-            ? String(value)
-            : value,
-    );
-
-    if (!result.success) {
-        throw new HTTPException(503, { message: "ARCHIVE_PROJECTION_STALE" });
+        throw new HTTPException(503, {
+            message: "ARCHIVE_PROJECTION_STALE",
+            cause: error,
+        });
     }
-
-    return result.data;
 }
 
-export async function readArchiveRevision(tx: ManagedTransaction) {
-    const { records } = await tx.run(
-        `${matchRoot("root")} RETURN root._globalRevision AS revision`,
-    );
-
-    return createArchiveQueryRevision(
-        records.length === 1 ? records[0].get("revision") : null,
-    );
-}
-
-export function assertArchiveQueryRevision(expected: string, actual: string) {
+export function assertArchiveQueryRevision(
+    expected: GraphRevision,
+    actual: GraphRevision,
+) {
     if (expected !== actual) {
-        throw new HTTPException(409, { message: "CURSOR_STALE" });
+        throw new HTTPException(409, {
+            message: "CURSOR_STALE",
+        });
     }
 }

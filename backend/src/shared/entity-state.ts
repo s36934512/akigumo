@@ -13,6 +13,7 @@ export const EntityStateInputSchema = z.strictObject({
 
 export const StateProjectionSchema = z.object({
     stateId: z.uuid(),
+    stateCreatedAt: z.iso.datetime(),
     name: z.string().regex(/\S/),
 });
 
@@ -26,8 +27,12 @@ export async function createEntityState(
             description: input.description,
             metadata: toPrismaJson(input.metadata),
         },
-        select: { id: true, name: true },
+        select: { id: true, name: true, createdAt: true },
     });
 
-    return { stateId: state.id, name: state.name };
+    return {
+        stateCreatedAt: state.createdAt.toISOString(),
+        stateId: state.id,
+        name: state.name,
+    };
 }

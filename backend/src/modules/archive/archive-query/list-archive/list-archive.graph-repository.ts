@@ -1,12 +1,15 @@
 import { HTTPException } from "hono/http-exception";
-import neo4j, { type ManagedTransaction } from "neo4j-driver";
+import neo4j from "neo4j-driver";
 import { z } from "zod";
 
-import { driver } from "#app/infrastructure/database/neo4j.js";
+import { executeRead } from "#app/infrastructure/database/neo4j.js";
 import { ArchiveConceptReferenceSchema } from "#app/modules/archive/schema/index.js";
-import { resolveEquivalentConceptMap } from "#app/modules/ontology/ontology-equivalence/read/read.service.js";
-import { uniqueArray } from "#app/utils/array.js";
-import { normalizeNeo4jInteger } from "#app/utils/neo4j.js";
+import { expandConceptFilter } from "#app/modules/ontology/ontology-equivalence/read/concept-filter.js";
+import { createCursorPage } from "#app/shared/cursor/index.js";
+import {
+    Neo4jDateSchema,
+    Neo4jNonnegativeIntegerSchema,
+} from "#app/shared/schema/neo4j.js";
 
 import {
     createArchiveQueryHash,
@@ -18,7 +21,11 @@ import {
     assertArchiveQueryRevision,
     readArchiveRevision,
 } from "./list-archive.revision.js";
-import { createArchiveSortPlan } from "./list-archive.sort-plan.js";
+import {
+    createArchiveSortPlan,
+    createCursorParameterMap,
+    isValidArchiveCursorPosition,
+} from "./list-archive.sort-plan.js";
 
 export const ArchiveStructureSchema = z.object({
     archiveId: z.uuid(),
@@ -26,10 +33,7 @@ export const ArchiveStructureSchema = z.object({
 
     type: z.enum(["ARCHIVE", "FILE_CONTAINER"]),
 
-    createdAt: z.preprocess(
-        (value) => (neo4j.isDateTime(value) ? value.toStandardDate() : value),
-        z.date(),
-    ),
+    createdAt: Neo4jDateSchema,
 
     placementId: z.uuid(),
     position: z.string().min(1),
@@ -40,190 +44,154 @@ export const ArchiveStructureSchema = z.object({
 });
 
 const ArchiveStructureRecordSchema = ArchiveStructureSchema.extend({
-    cursorValueList: z
-        .preprocess(
-            (value) => (neo4j.isDateTime(value) ? value.toString() : value),
-            z.string().nullable(),
-        )
-        .array(),
+    cursorValueList: z.string().nullable().array(),
 });
+
+const ArchiveStructureRecordListSchema = ArchiveStructureRecordSchema.array();
 
 export type ArchiveStructure = z.output<typeof ArchiveStructureSchema>;
 
-async function expandConceptFilter(
-    tx: ManagedTransaction,
-    {
-        conceptFilter,
-        includeEquivalent,
-    }: Pick<ListArchiveQuery, "conceptFilter" | "includeEquivalent">,
-) {
-    const seedList = uniqueArray(Object.values(conceptFilter ?? {}).flat());
-
-    const memberMap =
-        includeEquivalent && seedList.length
-            ? await resolveEquivalentConceptMap(seedList, tx)
-            : null;
-
-    const expand = (id: string) => [...(memberMap?.get(id) ?? [id])].sort();
-
-    return {
-        and: (conceptFilter?.and ?? []).map(expand),
-        or: (conceptFilter?.or ?? []).map(expand),
-        not: (conceptFilter?.not ?? []).map(expand),
-    };
-}
-
 export async function findArchiveStructure(query: ListArchiveQuery) {
-    const session = driver.session({
-        database: "neo4j",
-    });
+    const queryHash = createArchiveQueryHash(query);
 
-    try {
-        return await session.executeRead(async (tx) => {
-            const revision = await readArchiveRevision(tx);
+    const cursor =
+        query.cursor === null
+            ? null
+            : decodeArchiveCursor(query.cursor, queryHash);
 
-            const conditionMap = await expandConceptFilter(tx, query);
+    const direction = cursor?.direction ?? "NEXT";
 
-            const queryHash = createArchiveQueryHash(query);
+    const sortPlan = createArchiveSortPlan(query.sort, direction);
 
-            const cursor =
-                query.cursor === null
-                    ? null
-                    : decodeArchiveCursor(query.cursor, queryHash);
+    if (
+        cursor &&
+        !isValidArchiveCursorPosition(sortPlan, cursor.position.valueList)
+    ) {
+        throw new HTTPException(400, {
+            message: "INVALID_CURSOR",
+        });
+    }
 
-            if (cursor) {
-                assertArchiveQueryRevision(cursor.revision, revision);
-            }
+    const cursorParameterMap = cursor
+        ? createCursorParameterMap(cursor.position.valueList)
+        : {};
 
-            const direction = cursor?.direction ?? "NEXT";
+    const cypher = getArchiveStructureCypher(query, sortPlan, cursor === null);
 
-            const sortPlan = createArchiveSortPlan(query.sort, direction);
+    return executeRead(async (tx) => {
+        const revision = await readArchiveRevision(tx);
 
-            const valueList = cursor?.position.valueList;
+        if (cursor) {
+            assertArchiveQueryRevision(cursor.revision, revision);
+        }
 
-            if (
-                valueList &&
-                (valueList.length !== sortPlan.cursorProjectionList.length ||
-                    valueList.some((value, index) => {
-                        const item = sortPlan.sortPlanList[index];
+        const conditionMap = await expandConceptFilter(
+            tx,
+            query.conceptFilter,
+            query.includeEquivalent,
+        );
 
-                        if (!item) {
-                            return true;
-                        }
+        const result = await tx.run(cypher, {
+            ...(query.scope.type === "PARENT" && {
+                parentId: query.scope.parentId,
+            }),
 
-                        if (value === null) {
-                            return !item.nullable;
-                        }
+            conditionMap,
+            search: query.search,
+            archiveType: query.archiveType,
 
-                        if (
-                            item.field === "createdAt" ||
-                            item.field === "updatedAt"
-                        ) {
-                            return !z.iso
-                                .datetime({ offset: true })
-                                .safeParse(value).success;
-                        }
+            fetchLimit: neo4j.int(query.pageSize + 1),
 
-                        if (item.field === "position") {
-                            return value.length === 0;
-                        }
+            ...(cursor && {
+                cursorId: cursor.position.archiveId,
+                ...cursorParameterMap,
+            }),
+        });
 
-                        return false;
-                    }))
-            ) {
-                throw new HTTPException(400, {
-                    message: "INVALID_CURSOR",
-                });
-            }
+        assertArchiveQueryRevision(revision, await readArchiveRevision(tx));
 
-            const cursorParameterMap = cursor
-                ? Object.fromEntries(
-                      cursor.position.valueList.map((value, index) => [
-                          `cursorValue${index}`,
-                          value,
-                      ]),
-                  )
-                : {};
-
-            const result = await tx.run(
-                getArchiveStructureCypher(query, sortPlan, cursor === null),
-                {
-                    ...(query.scope.type === "PARENT" && {
-                        parentId: query.scope.parentId,
-                    }),
-
-                    conditionMap,
-                    search: query.search,
-                    archiveType: query.archiveType,
-
-                    fetchLimit: neo4j.int(query.pageSize + 1),
-
-                    ...(cursor && {
-                        cursorId: cursor.position.archiveId,
-                        ...cursorParameterMap,
-                    }),
-                },
-            );
-
-            assertArchiveQueryRevision(revision, await readArchiveRevision(tx));
-
-            if (result.records.length === 0) {
-                if (query.scope.type === "ROOT") {
-                    throw new Error("Archive root not found.");
-                }
-
-                throw new HTTPException(cursor ? 409 : 404, {
-                    message: cursor ? "CURSOR_STALE" : "ARCHIVE_NOT_FOUND",
-                });
-            }
-
-            const [record] = result.records;
-
-            if (result.records.length !== 1 || !record) {
-                throw new Error("Invalid archive query result.");
-            }
-
-            const parsed = ArchiveStructureRecordSchema.array().safeParse(
-                record.get("archiveList"),
-            );
-
-            if (!parsed.success) {
+        if (result.records.length === 0) {
+            if (query.scope.type === "ROOT") {
                 throw new HTTPException(503, {
                     message: "ARCHIVE_PROJECTION_STALE",
                 });
             }
 
-            const total =
-                cursor?.total ??
-                z
-                    .int()
-                    .nonnegative()
-                    .parse(normalizeNeo4jInteger(record.get("total")));
+            throw new HTTPException(cursor ? 409 : 404, {
+                message: cursor ? "CURSOR_STALE" : "ARCHIVE_NOT_FOUND",
+            });
+        }
 
-            const hasMore = parsed.data.length > query.pageSize;
+        const [record] = result.records;
 
-            const archiveList = parsed.data.slice(0, query.pageSize);
+        if (result.records.length !== 1 || !record) {
+            throw new HTTPException(503, {
+                message: "ARCHIVE_PROJECTION_STALE",
+            });
+        }
 
-            const hasBoundary = cursor !== null && archiveList.length > 0;
+        const parsed = ArchiveStructureRecordListSchema.safeParse(
+            record.get("archiveList"),
+        );
 
-            const reversePage = direction === "PREVIOUS";
+        if (!parsed.success) {
+            throw new HTTPException(503, {
+                message: "ARCHIVE_PROJECTION_STALE",
+                cause: parsed.error,
+            });
+        }
 
-            if (reversePage) {
-                archiveList.reverse();
+        const structureList = parsed.data;
+
+        if (
+            structureList.some(
+                (item) =>
+                    !isValidArchiveCursorPosition(
+                        sortPlan,
+                        item.cursorValueList,
+                    ),
+            )
+        ) {
+            throw new HTTPException(503, {
+                message: "ARCHIVE_PROJECTION_STALE",
+            });
+        }
+
+        let total: number;
+
+        if (cursor) {
+            total = cursor.total;
+        } else {
+            const parsedTotal = Neo4jNonnegativeIntegerSchema.safeParse(
+                record.get("total"),
+            );
+
+            if (!parsedTotal.success) {
+                throw new HTTPException(503, {
+                    message: "ARCHIVE_PROJECTION_STALE",
+                    cause: parsedTotal.error,
+                });
             }
 
-            return {
-                revision,
-                queryHash,
-                total,
-                archiveList,
+            total = parsedTotal.data;
+        }
 
-                hasNextPage: reversePage ? hasBoundary : hasMore,
-
-                hasPreviousPage: reversePage ? hasMore : hasBoundary,
-            };
+        const page = createCursorPage({
+            itemList: structureList,
+            pageSize: query.pageSize,
+            direction,
+            hasCursor: cursor !== null,
         });
-    } finally {
-        await session.close();
-    }
+
+        return {
+            revision,
+            queryHash,
+            total,
+
+            archiveList: page.itemList,
+
+            hasNextPage: page.hasNextPage,
+            hasPreviousPage: page.hasPreviousPage,
+        };
+    });
 }

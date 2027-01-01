@@ -1,126 +1,80 @@
 import {
+    getArchiveTypeExpression,
     isActiveContains,
     isVisibleArchive,
     matchRoot,
 } from "#app/modules/graph/cypher/archive.js";
 import {
-    hasArchiveConcept,
-    isVisibleConcept,
-    isVisibleStatement,
-    matchDirectConcept,
-    matchStatementConcept,
-} from "#app/modules/graph/cypher/concept.js";
+    projectArchiveConceptIdList,
+    projectArchiveConceptList,
+} from "#app/modules/graph/cypher/archive-concept.js";
+import { projectArchiveCurrentFile } from "#app/modules/graph/cypher/archive-file.js";
 import { isActiveNode } from "#app/modules/graph/cypher/node.js";
+import { isCurrentState } from "#app/modules/graph/cypher/state.js";
 
 import type { ListArchiveQuery } from "./list-archive.request-schema.js";
 import type { ArchiveSortPlan } from "./list-archive.sort-plan.js";
 
-const matches = hasArchiveConcept(
-    "i",
-    "s",
-    "c",
-    { idList: "ids" },
-    {
-        conceptState: "ch",
-        key: "key",
-        keyState: "keyState",
-        value: "value",
-        valueState: "valueState",
-    },
-);
+const archiveTypeExpression = getArchiveTypeExpression("i");
 
-const archiveTypeExpression = `
-    CASE
-        WHEN i:FileContainer THEN 'FILE_CONTAINER'
-        ELSE 'ARCHIVE'
-    END
-`;
+function createConceptFilterClause(
+    conceptFilter: ListArchiveQuery["conceptFilter"],
+) {
+    const hasAnd = Boolean(conceptFilter?.and?.length);
+    const hasOr = Boolean(conceptFilter?.or?.length);
+    const hasNot = Boolean(conceptFilter?.not?.length);
 
-const filteredMatch = `
-    MATCH (scopeNode)-[r:CONTAINS]->(i:Archive)
-    WHERE ${isActiveContains("r")}
-        AND ${isActiveNode("i")}
-        AND (
-            size($archiveType) = 0
-            OR ${archiveTypeExpression} IN $archiveType
-        )
-        AND all(ids IN $conditionMap.and WHERE ${matches})
-        AND (
-            size($conditionMap.or) = 0
-            OR any(ids IN $conditionMap.or WHERE ${matches})
-        )
-        AND none(ids IN $conditionMap.not WHERE ${matches})
-
-    MATCH (i)-[h:HAS_STATE]->(state:EntityState)
-    WHERE h.validToRevision IS NULL
-        AND (
-            $search = ''
-            OR toLower(state.name) CONTAINS toLower($search)
-        )
-`;
-
-const concepts = `
-    COLLECT {
-        MATCH ${matchStatementConcept("i", "s", "c")}
-        MATCH (s)-[:ABOUT_KEY]->(k:Concept)-[kh:HAS_STATE]->(ks:EntityState)
-        WHERE ${isVisibleStatement("s", {
-            key: "key",
-            keyState: "keyState",
-            value: "value",
-            valueState: "valueState",
-        })}
-            AND ${isVisibleConcept("c", "ch")}
-            AND ${isActiveNode("k")}
-            AND kh.validToRevision IS NULL
-
-        RETURN {
-            conceptId: c.id,
-            type: coalesce(s.type, ks.name)
-        } AS item
-
-        UNION
-
-        MATCH ${matchDirectConcept("i", "c")}
-        WHERE ${isVisibleConcept("c", "ch")}
-
-        RETURN {
-            conceptId: c.id,
-            type: null
-        } AS item
+    if (!hasAnd && !hasOr && !hasNot) {
+        return "";
     }
-`;
 
-export const currentFileProjection = `
-    CALL (i) {
-        OPTIONAL MATCH (i)-[cover:COVER]->(target:Archive:FileContainer)
-        WHERE NOT i:FileContainer
-            AND ${isVisibleArchive("target", "owner", "edge")}
-            AND cover.validToRevision IS NULL
-            AND cover.deletedAt IS NULL
+    return `
+        WITH i, r, state,
+            ${projectArchiveConceptIdList("i")} AS conceptIdList
 
-        WITH i, target, cover
-        ORDER BY cover.position, target.id
-        LIMIT 1
+        WHERE all(
+            ids IN $conditionMap.and
+            WHERE any(id IN ids WHERE id IN conceptIdList)
+        )
+            AND (
+                size($conditionMap.or) = 0
+                OR any(
+                    ids IN $conditionMap.or
+                    WHERE any(id IN ids WHERE id IN conceptIdList)
+                )
+            )
+            AND none(
+                ids IN $conditionMap.not
+                WHERE any(id IN ids WHERE id IN conceptIdList)
+            )
+    `;
+}
 
-        WITH CASE
-            WHEN i:FileContainer THEN i
-            ELSE target
-        END AS container
+function createFilteredMatch(conceptFilter: ListArchiveQuery["conceptFilter"]) {
+    return `
+        MATCH (scopeNode)-[r:CONTAINS]->(i:Archive)
 
-        OPTIONAL MATCH (container)-[d:DISPLAY_AS]->(f:File)
-        WHERE d.validToRevision IS NULL
-            AND d.deletedAt IS NULL
+        WHERE ${isActiveContains("r")}
+            AND ${isActiveNode("i")}
+            AND (
+                size($archiveType) = 0
+                OR ${archiveTypeExpression} IN $archiveType
+            )
 
-        WITH f
-        ORDER BY f.id
-        LIMIT 1
+        MATCH (i)-[h:HAS_STATE]->(state:EntityState)
 
-        RETURN f.id AS currentFileId
-    }
-`;
+        WHERE ${isCurrentState("h")}
+            AND (
+                $search = ''
+                OR toLower(state.name) CONTAINS toLower($search)
+            )
+
+        ${createConceptFilterClause(conceptFilter)}
+    `;
+}
 
 export function getArchiveStructureCypher(
-    { scope, include }: ListArchiveQuery,
+    { scope, include, conceptFilter }: ListArchiveQuery,
     sortPlan: ArchiveSortPlan,
     firstPage: boolean,
 ) {
@@ -128,12 +82,19 @@ export function getArchiveStructureCypher(
 
     const includeConcept = include.conceptList || include.conceptCount;
 
+    const filteredMatch = createFilteredMatch(conceptFilter);
+
     const scopeMatch =
         scope.type === "ROOT"
             ? matchRoot("scopeNode")
             : `
                 MATCH (scopeNode:Archive {id: $parentId})
-                WHERE ${isActiveNode("scopeNode")}
+
+                WHERE ${isVisibleArchive(
+                    "scopeNode",
+                    "scopeOwner",
+                    "scopePlacement",
+                )}
                     AND NOT scopeNode:FileContainer
             `;
 
@@ -141,6 +102,7 @@ export function getArchiveStructureCypher(
         ? `
             CALL (scopeNode) {
                 ${filteredMatch}
+
                 RETURN count(i) AS total
             }
         `
@@ -155,12 +117,17 @@ export function getArchiveStructureCypher(
             ${filteredMatch}
 
             WITH i, r, state
+
             ${firstPage ? "" : `WHERE ${sortPlan.cursorPredicate}`}
 
             ORDER BY ${sortPlan.orderByClause}
             LIMIT $fetchLimit
 
-            ${includeFile ? currentFileProjection : ""}
+            ${
+                includeFile
+                    ? projectArchiveCurrentFile("i", "currentFileId")
+                    : ""
+            }
 
             WITH i, r, state
                 ${includeFile ? ", currentFileId" : ""}
@@ -180,7 +147,7 @@ export function getArchiveStructureCypher(
                     ${includeFile ? "currentFileId" : "null"},
 
                 conceptList:
-                    ${includeConcept ? concepts : "[]"},
+                    ${includeConcept ? projectArchiveConceptList("i") : "[]"},
 
                 cursorValueList: [
                     ${sortPlan.cursorProjectionList.join(", ")}

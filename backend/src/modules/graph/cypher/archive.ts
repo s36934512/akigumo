@@ -1,5 +1,6 @@
 import { checkCypherName, checkDistinctNames } from "./identifier.js";
 import { isActiveNode } from "./node.js";
+import { isActiveRelationship, isDeletedRelationship } from "./relationship.js";
 
 const rootKey = '"ROOT"';
 
@@ -20,6 +21,15 @@ export function isRoot(node: string) {
     )`;
 }
 
+export function getArchiveTypeExpression(node: string) {
+    checkCypherName(node);
+
+    return `CASE
+        WHEN ${node}:FileContainer THEN 'FILE_CONTAINER'
+        ELSE 'ARCHIVE'
+    END`;
+}
+
 export function isArchiveParent(parent: string) {
     checkCypherName(parent);
 
@@ -30,21 +40,11 @@ export function isArchiveParent(parent: string) {
 }
 
 export function isActiveContains(edge: string) {
-    checkCypherName(edge);
-
-    return `(
-        ${edge}.validToRevision IS NULL
-        AND ${edge}.deletedAt IS NULL
-    )`;
+    return isActiveRelationship(edge);
 }
 
 export function isDeletedContains(edge: string) {
-    checkCypherName(edge);
-
-    return `(
-        ${edge}.validToRevision IS NULL
-        AND ${edge}.deletedAt IS NOT NULL
-    )`;
+    return isDeletedRelationship(edge);
 }
 
 export function isActivePlacement(parent: string, edge: string) {
