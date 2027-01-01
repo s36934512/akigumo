@@ -1,11 +1,12 @@
 import { z } from "zod";
 
 import {
+    ArchiveConceptReferenceSchema,
     ArchiveFileFormatSchema,
     ArchiveParentSchema,
+    ArchiveSchema,
 } from "#app/modules/archive/schema/index.js";
 
-import { JsonValueSchema } from "#app/shared/schema/json.js";
 import { ArchiveQueryRevisionSchema } from "./list-archive.revision.js";
 
 const ArchivePlacementSchema = z.object({
@@ -15,28 +16,14 @@ const ArchivePlacementSchema = z.object({
 });
 
 export const ArchiveCollectionItemSchema = z.object({
-    archive: z.object({
-        id: z.uuid(),
-        type: z.enum(["ARCHIVE", "FILE_CONTAINER"]),
-        name: z.string(),
-        description: z.string().nullable(),
-        metadata: JsonValueSchema,
-        createdAt: z.iso.datetime(),
-        updatedAt: z.iso.datetime(),
-    }),
+    archive: ArchiveSchema,
 
     placement: ArchivePlacementSchema,
 
     currentFileId: z.uuid().nullable().optional(),
     currentFileFormat: ArchiveFileFormatSchema.nullable().optional(),
 
-    conceptList: z
-        .object({
-            conceptId: z.uuid(),
-            type: z.string().nullable(),
-        })
-        .array()
-        .optional(),
+    conceptList: ArchiveConceptReferenceSchema.array().optional(),
 
     conceptCount: z.int().nonnegative().optional(),
 });

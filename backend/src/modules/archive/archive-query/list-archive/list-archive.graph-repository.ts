@@ -3,7 +3,9 @@ import neo4j, { type ManagedTransaction } from "neo4j-driver";
 import { z } from "zod";
 
 import { driver } from "#app/infrastructure/database/neo4j.js";
+import { ArchiveConceptReferenceSchema } from "#app/modules/archive/schema/index.js";
 import { resolveEquivalentConceptMap } from "#app/modules/ontology/ontology-equivalence/read/read.service.js";
+import { uniqueArray } from "#app/utils/array.js";
 import { normalizeNeo4jInteger } from "#app/utils/neo4j.js";
 
 import {
@@ -34,12 +36,7 @@ export const ArchiveStructureSchema = z.object({
 
     currentFileId: z.uuid().nullable(),
 
-    conceptList: z
-        .object({
-            conceptId: z.uuid(),
-            type: z.string().nullable(),
-        })
-        .array(),
+    conceptList: ArchiveConceptReferenceSchema.array(),
 });
 
 const ArchiveStructureRecordSchema = ArchiveStructureSchema.extend({
@@ -60,7 +57,7 @@ async function expandConceptFilter(
         includeEquivalent,
     }: Pick<ListArchiveQuery, "conceptFilter" | "includeEquivalent">,
 ) {
-    const seedList = Object.values(conceptFilter ?? {}).flat();
+    const seedList = uniqueArray(Object.values(conceptFilter ?? {}).flat());
 
     const memberMap =
         includeEquivalent && seedList.length
@@ -109,6 +106,10 @@ export async function findArchiveStructure(query: ListArchiveQuery) {
                 (valueList.length !== sortPlan.cursorProjectionList.length ||
                     valueList.some((value, index) => {
                         const item = sortPlan.sortPlanList[index];
+
+                        if (!item) {
+                            return true;
+                        }
 
                         if (value === null) {
                             return !item.nullable;
@@ -176,11 +177,11 @@ export async function findArchiveStructure(query: ListArchiveQuery) {
                 });
             }
 
-            if (result.records.length !== 1) {
+            const [record] = result.records;
+
+            if (result.records.length !== 1 || !record) {
                 throw new Error("Invalid archive query result.");
             }
-
-            const record = result.records[0];
 
             const parsed = ArchiveStructureRecordSchema.array().safeParse(
                 record.get("archiveList"),

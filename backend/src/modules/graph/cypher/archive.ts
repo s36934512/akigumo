@@ -1,4 +1,5 @@
 import { checkCypherName, checkDistinctNames } from "./identifier.js";
+import { isActiveNode } from "./node.js";
 
 const rootKey = '"ROOT"';
 
@@ -55,6 +56,15 @@ export function isActivePlacement(parent: string, edge: string) {
     )`;
 }
 
+export function isDeletedPlacement(parent: string, edge: string) {
+    checkDistinctNames(parent, edge);
+
+    return `(
+        ${isArchiveParent(parent)}
+        AND ${isDeletedContains(edge)}
+    )`;
+}
+
 export function hasArchivePlacement(
     archive: string,
     parent: string,
@@ -64,11 +74,25 @@ export function hasArchivePlacement(
     checkDistinctNames(archive, parent, edge);
 
     const condition =
-        state === "active" ? isActiveContains(edge) : isDeletedContains(edge);
+        state === "active"
+            ? isActivePlacement(parent, edge)
+            : isDeletedPlacement(parent, edge);
 
     return `EXISTS {
         MATCH (${parent})-[${edge}:CONTAINS]->(${archive})
-        WHERE ${isArchiveParent(parent)}
-            AND ${condition}
+        WHERE ${condition}
     }`;
+}
+
+export function isVisibleArchive(
+    archive: string,
+    parent: string,
+    edge: string,
+) {
+    checkDistinctNames(archive, parent, edge);
+
+    return `(
+        ${isActiveNode(archive)}
+        AND ${hasArchivePlacement(archive, parent, edge)}
+    )`;
 }

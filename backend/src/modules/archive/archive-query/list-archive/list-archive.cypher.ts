@@ -1,15 +1,33 @@
 import {
     isActiveContains,
+    isVisibleArchive,
     matchRoot,
 } from "#app/modules/graph/cypher/archive.js";
-import { hasArchiveConcept } from "#app/modules/graph/cypher/concept.js";
+import {
+    hasArchiveConcept,
+    isVisibleConcept,
+    isVisibleStatement,
+    matchDirectConcept,
+    matchStatementConcept,
+} from "#app/modules/graph/cypher/concept.js";
+import { isActiveNode } from "#app/modules/graph/cypher/node.js";
 
 import type { ListArchiveQuery } from "./list-archive.request-schema.js";
 import type { ArchiveSortPlan } from "./list-archive.sort-plan.js";
 
-const matches = hasArchiveConcept("i", "s", "c", {
-    idList: "ids",
-});
+const matches = hasArchiveConcept(
+    "i",
+    "s",
+    "c",
+    { idList: "ids" },
+    {
+        conceptState: "ch",
+        key: "key",
+        keyState: "keyState",
+        value: "value",
+        valueState: "valueState",
+    },
+);
 
 const archiveTypeExpression = `
     CASE
@@ -21,7 +39,7 @@ const archiveTypeExpression = `
 const filteredMatch = `
     MATCH (scopeNode)-[r:CONTAINS]->(i:Archive)
     WHERE ${isActiveContains("r")}
-        AND NOT i:Delete
+        AND ${isActiveNode("i")}
         AND (
             size($archiveType) = 0
             OR ${archiveTypeExpression} IN $archiveType
@@ -43,22 +61,31 @@ const filteredMatch = `
 
 const concepts = `
     COLLECT {
-        MATCH (i)-[:HAS_CONCEPT]->(c:Concept)
-        WHERE NOT c:Delete
+        MATCH ${matchStatementConcept("i", "s", "c")}
+        MATCH (s)-[:ABOUT_KEY]->(k:Concept)-[kh:HAS_STATE]->(ks:EntityState)
+        WHERE ${isVisibleStatement("s", {
+            key: "key",
+            keyState: "keyState",
+            value: "value",
+            valueState: "valueState",
+        })}
+            AND ${isVisibleConcept("c", "ch")}
+            AND ${isActiveNode("k")}
+            AND kh.validToRevision IS NULL
+
         RETURN {
             conceptId: c.id,
-            type: null
+            type: coalesce(s.type, ks.name)
         } AS item
 
         UNION
 
-        MATCH (i)-[:WITH]->(s:Statement)-[role:WITH|ABOUT_KEY]->(c:Concept)
-        WHERE NOT s:Delete AND NOT c:Delete
+        MATCH ${matchDirectConcept("i", "c")}
+        WHERE ${isVisibleConcept("c", "ch")}
+
         RETURN {
             conceptId: c.id,
-            type: CASE
-                WHEN type(role) = 'WITH' THEN s.type
-            END
+            type: null
         } AS item
     }
 `;
@@ -66,9 +93,14 @@ const concepts = `
 export const currentFileProjection = `
     CALL (i) {
         OPTIONAL MATCH (i)-[cover:COVER]->(target:Archive:FileContainer)
-        WHERE cover.validToRevision IS NULL
-            AND NOT target:Delete
-            AND NOT i:FileContainer
+        WHERE NOT i:FileContainer
+            AND ${isVisibleArchive("target", "owner", "edge")}
+            AND cover.validToRevision IS NULL
+            AND cover.deletedAt IS NULL
+
+        WITH i, target, cover
+        ORDER BY cover.position, target.id
+        LIMIT 1
 
         WITH CASE
             WHEN i:FileContainer THEN i
@@ -78,6 +110,10 @@ export const currentFileProjection = `
         OPTIONAL MATCH (container)-[d:DISPLAY_AS]->(f:File)
         WHERE d.validToRevision IS NULL
             AND d.deletedAt IS NULL
+
+        WITH f
+        ORDER BY f.id
+        LIMIT 1
 
         RETURN f.id AS currentFileId
     }
@@ -97,7 +133,7 @@ export function getArchiveStructureCypher(
             ? matchRoot("scopeNode")
             : `
                 MATCH (scopeNode:Archive {id: $parentId})
-                WHERE NOT scopeNode:Delete
+                WHERE ${isActiveNode("scopeNode")}
                     AND NOT scopeNode:FileContainer
             `;
 
