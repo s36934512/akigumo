@@ -5,7 +5,7 @@ import { RequestSchema, ResponseSchema } from "./archive-parents.schema.js";
 export const route = createRoute({
     method: "post",
     path: "/archive/parents",
-    summary: "取得直接包含指定 Archive 的上層 Archive 與 ROOT",
+    summary: "取得指定 Archive 的有效直接父節點",
     request: {
         body: {
             required: true,
@@ -19,9 +19,8 @@ export const route = createRoute({
             content: {
                 "application/json": { schema: ResponseSchema },
             },
-            description: "有效的直接歸屬清單",
+            description: "有效的直接父節點清單，包含 Archive 與 ROOT",
         },
         400: { description: "請求格式錯誤" },
-        503: { description: "上層 Archive 資料尚未同步" },
     },
 });
