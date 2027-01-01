@@ -5,6 +5,7 @@ import { RequestSchema, ResponseSchema } from "./archive-cover.schema.js";
 export const route = createRoute({
     method: "post",
     path: "/archive/cover",
+    tags: ["Archive"],
     summary: "取得 Archive 封面清單",
     description:
         "取得指定 Archive 目前有效的封面清單，並可選擇回傳所有符合封面條件的後代 FileContainer。",

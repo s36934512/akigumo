@@ -1,19 +1,19 @@
 import { createRoute } from "@hono/zod-openapi";
 
-import { WorkflowResponseSchema as ResponseSchema } from "#app/shared/schema/index.js";
 import { createWorkflowStatusRoute } from "#app/workflow/status/route.js";
 
-import { BatchRequestSchema } from "./batch.schema.js";
+import { RequestSchema, ResponseSchema } from "./batch.schema.js";
 
-export const batchRoute = createRoute({
+export const route = createRoute({
     method: "patch",
     path: "/archive/concept/batch",
+    tags: ["Archive"],
     summary: "批次變更 Archive 的直接 Concept 關聯",
     request: {
         body: {
             required: true,
             content: {
-                "application/json": { schema: BatchRequestSchema },
+                "application/json": { schema: RequestSchema },
             },
         },
     },

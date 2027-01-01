@@ -1,36 +1,7 @@
-import { z } from "zod";
+import { WorkflowResponseSchema } from "#app/shared/schema/index.js";
 
-const idSchema = z.uuid().toLowerCase();
-export const BatchRequestSchema = z
-    .object({
-        changeList: z
-            .array(
-                z.object({
-                    archiveId: idSchema,
-                    addConceptIdList: idSchema.array(),
-                    removeConceptIdList: idSchema.array(),
-                }),
-            )
-            .min(1),
-    })
-    .superRefine(({ changeList }, ctx) => {
-        const archiveIdSet = new Set<string>();
+import { ArchiveConceptChangePayloadSchema } from "../archive-concept.schema.js";
 
-        for (const [index, change] of changeList.entries()) {
-            const addSet = new Set(change.addConceptIdList);
+export const RequestSchema = ArchiveConceptChangePayloadSchema;
 
-            if (
-                archiveIdSet.has(change.archiveId) ||
-                !(addSet.size || change.removeConceptIdList.length) ||
-                change.removeConceptIdList.some((id) => addSet.has(id))
-            ) {
-                ctx.addIssue({
-                    code: "custom",
-                    path: ["changeList", index],
-                    message: "Archive 不可重複，關聯變更不得為空或互相衝突",
-                });
-            }
-
-            archiveIdSet.add(change.archiveId);
-        }
-    });
+export const ResponseSchema = WorkflowResponseSchema;

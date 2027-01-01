@@ -1,8 +1,8 @@
 import { createRouter } from "#app/infrastructure/http/router.js";
-import { publishWorkflow } from "#app/workflow/index.js";
 
-import { ARCHIVE_CONCEPT } from "../archive-concept.workflow-input.js";
+import { publishArchiveConcept } from "../archive-concept.workflow-input.js";
 import { WORKFLOW_TYPE } from "../workflow/archive-concept.machine.js";
+import { prepareArchiveConcept } from "./associate.preparation.js";
 import { route } from "./associate.route.js";
 
 export const archiveConceptAssociateRouter = createRouter().openapi(
@@ -10,11 +10,13 @@ export const archiveConceptAssociateRouter = createRouter().openapi(
     async (c) => {
         const payload = c.req.valid("json");
 
-        const workflowId = await publishWorkflow({
-            workflowType: WORKFLOW_TYPE,
-            operation: ARCHIVE_CONCEPT,
-            payload,
-        });
+        const { conceptList, changeList } = prepareArchiveConcept(payload);
+
+        const workflowId = await publishArchiveConcept(
+            WORKFLOW_TYPE,
+            changeList,
+            conceptList,
+        );
 
         return c.json({ workflowId }, 202);
     },

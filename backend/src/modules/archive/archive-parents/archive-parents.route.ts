@@ -5,6 +5,7 @@ import { RequestSchema, ResponseSchema } from "./archive-parents.schema.js";
 export const route = createRoute({
     method: "post",
     path: "/archive/parents",
+    tags: ["Archive"],
     summary: "取得指定 Archive 的有效直接父節點",
     request: {
         body: {

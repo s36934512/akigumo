@@ -20,6 +20,7 @@ const responses = {
 export const route = createRoute({
     method: "post",
     path: "/archive/id",
+    tags: ["Archive"],
     summary: "取得 Archive 結構",
     description: "回傳指定的可見 Archive，未命中時回傳 404。",
     request: {
@@ -36,6 +37,7 @@ export const route = createRoute({
 export const batchRoute = createRoute({
     method: "post",
     path: "/archive/id/batch",
+    tags: ["Archive"],
     summary: "批次取得 Archive 結構",
     description: "依輸入順序回傳可見項目，全部未命中時回傳 404。",
     request: {

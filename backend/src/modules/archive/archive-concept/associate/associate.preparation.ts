@@ -1,120 +1,47 @@
-import _ from "lodash";
-import { v5 as uuidv5, v7 as uuidv7 } from "uuid";
+import { v7 as uuidv7 } from "uuid";
 
-import { ONTOLOGY_NAMESPACE } from "#app/modules/ontology/constants.js";
-import type {
-    ConceptRegistryWithId,
-    ConceptRegistryWithTemporaryId,
-} from "#app/modules/ontology/schema/index.js";
-import { normalizeValue } from "#app/utils/object.js";
+import type { ConceptRegistryWithId } from "#app/modules/ontology/schema/index.js";
+import { uniqueArray } from "#app/utils/array.js";
+import { canonicalizeValue } from "#app/utils/object.js";
 
+import type { ArchiveConceptChange } from "../archive-concept.schema.js";
 import type { ArchiveConcept } from "./associate.schema.js";
 
-// ==========================================
-// 1. 補全與標準化階段 (Normalizer)
-// ==========================================
-function normalizeInput(input: ArchiveConcept[]) {
-    return input.map((item) => ({
-        archiveId: item.archiveId,
-        conceptIdList: item.conceptIdList,
-        newConceptList: item.newConceptList.map((concept) => {
-            const temporaryId = uuidv7();
+export function prepareArchiveConcept(input: ArchiveConcept[]) {
+    const conceptMap = new Map<string, ConceptRegistryWithId>();
 
-            return { ...concept, temporaryId };
-        }),
-    }));
-}
-
-// ==========================================
-// 2. 去重與建立索引階段 (Registry / Indexer)
-// ==========================================
-type NormalizedInput = ReturnType<typeof normalizeInput>;
-
-function buildConceptPool(normalizedInput: NormalizedInput) {
-    const conceptPool: ConceptRegistryWithId[] = [];
-    const officialIdByHash = new Map<string, string>(); // hash -> 正式 uuidv7
-    const officialIdByTempId = new Map<string, string>(); // temporaryId -> 正式 uuidv7
-
-    // 輔助函式：將單一物件進行去重與推入 pool
-    const registerConcept = (concept: ConceptRegistryWithTemporaryId) => {
-        // 移除臨時的 temporaryId 後計算雜湊
-        const conceptDataWithoutId = _.omit(concept, ["temporaryId"]);
-        const hash = uuidv5(
-            JSON.stringify(normalizeValue(conceptDataWithoutId)),
-            ONTOLOGY_NAMESPACE,
-        );
-
-        const existingOfficialId = officialIdByHash.get(hash);
-        if (existingOfficialId) {
-            const matched = conceptPool.find(
-                (p) => p.id === existingOfficialId,
-            );
-
-            if (
-                matched &&
-                !_.isEqual(_.omit(matched, ["id"]), conceptDataWithoutId)
-            ) {
-                throw new Error("內容相同，但結構不同");
-            }
-
-            officialIdByTempId.set(concept.temporaryId, existingOfficialId);
-        } else {
-            const officialId = uuidv7();
-
-            conceptPool.push({
-                id: officialId,
-                ...conceptDataWithoutId,
-            });
-
-            officialIdByHash.set(hash, officialId);
-            officialIdByTempId.set(concept.temporaryId, officialId);
-        }
-    };
-
-    for (const item of normalizedInput) {
-        for (const concept of item.newConceptList) {
-            registerConcept(concept);
-        }
-    }
-
-    return { conceptPool, officialIdByTempId };
-}
-
-// ==========================================
-// 3. 最終組裝階段 (Assembler)
-// ==========================================
-function assembleOutput(
-    normalizedInput: NormalizedInput,
-    conceptPool: ConceptRegistryWithId[],
-    officialIdByTempId: Map<string, string>,
-) {
-    const associationList = normalizedInput.map((item) => {
+    const changeList: ArchiveConceptChange[] = input.map((item) => {
         const newConceptIdList = item.newConceptList.map((concept) => {
-            const officialId = officialIdByTempId.get(concept.temporaryId);
+            const key = JSON.stringify(canonicalizeValue(concept));
 
-            if (!officialId) {
-                throw new Error("Missing official ID for temporary Concept ID");
+            const existingConcept = conceptMap.get(key);
+
+            if (existingConcept) {
+                return existingConcept.id;
             }
 
-            return officialId;
+            const newConcept = {
+                ...concept,
+                id: uuidv7(),
+            };
+
+            conceptMap.set(key, newConcept);
+
+            return newConcept.id;
         });
 
         return {
-            targetId: item.archiveId,
-            conceptIdList: newConceptIdList.concat(item.conceptIdList),
+            archiveId: item.archiveId,
+            addConceptIdList: uniqueArray([
+                ...item.conceptIdList,
+                ...newConceptIdList,
+            ]),
+            removeConceptIdList: [],
         };
     });
 
-    return { conceptPool, associationList };
-}
-
-// ==========================================
-// 主流程進入點 (Pipeline Entry)
-// ==========================================
-export function prepareArchiveConcept(input: ArchiveConcept[]) {
-    const normalized = normalizeInput(input);
-
-    const { conceptPool, officialIdByTempId } = buildConceptPool(normalized);
-
-    return assembleOutput(normalized, conceptPool, officialIdByTempId);
+    return {
+        conceptList: Array.from(conceptMap.values()),
+        changeList,
+    };
 }
