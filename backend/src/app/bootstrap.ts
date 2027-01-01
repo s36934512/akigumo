@@ -1,4 +1,6 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { Client } from "pg";
+
 import { kernelConfig } from "#app/config/kernel.js";
 import { graphRefinementMqConfig } from "#app/config/message-queue/graph-refinement.js";
 import { workflowResultMqConfig } from "#app/config/message-queue/workflow-result.js";
@@ -14,20 +16,33 @@ import { createRedisGraphRefinementMq } from "#app/infrastructure/message-queue/
 import { GraphRefinementResultWorker } from "#app/infrastructure/message-queue/graph-refinement/handler.js";
 import { createRedisWorkflowResultMq } from "#app/infrastructure/message-queue/workflow-result/factory.js";
 import { PostgresOutboxListener } from "#app/infrastructure/postgres/outbox-listener.js";
-import { createBullMQUploadFinishedQueue } from "#app/infrastructure/queue/archive-upload-finished/factory.js";
-import { createArchiveUploadFinishedWorker } from "#app/infrastructure/queue/archive-upload-finished/worker.js";
 import { createBullMQTaskQueue } from "#app/infrastructure/queue/bullmq/factory.js";
 import { createBullMQWorker } from "#app/infrastructure/queue/bullmq/worker.js";
 import { closeSse } from "#app/infrastructure/sse/index.js";
+import { TMP_TRANSFERS } from "#app/infrastructure/storage/paths.js";
+import { createTransferLock } from "#app/infrastructure/tus/transfer-lock.js";
 import { createTusServer } from "#app/infrastructure/tus/tus-server.js";
 import {
     createDispatcher,
     createDispatchRuntime,
     registerProcessor,
 } from "#app/kernel/index.js";
-import { startPlanMaintenance } from "#app/modules/archive/archive-upload/plan/plan.service.js";
 import { createGraphSyncProcessor } from "#app/modules/graph/graph-sync/index.js";
+import {
+    importPublicationTask,
+    recoverImportExecutions,
+} from "#app/modules/plan/index.js";
+import {
+    enqueueAnalysis,
+    recoverPreparationTasks,
+} from "#app/modules/preparation/index.js";
 import { createSearchSyncWorker } from "#app/modules/search/sync/index.js";
+import { cleanStagingResources } from "#app/modules/staging/index.js";
+import {
+    createReceiveLifecycle,
+    recoverUploads,
+    tusPath,
+} from "#app/modules/upload/index.js";
 import { createApp } from "#app/routes.js";
 import {
     createWorkflowEngine,
@@ -136,7 +151,6 @@ export async function bootstrap(): Promise<{
 
         // Infrastructure
         await verifyDbConnection();
-        cleanup.register("uploadPlans", startPlanMaintenance());
 
         const postgresListenerClient = new Client({
             connectionString: postgresConfig.connectionString,
@@ -152,11 +166,6 @@ export async function bootstrap(): Promise<{
 
         const taskQueue = createBullMQTaskQueue();
         cleanup.register("taskQueue", () => taskQueue.close());
-
-        const uploadFinishedQueue = createBullMQUploadFinishedQueue();
-        cleanup.register("uploadFinishedQueue", () =>
-            uploadFinishedQueue.close(),
-        );
 
         const workflowResultMq = createRedisWorkflowResultMq(
             workflowResultMqConfig,
@@ -186,17 +195,35 @@ export async function bootstrap(): Promise<{
         const taskWorker = createBullMQWorker(workflowResultMq.publisher);
         cleanup.register("taskWorker", () => taskWorker.close());
 
-        const archiveUploadFinishedWorker = createArchiveUploadFinishedWorker();
-        cleanup.register("archiveUploadFinishedWorker", () =>
-            archiveUploadFinishedWorker.close(),
-        );
-
         const graphRefinementWorker = new GraphRefinementResultWorker(
             graphRefinementMq.consumer,
         );
         cleanup.register("graphRefinementWorker", () =>
             graphRefinementWorker.stop(),
         );
+
+        const transferLock = createTransferLock();
+        cleanup.register("transferLock", transferLock.close);
+        const transport = createTusServer(
+            `/api/v1${tusPath}`,
+            TMP_TRANSFERS,
+            createReceiveLifecycle(enqueueAnalysis),
+            transferLock.withLock,
+        );
+        const maintenanceList = [
+            createMaintenanceWorker(
+                "preparationRecovery",
+                recoverPreparationTasks,
+            ),
+            createMaintenanceWorker("importRecovery", recoverImportExecutions),
+            createMaintenanceWorker("uploadRecovery", () =>
+                recoverUploads(transport),
+            ),
+            createMaintenanceWorker("stagingCleanup", cleanStagingResources),
+        ];
+        for (const worker of maintenanceList) {
+            cleanup.register(worker.name, worker.stop);
+        }
 
         const searchSyncWorker = createSearchSyncWorker(logger);
         cleanup.register("searchSyncWorker", () => searchSyncWorker.stop());
@@ -211,13 +238,12 @@ export async function bootstrap(): Promise<{
         );
         cleanup.register("outboxListener", () => outboxListener.stop());
 
-        const tusServer = createTusServer(uploadFinishedQueue);
-
-        const app = createApp(tusServer);
+        const app = createApp(transport);
 
         // Start
         const graphSyncProcessor = createGraphSyncProcessor(
             graphRefinementMq.publisher,
+            [importPublicationTask],
         );
 
         registerProcessor(graphSyncProcessor);
@@ -237,6 +263,10 @@ export async function bootstrap(): Promise<{
             name: "searchSyncWorker",
             run: () => searchSyncWorker.run(),
         });
+
+        for (const worker of maintenanceList) {
+            superviseBackgroundTask(worker);
+        }
 
         dispatchRuntime.start();
 
@@ -269,6 +299,35 @@ export async function bootstrap(): Promise<{
 
         throw startupError;
     }
+}
+
+function createMaintenanceWorker(name: string, runOnce: () => Promise<void>) {
+    const controller = new AbortController();
+    const { signal } = controller;
+    let running: Promise<void> | undefined;
+
+    async function runMaintenance() {
+        while (!signal.aborted) {
+            try {
+                await runOnce();
+            } catch (error) {
+                logger.error({ err: error, name }, "背景清理或復原失敗");
+            }
+            await delay(60_000, undefined, { signal }).catch(() => undefined);
+        }
+    }
+
+    return {
+        name,
+        run() {
+            running ??= runMaintenance();
+            return running;
+        },
+        async stop() {
+            controller.abort();
+            await running;
+        },
+    };
 }
 
 function createCleanupRunner() {

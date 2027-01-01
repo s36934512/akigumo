@@ -7,14 +7,20 @@ import { capabilityList as activityCapabilityList } from "#app/modules/activity/
 import { capabilityList as archiveCapabilityList } from "#app/modules/archive/index.js";
 import { capabilityList as graphCapabilityList } from "#app/modules/graph/index.js";
 import { capabilityList as ontologyCapabilityList } from "#app/modules/ontology/index.js";
+import { capability as planCapability } from "#app/modules/plan/index.js";
+import { capability as preparationCapability } from "#app/modules/preparation/index.js";
 import { capabilityList as recommendationCapabilityList } from "#app/modules/recommendation/index.js";
-import { capability as searchCapability } from "#app/modules/search/index.js";
-import { capabilityList as statisticsCapabilityList } from "#app/modules/statistics/index.js";
-import { capabilityList as systemCapabilityList } from "#app/modules/system/index.js";
+
+import { createStagingCapability } from "#app/modules/staging/index.js";
+// import { capability as searchCapability } from "#app/modules/search/index.js";
+// import { capabilityList as statisticsCapabilityList } from "#app/modules/statistics/index.js";
+import { rawCapability } from "#app/modules/system/archive/index.js";
+import { capability as uploadCapability } from "#app/modules/upload/index.js";
 import {
     registerWorkflow,
     type WorkflowDefinition,
 } from "#app/workflow/index.js";
+import { stagingLifecycle } from "./staging-lifecycle.js";
 
 type ModuleCapability = {
     workflows?: WorkflowDefinition[];
@@ -24,13 +30,17 @@ type ModuleCapability = {
 
 const capabilityList: ModuleCapability[] = [
     ...archiveCapabilityList,
-    ...activityCapabilityList,
+    createStagingCapability(stagingLifecycle),
+    uploadCapability,
+    preparationCapability,
+    planCapability,
+    // ...activityCapabilityList,
     ...graphCapabilityList,
-    ...ontologyCapabilityList,
-    ...recommendationCapabilityList,
-    searchCapability,
-    ...statisticsCapabilityList,
-    ...systemCapabilityList,
+    // ...ontologyCapabilityList,
+    // ...recommendationCapabilityList,
+    // searchCapability,
+    // ...statisticsCapabilityList,
+    rawCapability,
 ];
 
 export function registerModuleRuntime() {

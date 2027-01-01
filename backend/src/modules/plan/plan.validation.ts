@@ -286,7 +286,13 @@ export async function validateImportPlanBeforeExecution(
     // Compare only the facts required by operations that still need to run.
     // Completed operations may already have changed the graph or local resources.
     preconditionList.forEach((condition, index) => {
-        if (!ctx.conditionMap.delete(getConditionKey(condition))) {
+        // Retry steps can share a fact (e.g. File, Manifest and graph all use
+        // FILE_AVAILABLE). Only consume facts for the full confirmed snapshot.
+        const key = getConditionKey(condition);
+        const matches = requiredPreconditionList === undefined
+            ? ctx.conditionMap.delete(key)
+            : ctx.conditionMap.has(key);
+        if (!matches) {
             ctx.report(
                 "PRECONDITION_CHANGED",
                 `preconditions[${index}]`,

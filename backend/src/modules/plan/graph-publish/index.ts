@@ -40,10 +40,28 @@ async function loadGraphPublication(executionId: string, operationId: string) {
         await requireExecutionResources(tx, executionId, plan);
         await requireSavedFiles(tx, executionId, plan);
 
+        const stateList = await tx.entityState.findMany({
+            where: {
+                id: {
+                    in: operation.input.definitions.map((item) => item.stateId),
+                },
+            },
+            select: { id: true, createdAt: true },
+        });
+        const timeMap = new Map(
+            stateList.map((state) => [state.id, state.createdAt.toISOString()]),
+        );
+        const definitions = operation.input.definitions.map((item) => {
+            const stateCreatedAt = timeMap.get(item.stateId);
+            if (!stateCreatedAt) {
+                throw new Error("ENTITY_STATE_CONFLICT");
+            }
+            return { ...item, stateCreatedAt };
+        });
         return {
             operationId,
             target: plan.target,
-            input: operation.input,
+            input: { ...operation.input, definitions },
             preconditions: operation.preconditions,
         };
     });

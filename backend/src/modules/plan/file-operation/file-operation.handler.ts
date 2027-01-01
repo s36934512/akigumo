@@ -1,10 +1,11 @@
+import { lockFileWrites } from "#app/infrastructure/database/file-lock.js";
 import type { PrismaTypes } from "#app/infrastructure/database/prisma.js";
-import { uniqueArray } from "#app/utils/array.js";
+import type { FileModel } from "#generated/prisma/models.js";
 
 import type {
     ImportOperationContext,
     ImportOperationHandler,
-} from "../execution/execution.dispatch.js";
+} from "../execution/execution.types.js";
 import {
     type FileOperation,
     loadFileSources,
@@ -16,24 +17,24 @@ import {
     verifyStagedContent,
 } from "./file-operation.storage.js";
 
-async function lockFileSet(
-    tx: PrismaTypes.TransactionClient,
-    fileId: string,
-    sourceIdSet: Set<string>,
+type Transaction = PrismaTypes.TransactionClient;
+type FileSources = Awaited<ReturnType<typeof loadFileSources>>;
+type FileBinding = PrismaTypes.ImportExecutionFileCreateManyInput;
+
+async function validateFileOperation(
+    tx: Transaction,
+    operation: FileOperation,
+    { identity, provenanceList }: FileSources,
 ) {
-    // CREATE has no row to lock yet. Existing files also block concurrent SQL updates.
-    await tx.$executeRaw`
-        SELECT pg_advisory_xact_lock(hashtextextended(${fileId}::uuid::text, 0))
-    `;
+    const { fileId } = operation.input;
 
-    const idList = uniqueArray([fileId, ...sourceIdSet]);
+    const sourceIdSet = new Set(
+        provenanceList.flatMap((entry) =>
+            entry.sourceFileId ? [entry.sourceFileId] : [],
+        ),
+    );
 
-    await tx.$queryRaw`
-        SELECT id FROM "file" 
-        WHERE id = ANY(${idList}::uuid[]) 
-        ORDER BY id 
-        FOR UPDATE
-    `;
+    await lockFileWrites(tx, [fileId], [...sourceIdSet]);
 
     if (sourceIdSet.size) {
         const count = await tx.file.count({
@@ -47,52 +48,68 @@ async function lockFileSet(
             throw new Error("SOURCE_FILE_UNAVAILABLE");
         }
     }
-}
 
-async function saveFile(
-    operation: FileOperation,
-    { tx, sessionId, executionId, signal }: ImportOperationContext,
-) {
-    const { fileId } = operation.input;
-    const { identity, first, itemList, itemIdList, provenanceList } =
-        await loadFileSources(tx, sessionId, executionId, operation);
-    const sourceIdSet = new Set(
-        provenanceList.flatMap((entry) =>
-            entry.sourceFileId ? [entry.sourceFileId] : [],
-        ),
-    );
+    const file = await tx.file.findUnique({
+        where: { id: fileId },
+    });
 
-    await lockFileSet(tx, fileId, sourceIdSet);
+    if (!file) {
+        if (operation.type !== "FILE_CREATE") {
+            throw new Error("FILE_NOT_FOUND");
+        }
 
-    const file = await tx.file.findUnique({ where: { id: fileId } });
-    const creating = operation.type === "FILE_CREATE";
-    const restoring = operation.type === "FILE_RESTORE";
+        const owner = await tx.file.findUnique({
+            where: {
+                physicalPath: getOriginalPath(fileId),
+            },
+            select: { id: true },
+        });
 
-    if (!file && !creating) {
-        throw new Error("FILE_NOT_FOUND");
+        if (owner) {
+            throw new Error("FILE_PATH_CONFLICT");
+        }
+
+        return null;
     }
 
     if (
-        file &&
-        (file.checksum !== identity.checksum || file.size !== identity.size)
+        operation.type === "FILE_CREATE" &&
+        file.physicalPath !== getOriginalPath(fileId)
     ) {
+        throw new Error("FILE_ID_CONFLICT");
+    }
+
+    if (file.checksum !== identity.checksum || file.size !== identity.size) {
         throw new Error("FILE_CONTENT_CONFLICT");
     }
 
-    const physicalPath = file?.physicalPath ?? getOriginalPath(fileId);
-
-    if (
-        !file &&
-        (await tx.file.findUnique({
-            where: { physicalPath },
-            select: { id: true },
-        }))
+    // Another execution may already have restored this file.
+    // AVAILABLE files must be verified without modifying their
+    // physical content or metadata.
+    if (file.storageStatus === "AVAILABLE") {
+        if (file.purgedAt !== null) {
+            throw new Error("FILE_STORAGE_CONFLICT");
+        }
+    } else if (
+        operation.type !== "FILE_RESTORE" ||
+        (file.storageStatus !== "MISSING" && file.storageStatus !== "PURGED")
     ) {
-        throw new Error("FILE_PATH_CONFLICT");
+        throw new Error("FILE_STORAGE_CONFLICT");
     }
 
+    return file;
+}
+
+async function validateFileProvenance(
+    tx: Transaction,
+    provenanceList: FileSources["provenanceList"],
+) {
     const existingList = await tx.fileProvenance.findMany({
-        where: { id: { in: provenanceList.map((entry) => entry.id) } },
+        where: {
+            id: {
+                in: provenanceList.map((entry) => entry.id),
+            },
+        },
     });
 
     const existingMap = new Map(existingList.map((entry) => [entry.id, entry]));
@@ -102,7 +119,7 @@ async function saveFile(
 
         if (
             stored &&
-            (stored.fileId !== fileId ||
+            (stored.fileId !== entry.fileId ||
                 stored.sourceFileId !== entry.sourceFileId ||
                 stored.type !== entry.type ||
                 stored.originalPath !== entry.originalPath ||
@@ -112,41 +129,54 @@ async function saveFile(
         }
     }
 
-    if (
-        creating &&
-        file &&
-        (physicalPath !== getOriginalPath(fileId) ||
-            existingMap.size !== provenanceList.length)
-    ) {
-        throw new Error("FILE_ID_CONFLICT");
-    }
+    return provenanceList.filter((entry) => !existingMap.has(entry.id));
+}
 
-    if (file && !restoring && file.storageStatus !== "AVAILABLE") {
-        throw new Error("FILE_STORAGE_CONFLICT");
-    }
+async function ensureFileContent(
+    operation: FileOperation,
+    file: FileModel | null,
+    { first, itemList, identity }: FileSources,
+    signal: AbortSignal,
+) {
+    signal.throwIfAborted();
 
-    if (creating || restoring) {
-        for (const item of itemList) {
+    const available = file?.storageStatus === "AVAILABLE";
+
+    for (const item of itemList) {
+        signal.throwIfAborted();
+
+        // publishOriginal verifies the first source during
+        // publication or retry.
+        if (available || item.id !== first.id) {
             await verifyStagedContent(item.openContent, identity, signal);
         }
     }
 
-    if (file?.storageStatus === "AVAILABLE") {
-        await requireAvailableContent(physicalPath, identity, signal);
-    } else {
-        await publishOriginal(
-            first.openContent,
-            physicalPath,
-            identity,
-            signal,
-        );
+    if (available) {
+        await requireAvailableContent(file.physicalPath, identity, signal);
+
+        return;
     }
 
+    await publishOriginal(
+        first.openContent,
+        file?.physicalPath ?? getOriginalPath(operation.input.fileId),
+        identity,
+        signal,
+    );
+}
+
+async function persistFile(
+    tx: Transaction,
+    fileId: string,
+    file: FileModel | null,
+    { first, identity }: FileSources,
+) {
     if (!file) {
         await tx.file.create({
             data: {
                 id: fileId,
-                physicalPath,
+                physicalPath: getOriginalPath(fileId),
                 ...identity,
                 storageStatus: "AVAILABLE",
                 extensionCode: first.extensionCode,
@@ -154,10 +184,11 @@ async function saveFile(
                 metadata: first.metadata ?? undefined,
             },
         });
-    } else if (
-        restoring &&
-        (file.storageStatus !== "AVAILABLE" || file.purgedAt !== null)
-    ) {
+
+        return;
+    }
+
+    if (file.storageStatus !== "AVAILABLE") {
         await tx.file.update({
             where: { id: fileId },
             data: {
@@ -166,47 +197,149 @@ async function saveFile(
             },
         });
     }
+}
 
-    const missingList = provenanceList.filter(
-        (entry) => !existingMap.has(entry.id),
-    );
+async function hasExactFileBindings(
+    tx: Transaction,
+    bindingList: FileBinding[],
+) {
+    const first = bindingList[0];
 
-    if (missingList.length) {
-        await tx.fileProvenance.createMany({ data: missingList });
+    if (!first) {
+        return false;
     }
 
-    const operationId = operation.operationId;
+    const { sessionId, executionId, operationId, fileId } = first;
 
-    await tx.importExecutionFile.createMany({
-        data: itemIdList.map((stagingItemId) => ({
-            sessionId,
-            executionId,
-            operationId,
-            stagingItemId,
-            fileId,
-        })),
-        skipDuplicates: true,
-    });
+    const itemIdSet = new Set(bindingList.map((entry) => entry.stagingItemId));
 
-    const savedCount = await tx.importExecutionFile.count({
+    if (itemIdSet.size !== bindingList.length) {
+        return false;
+    }
+
+    if (
+        bindingList.some(
+            (entry) =>
+                entry.sessionId !== sessionId ||
+                entry.executionId !== executionId ||
+                entry.operationId !== operationId ||
+                entry.fileId !== fileId,
+        )
+    ) {
+        return false;
+    }
+
+    const savedList = await tx.importExecutionFile.findMany({
         where: {
             sessionId,
             executionId,
             operationId,
-            fileId,
-            stagingItemId: { in: itemIdList },
+        },
+        select: {
+            stagingItemId: true,
+            fileId: true,
         },
     });
 
-    if (savedCount !== itemIdList.length) {
+    return (
+        savedList.length === itemIdSet.size &&
+        savedList.every(
+            (entry) =>
+                entry.fileId === fileId &&
+                itemIdSet.delete(entry.stagingItemId),
+        ) &&
+        itemIdSet.size === 0
+    );
+}
+
+async function bindExecutionFile(tx: Transaction, bindingList: FileBinding[]) {
+    await tx.importExecutionFile.createMany({
+        data: bindingList,
+        skipDuplicates: true,
+    });
+
+    // The primary key omits operationId and fileId.
+    // Verify that all expected bindings were saved exactly.
+    if (!(await hasExactFileBindings(tx, bindingList))) {
         throw new Error("IMPORT_FILE_BINDING_CONFLICT");
     }
+}
 
-    return { fileId, stagingItemIdList: itemIdList };
+async function saveFile(
+    operation: FileOperation,
+    { tx, sessionId, executionId, signal }: ImportOperationContext,
+) {
+    signal.throwIfAborted();
+
+    const { fileId } = operation.input;
+
+    const source = await loadFileSources(tx, sessionId, executionId, operation);
+
+    signal.throwIfAborted();
+
+    const file = await validateFileOperation(tx, operation, source);
+
+    signal.throwIfAborted();
+
+    const missingProvenanceList = await validateFileProvenance(
+        tx,
+        source.provenanceList,
+    );
+
+    const bindingList = source.itemIdList.map(
+        (stagingItemId) =>
+            ({
+                sessionId,
+                executionId,
+                operationId: operation.operationId,
+                stagingItemId,
+                fileId,
+            }) satisfies FileBinding,
+    );
+
+    // File, provenance and bindings commit together.
+    // A published original can survive rollback, but a
+    // partially owned SQL row cannot.
+    const replay = operation.type === "FILE_CREATE" && file !== null;
+
+    if (
+        replay &&
+        (missingProvenanceList.length ||
+            !(await hasExactFileBindings(tx, bindingList)))
+    ) {
+        throw new Error("FILE_ID_CONFLICT");
+    }
+
+    signal.throwIfAborted();
+
+    await ensureFileContent(operation, file, source, signal);
+
+    signal.throwIfAborted();
+
+    if (!replay) {
+        await persistFile(tx, fileId, file, source);
+
+        if (missingProvenanceList.length) {
+            await tx.fileProvenance.createMany({
+                data: missingProvenanceList,
+            });
+        }
+
+        await bindExecutionFile(tx, bindingList);
+    }
+
+    signal.throwIfAborted();
+
+    return {
+        fileId,
+        stagingItemIdList: source.itemIdList,
+    };
 }
 
 export const handleFileOperation: ImportOperationHandler = async (context) => {
-    const { operation, tx } = context;
+    const { operation, signal } = context;
+
+    signal.throwIfAborted();
 
     if (
         operation.type !== "FILE_CREATE" &&
@@ -216,18 +349,17 @@ export const handleFileOperation: ImportOperationHandler = async (context) => {
         throw new Error("INVALID_FILE_OPERATION");
     }
 
-    // Dispatch records failures in the outer transaction. Never commit partial business writes.
-    await tx.$executeRaw`SAVEPOINT import_file`;
-
     try {
         return await saveFile(operation, context);
     } catch (error) {
-        await tx.$executeRaw`ROLLBACK TO SAVEPOINT import_file`;
+        signal.throwIfAborted();
 
         if (error instanceof Error && /^[A-Z_]+$/.test(error.message)) {
             throw error;
         }
 
-        throw new Error("FILE_OPERATION_FAILED", { cause: error });
+        throw new Error("FILE_OPERATION_FAILED", {
+            cause: error,
+        });
     }
 };

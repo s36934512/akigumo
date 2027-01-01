@@ -1,4 +1,5 @@
 import { prisma } from "#app/infrastructure/database/prisma.js";
+import { enqueueBatch } from "#app/infrastructure/search-sync/repository/search-sync-outbox-repository.js";
 import { defineProcessor } from "#app/kernel/index.js";
 
 import {
@@ -6,15 +7,15 @@ import {
     releaseExecutionResources,
 } from "../execution/execution.resources.js";
 import {
-    finishOperation,
     finishSchema,
-    operationProgressType,
+    IMPORT_GRAPH_FINISH,
+    IMPORT_OPERATION_PROGRESS_TYPE,
     progressSchema,
 } from "../execution/execution.schema.js";
 import { CompiledImportPlanSchema } from "../plan.compiled.schema.js";
 
 export const finishGraphProcessor = defineProcessor(
-    finishOperation,
+    IMPORT_GRAPH_FINISH,
     finishSchema,
     async (task) => {
         const { executionId, operationId, outcome } = task.payload;
@@ -62,7 +63,7 @@ export const finishGraphProcessor = defineProcessor(
             const where = {
                 id: operationId,
                 correlationId: executionId,
-                workflowType: operationProgressType,
+                workflowType: IMPORT_OPERATION_PROGRESS_TYPE,
             };
             const row = await tx.workflowState.findUniqueOrThrow({ where });
             const progress = progressSchema.parse(row.data);
@@ -99,6 +100,17 @@ export const finishGraphProcessor = defineProcessor(
                     },
                 },
             });
+
+            if (result) {
+                await enqueueBatch(
+                    tx,
+                    result.archiveIdList.map((entityId) => ({
+                        entityId,
+                        entityType: "ARCHIVE",
+                        operation: "UPSERT",
+                    })),
+                );
+            }
 
             if (cancelled && (!result || next)) {
                 await tx.importExecution.update({

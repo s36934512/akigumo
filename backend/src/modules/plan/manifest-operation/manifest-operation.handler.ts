@@ -1,7 +1,7 @@
 import type { PrismaTypes } from "#app/infrastructure/database/prisma.js";
 
-import type { ImportOperationHandler } from "../execution/execution.dispatch.js";
 import { requireSavedFiles } from "../execution/execution.resources.js";
+import type { ImportOperationHandler } from "../execution/execution.types.js";
 import { requireAvailableContent } from "../file-operation/file-operation.storage.js";
 import type { OperationInput } from "../plan.compiled.schema.js";
 import {
@@ -236,13 +236,9 @@ export const handleManifestOperation: ImportOperationHandler = async ({
 
     await requireSavedFiles(tx, executionId, plan);
 
-    await tx.$executeRaw`SAVEPOINT import_manifest`;
-
     try {
         return await saveManifest(tx, input, signal);
     } catch (error) {
-        await tx.$executeRaw`ROLLBACK TO SAVEPOINT import_manifest`;
-
         if (error instanceof Error && /^[A-Z_]+$/.test(error.message)) {
             throw error;
         }

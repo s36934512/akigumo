@@ -1,8 +1,8 @@
 import { requireReadyFiles } from "#app/modules/staging/index.js";
 
-import type { ImportOperationHandler } from "../execution/execution.dispatch.js";
 import { requireSavedFiles } from "../execution/execution.resources.js";
 import { publicationResultSchema } from "../execution/execution.schema.js";
+import type { ImportOperationHandler } from "../execution/execution.types.js";
 
 export const prepareGraphPublication: ImportOperationHandler = async ({
     tx,
