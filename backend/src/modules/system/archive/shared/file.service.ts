@@ -1,47 +1,41 @@
-import { z } from "zod";
-
-import { cacheService } from "#app/infrastructure/cache/index.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 
-const FILE_META_CACHE_TTL = 60 * 60 * 1000;
+export interface FileMetadata {
+    originalName: string | null;
+    physicalPath: string;
+    mimeType: string;
+}
 
-const FileMetaSchema = z.object({
-    originalName: z.string().nullable(),
-    physicalPath: z.string().nullable(),
-    systemName: z.string().nullable(),
-    mimeType: z.string(),
-});
-
-type FileMeta = z.infer<typeof FileMetaSchema>;
-
-export async function getFileMetadata(fileId: string) {
-    return cacheService.getOrSet<FileMeta | undefined>(
-        {
-            module: "File",
-            key: fileId,
-            ttl: FILE_META_CACHE_TTL,
+export async function getFileMetadata(
+    fileId: string,
+): Promise<FileMetadata | undefined> {
+    const file = await prisma.file.findUnique({
+        where: {
+            id: fileId,
+            storageStatus: "AVAILABLE",
         },
-        async () => {
-            const file = await prisma.file.findUnique({
-                where: {
-                    id: fileId,
-                },
+        select: {
+            physicalPath: true,
+            mimeType: true,
+            provenanceList: {
                 select: {
-                    originalName: true,
-                    physicalPath: true,
-                    systemName: true,
-                    mimeType: true,
+                    originalPath: true,
                 },
-            });
-
-            if (!file) return undefined;
-
-            return {
-                originalName: file.originalName,
-                physicalPath: file.physicalPath,
-                systemName: file.systemName,
-                mimeType: file.mimeType ?? "application/octet-stream",
-            };
+                orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+                take: 1,
+            },
         },
-    );
+    });
+
+    if (!file?.physicalPath) {
+        return undefined;
+    }
+
+    const originalPath = file.provenanceList[0]?.originalPath;
+
+    return {
+        originalName: originalPath?.split(/[/\\]/).at(-1) || null,
+        physicalPath: file.physicalPath,
+        mimeType: file.mimeType ?? "application/octet-stream",
+    };
 }

@@ -1,4 +1,6 @@
-import fs from "fs-extra";
+import { constants } from "node:fs";
+import { type FileHandle, open } from "node:fs/promises";
+
 import type { Context } from "hono";
 import { stream } from "hono/streaming";
 
@@ -11,7 +13,7 @@ function parseByteRange(
     rangeHeader: string,
     fileSize: number,
 ): ByteRange | null | undefined {
-    const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader);
+    const match = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader);
 
     if (!match) {
         return undefined;
@@ -19,60 +21,93 @@ function parseByteRange(
 
     const [, startValue, endValue] = match;
 
-    if (fileSize === 0 || (!startValue && !endValue)) {
+    if (!startValue && !endValue) {
+        return undefined;
+    }
+
+    const size = BigInt(fileSize);
+
+    if (!startValue) {
+        const suffixLength = BigInt(endValue);
+
+        if (suffixLength === 0n || size === 0n) {
+            return null;
+        }
+
+        return {
+            start: Number(suffixLength >= size ? 0n : size - suffixLength),
+            end: fileSize - 1,
+        };
+    }
+
+    const start = BigInt(startValue);
+    const requestedEnd = endValue ? BigInt(endValue) : undefined;
+
+    if (requestedEnd !== undefined && start > requestedEnd) {
+        return undefined;
+    }
+
+    if (start >= size) {
         return null;
     }
 
-    let start: number;
-    let end: number;
+    const end =
+        requestedEnd === undefined || requestedEnd >= size
+            ? size - 1n
+            : requestedEnd;
 
-    if (!startValue) {
-        const suffixLength = Number(endValue);
-
-        if (!Number.isSafeInteger(suffixLength) || suffixLength <= 0) {
-            return null;
-        }
-
-        start = Math.max(fileSize - suffixLength, 0);
-        end = fileSize - 1;
-    } else {
-        start = Number(startValue);
-        end = endValue ? Number(endValue) : fileSize - 1;
-
-        if (
-            !Number.isSafeInteger(start) ||
-            !Number.isSafeInteger(end) ||
-            start > end ||
-            start >= fileSize
-        ) {
-            return null;
-        }
-
-        end = Math.min(end, fileSize - 1);
-    }
-
-    return { start, end };
+    return {
+        start: Number(start),
+        end: Number(end),
+    };
 }
 
 function isIfRangeValid(
     ifRangeHeader: string | undefined,
     lastModified: Date,
 ): boolean {
-    if (!ifRangeHeader) {
+    if (ifRangeHeader === undefined) {
         return true;
     }
 
-    // 目前只支援 HTTP-date 格式，不支援 ETag
+    // Currently supports HTTP-date validators only.
     const timestamp = Date.parse(ifRangeHeader);
 
-    if (Number.isNaN(timestamp)) {
+    if (!Number.isFinite(timestamp)) {
         return false;
     }
 
     return (
-        Math.floor(lastModified.getTime() / 1000) <=
+        Math.floor(lastModified.getTime() / 1000) ===
         Math.floor(timestamp / 1000)
     );
+}
+
+function isFileNotAccessible(error: unknown): boolean {
+    if (!(error instanceof Error) || !("code" in error)) {
+        return false;
+    }
+
+    return (
+        error.code === "ENOENT" ||
+        error.code === "ENOTDIR" ||
+        error.code === "ELOOP"
+    );
+}
+
+async function openFile(filePath: string): Promise<FileHandle | undefined> {
+    try {
+        return await open(
+            filePath,
+            constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+        );
+    } catch (error) {
+        if (isFileNotAccessible(error)) {
+            return undefined;
+        }
+
+        throw error;
+    }
 }
 
 export async function streamFile(
@@ -81,50 +116,94 @@ export async function streamFile(
     rangeHeader?: string,
     ifRangeHeader?: string,
 ) {
-    const { size, mtime } = await fs.stat(filePath);
+    const handle = await openFile(filePath);
 
-    c.header("Accept-Ranges", "bytes");
-    c.header("Last-Modified", mtime.toUTCString());
-
-    const shouldUseRange =
-        rangeHeader !== undefined && isIfRangeValid(ifRangeHeader, mtime);
-
-    const range = shouldUseRange
-        ? parseByteRange(rangeHeader, size)
-        : undefined;
-
-    if (range === null) {
-        c.header("Content-Range", `bytes */${size}`);
-        return c.body(null, 416);
+    if (!handle) {
+        return c.json({ error: "File not accessible" }, 404);
     }
 
-    const start = range?.start ?? 0;
-    const end = range?.end ?? size - 1;
-    const contentLength = size === 0 ? 0 : end - start + 1;
+    let streaming = false;
 
-    c.header("Content-Length", String(contentLength));
+    try {
+        const stat = await handle.stat();
 
-    if (range) {
-        c.status(206);
-        c.header("Content-Range", `bytes ${start}-${end}/${size}`);
-    }
+        if (!stat.isFile()) {
+            return c.json({ error: "File not accessible" }, 404);
+        }
 
-    return stream(c, async (stream) => {
+        const { size, mtime } = stat;
+
+        if (!Number.isSafeInteger(size) || size < 0) {
+            throw new Error("Unsupported file size");
+        }
+
+        c.header("Accept-Ranges", "bytes");
+        c.header("Last-Modified", mtime.toUTCString());
+
+        const range =
+            rangeHeader !== undefined && isIfRangeValid(ifRangeHeader, mtime)
+                ? parseByteRange(rangeHeader, size)
+                : undefined;
+
+        if (range === null) {
+            c.header("Content-Range", `bytes */${size}`);
+
+            return c.body(null, 416);
+        }
+
+        const start = range?.start ?? 0;
+        const end = range?.end ?? size - 1;
+        const contentLength = size === 0 ? 0 : end - start + 1;
+
+        c.header("Content-Length", String(contentLength));
+
+        if (range) {
+            c.status(206);
+            c.header("Content-Range", `bytes ${start}-${end}/${size}`);
+        }
+
         if (contentLength === 0) {
-            return;
+            return c.body(null, 200);
         }
 
-        const fileStream = fs.createReadStream(filePath, {
-            start,
-            end,
+        const response = stream(c, async (output) => {
+            try {
+                const fileStream = handle.createReadStream({
+                    start,
+                    end,
+                    autoClose: false,
+                });
+
+                output.onAbort(() => {
+                    fileStream.destroy();
+                });
+
+                try {
+                    if (output.aborted) {
+                        return;
+                    }
+
+                    for await (const chunk of fileStream) {
+                        if (output.aborted) {
+                            break;
+                        }
+
+                        await output.write(chunk);
+                    }
+                } finally {
+                    fileStream.destroy();
+                }
+            } finally {
+                await handle.close();
+            }
         });
 
-        stream.onAbort(() => {
-            fileStream.destroy();
-        });
+        streaming = true;
 
-        for await (const chunk of fileStream) {
-            await stream.write(chunk);
+        return response;
+    } finally {
+        if (!streaming) {
+            await handle.close();
         }
-    });
+    }
 }
