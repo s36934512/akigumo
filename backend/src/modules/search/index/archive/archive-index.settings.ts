@@ -1,6 +1,6 @@
 import type { Settings } from "meilisearch";
 
-import { meilisearchClient } from "#app/infrastructure/meilisearch/client.js";
+import { waitForSearchTask } from "#app/infrastructure/meilisearch/task.js";
 
 import { archiveSearchIndex } from "./archive-index.handle.js";
 
@@ -14,5 +14,5 @@ export async function initializeArchiveSearchIndex(): Promise<void> {
         archiveSearchIndexSettings,
     );
 
-    await meilisearchClient.tasks.waitForTask(task.taskUid);
+    await waitForSearchTask(task.taskUid);
 }

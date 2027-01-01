@@ -1,4 +1,4 @@
-import { syncSearchEntity } from "./search-sync.handler.js";
+import { syncSearchEntity } from "./search-sync.service.js";
 import {
     SearchSyncWorker,
     type SearchSyncWorkerOptions,

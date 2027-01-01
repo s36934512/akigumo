@@ -1,4 +1,5 @@
 import { meilisearchClient } from "./client.js";
+import { waitForSearchTask } from "./task.js";
 
 const indexConfig = {
     archives: {
@@ -27,7 +28,7 @@ export async function initializeSearchIndex(): Promise<void> {
             primaryKey: config.primaryKey,
         });
 
-        await meilisearchClient.tasks.waitForTask(task.taskUid);
+        await waitForSearchTask(task.taskUid);
     }
 }
 

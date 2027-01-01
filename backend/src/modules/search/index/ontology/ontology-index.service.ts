@@ -1,4 +1,5 @@
 import { meilisearchClient } from "#app/infrastructure/meilisearch/client.js";
+import { waitForSearchTask } from "#app/infrastructure/meilisearch/task.js";
 
 import type { ConceptSearchDocument } from "./ontology-index.document.js";
 import { conceptSearchIndex } from "./ontology-index.handle.js";
@@ -6,9 +7,7 @@ import { conceptSearchIndex } from "./ontology-index.handle.js";
 export async function upsertConceptSearchDocument(
     document: ConceptSearchDocument,
 ): Promise<void> {
-    const task = await conceptSearchIndex.addDocuments([document]);
-
-    await meilisearchClient.tasks.waitForTask(task.taskUid);
+    await upsertConceptSearchDocumentBatch([document]);
 }
 
 export async function upsertConceptSearchDocumentBatch(
@@ -20,13 +19,11 @@ export async function upsertConceptSearchDocumentBatch(
 
     const task = await conceptSearchIndex.addDocuments(documentList);
 
-    await meilisearchClient.tasks.waitForTask(task.taskUid);
+    await waitForSearchTask(task.taskUid);
 }
 
 export async function deleteConceptSearchDocument(id: string): Promise<void> {
-    const task = await conceptSearchIndex.deleteDocument(id);
-
-    await meilisearchClient.tasks.waitForTask(task.taskUid);
+    await deleteConceptSearchDocumentBatch([id]);
 }
 
 export async function deleteConceptSearchDocumentBatch(
@@ -49,7 +46,5 @@ export async function searchConcept(
         attributesToSearchOn?: string[];
     },
 ) {
-    return conceptSearchIndex.search<ConceptSearchDocument>(query, {
-        ...options,
-    });
+    return conceptSearchIndex.search<ConceptSearchDocument>(query, options);
 }

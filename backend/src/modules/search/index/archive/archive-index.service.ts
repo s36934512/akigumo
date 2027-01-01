@@ -1,4 +1,4 @@
-import { meilisearchClient } from "#app/infrastructure/meilisearch/client.js";
+import { waitForSearchTask } from "#app/infrastructure/meilisearch/task.js";
 
 import type { ArchiveSearchDocument } from "./archive-index.document.js";
 import { archiveSearchIndex } from "./archive-index.handle.js";
@@ -6,9 +6,7 @@ import { archiveSearchIndex } from "./archive-index.handle.js";
 export async function upsertArchiveSearchDocument(
     document: ArchiveSearchDocument,
 ): Promise<void> {
-    const task = await archiveSearchIndex.addDocuments([document]);
-
-    await meilisearchClient.tasks.waitForTask(task.taskUid);
+    await upsertArchiveSearchDocumentBatch([document]);
 }
 
 export async function upsertArchiveSearchDocumentBatch(
@@ -20,13 +18,11 @@ export async function upsertArchiveSearchDocumentBatch(
 
     const task = await archiveSearchIndex.addDocuments(documentList);
 
-    await meilisearchClient.tasks.waitForTask(task.taskUid);
+    await waitForSearchTask(task.taskUid);
 }
 
 export async function deleteArchiveSearchDocument(id: string): Promise<void> {
-    const task = await archiveSearchIndex.deleteDocument(id);
-
-    await meilisearchClient.tasks.waitForTask(task.taskUid);
+    await deleteArchiveSearchDocumentBatch([id]);
 }
 
 export async function deleteArchiveSearchDocumentBatch(
@@ -38,7 +34,7 @@ export async function deleteArchiveSearchDocumentBatch(
 
     const task = await archiveSearchIndex.deleteDocuments(idList);
 
-    await meilisearchClient.tasks.waitForTask(task.taskUid);
+    await waitForSearchTask(task.taskUid);
 }
 
 export async function searchArchive(
@@ -49,7 +45,5 @@ export async function searchArchive(
         showMatchesPosition?: boolean;
     },
 ) {
-    return archiveSearchIndex.search<ArchiveSearchDocument>(query, {
-        ...options,
-    });
+    return archiveSearchIndex.search<ArchiveSearchDocument>(query, options);
 }

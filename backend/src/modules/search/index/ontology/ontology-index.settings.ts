@@ -1,6 +1,6 @@
 import type { Settings } from "meilisearch";
 
-import { meilisearchClient } from "#app/infrastructure/meilisearch/client.js";
+import { waitForSearchTask } from "#app/infrastructure/meilisearch/task.js";
 
 import { conceptSearchIndex } from "./ontology-index.handle.js";
 
@@ -13,5 +13,5 @@ export async function initializeConceptSearchIndex(): Promise<void> {
         conceptSearchIndexSettings,
     );
 
-    await meilisearchClient.tasks.waitForTask(task.taskUid);
+    await waitForSearchTask(task.taskUid);
 }

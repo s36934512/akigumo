@@ -1,23 +1,14 @@
 import { z } from "zod";
 
-import { ConceptModelSchema } from "#app/generated/zod/schemas/index.js";
-
 const ISODateSchema = z.date().transform((date) => date.toISOString());
 
-export const ConceptSearchDocumentSchema = z
-    .object(
-        ConceptModelSchema.pick({
-            id: true,
-            name: true,
-            description: true,
-            createdAt: true,
-            updatedAt: true,
-        }).shape,
-    )
-    .extend({
-        createdAt: ISODateSchema,
-        updatedAt: ISODateSchema,
-    });
+export const ConceptSearchDocumentSchema = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    description: z.string().nullable(),
+    createdAt: ISODateSchema,
+    updatedAt: ISODateSchema,
+});
 
 export type ConceptSearchSource = z.input<typeof ConceptSearchDocumentSchema>;
 

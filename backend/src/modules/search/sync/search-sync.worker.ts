@@ -2,6 +2,7 @@ import type {
     SearchSyncEntityType,
     SearchSyncOperation,
 } from "#app/generated/prisma/enums.js";
+
 import * as SearchSyncOutboxRepository from "#app/infrastructure/search-sync/repository/search-sync-outbox-repository.js";
 
 const BATCH_SIZE = 50;
@@ -32,10 +33,7 @@ export class SearchSyncWorker {
     constructor(private readonly options: SearchSyncWorkerOptions) {}
 
     start(): void {
-        if (this.runningPromise) return;
-
-        this.stopped = false;
-        this.runningPromise = this.run();
+        void this.run();
     }
 
     run(): Promise<void> {
@@ -96,6 +94,13 @@ export class SearchSyncWorker {
     }
 
     private async process(record: SearchSyncRecord): Promise<void> {
+        const logContext = {
+            id: record.id.toString(),
+            entityType: record.entityType,
+            entityId: record.entityId,
+            operation: record.operation,
+        };
+
         try {
             await this.options.sync(record);
 
@@ -106,22 +111,15 @@ export class SearchSyncWorker {
 
             if (!completed) {
                 this.options.logger.warn(
-                    {
-                        id: record.id.toString(),
-                        entityType: record.entityType,
-                        entityId: record.entityId,
-                    },
+                    logContext,
                     "Search sync task ownership lost before completion",
                 );
             }
         } catch (error) {
             this.options.logger.error(
                 {
-                    error,
-                    id: record.id.toString(),
-                    entityType: record.entityType,
-                    entityId: record.entityId,
-                    operation: record.operation,
+                    ...logContext,
+                    err: error,
                 },
                 "Search sync task failed",
             );
@@ -134,15 +132,22 @@ export class SearchSyncWorker {
 
                 if (result === "LOST") {
                     this.options.logger.warn(
-                        { id: record.id.toString() },
+                        logContext,
                         "Search sync task ownership lost before retry",
+                    );
+                }
+
+                if (result === "FAILED") {
+                    this.options.logger.error(
+                        logContext,
+                        "Search sync task exhausted retry attempts",
                     );
                 }
             } catch (retryError) {
                 this.options.logger.error(
                     {
-                        error: retryError,
-                        id: record.id.toString(),
+                        ...logContext,
+                        err: retryError,
                     },
                     "Failed to retry search sync task",
                 );
