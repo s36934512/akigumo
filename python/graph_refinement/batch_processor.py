@@ -5,6 +5,7 @@ from infrastructure.message_queue.job import JobDict
 from infrastructure.message_queue.publisher import ResultPublisher
 
 from graph_refinement.core.context import OperationRequest, OperationResult
+from graph_refinement.core.errors import Code, GraphError
 from graph_refinement.core.pipeline import Pipeline
 
 GRAPH_OPERATION_REQUEST_VERSION = "1.0.0"
@@ -62,6 +63,8 @@ class BatchProcessor:
                         workflow_id=request["workflowId"],
                         intent_outbox_id=request["intentOutboxId"],
                         payload=request["payload"],
+                        operation_id=request.get("operationId"),
+                        expected_revision=request.get("expectedRevision"),
                     ),
                 )
 
@@ -97,6 +100,17 @@ class BatchProcessor:
             and isinstance(request.get("operation"), str)
             and isinstance(request.get("operationVersion"), str)
             and isinstance(request.get("payload"), dict)
+            and (
+                "operationId" not in request
+                or (
+                    isinstance(request["operationId"], str)
+                    and bool(request["operationId"])
+                )
+            )
+            and (
+                "expectedRevision" not in request
+                or isinstance(request["expectedRevision"], str)
+            )
         )
 
     @staticmethod
@@ -126,8 +140,13 @@ class BatchProcessor:
             "workflowId": request.get("workflowId"),
             "intentOutboxId": request.get("intentOutboxId"),
             "status": "FAILURE",
-            "error": {
-                "code": type(error).__name__,
-                "message": str(error),
-            },
+            "error": (
+                error
+                if isinstance(error, GraphError)
+                else GraphError(
+                    Code.INVALID_OPERATION
+                    if isinstance(error, (ValueError, TypeError, KeyError))
+                    else Code.GRAPH_INVARIANT_VIOLATION
+                )
+            ).as_dict(),
         }

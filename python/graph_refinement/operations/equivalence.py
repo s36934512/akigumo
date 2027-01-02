@@ -5,10 +5,11 @@ from zlib import crc32
 
 from graph_refinement.core.context import OperationResult
 from graph_refinement.core.operation import BaseOperation
+from graph_refinement.core.revision import lock_graph
 
 
 class ScopeChanged(Exception):
-    pass
+    """The locked projection must be read again in a new transaction."""
 
 
 async def resolve_scope(tx, seed_list):
@@ -123,6 +124,7 @@ async def project_groups(tx, scope, check=False):
 
 
 async def maintain_projection(tx, rebuild=False):
+    await lock_graph(tx)
     await lock_scope(tx, None)
     invalid = await (await tx.run("""
         MATCH (a)-[:EQUIVALENT_TO]->(b)
@@ -173,31 +175,24 @@ class ConceptEquivalenceOperation(BaseOperation):
 
     async def execute(self, context, tx):
         request = context.request
-        receipt = await (await tx.run("""
-            MERGE (op:EquivalenceOperation {id:$id})
-            RETURN op.affected AS affected
-        """, id=request.workflow_id)).single(strict=True)
-        scope = receipt["affected"]
-        if scope is None:
-            pair_set = {tuple(sorted((row["sourceId"], row["targetId"])))
-                        for row in request.payload["itemList"]}
-            seed_list = sorted({item for pair in pair_set for item in pair})
-            scope = await lock_scope(tx, seed_list)
-            count = await (await tx.run("""
-                MATCH (c:Concept) WHERE c.id IN $seed AND NOT c:Delete
-                RETURN count(c)
-            """, seed=seed_list)).single(strict=True)
-            if count[0] != len(seed_list):
-                raise ValueError("Unknown or deleted Concept")
-            mutation = ("MERGE (a)-[r:EQUIVALENT_TO]->(b) ON CREATE SET r.pair=row.key"
-                        if request.payload["action"] == "add" else
-                        "MATCH (a)-[r:EQUIVALENT_TO]->(b) DELETE r")
-            result = await tx.run("""
-                UNWIND $rows AS row
-                MATCH (a:Concept {id:row.a}), (b:Concept {id:row.b})
-            """ + mutation, rows=[dict(a=a, b=b, key=f"{a}:{b}") for a, b in sorted(pair_set)])
-            if (await result.consume()).counters.contains_updates:
-                await project_groups(tx, scope)
-            await tx.run("MATCH (op:EquivalenceOperation {id:$id}) SET op.affected=$scope",
-                         id=request.workflow_id, scope=scope)
+        pair_set = {tuple(sorted((row["sourceId"], row["targetId"])))
+                    for row in request.payload["itemList"]}
+        seed_list = sorted({item for pair in pair_set for item in pair})
+        scope = await lock_scope(tx, seed_list)
+        count = await (await tx.run("""
+            MATCH (c:Concept) WHERE c.id IN $seed AND NOT c:Delete
+            RETURN count(c)
+        """, seed=seed_list)).single(strict=True)
+        if count[0] != len(seed_list):
+            raise ValueError("Unknown or deleted Concept")
+        mutation = ("MERGE (a)-[r:EQUIVALENT_TO]->(b) ON CREATE SET r.pair=row.key"
+                    if request.payload["action"] == "add" else
+                    "MATCH (a)-[r:EQUIVALENT_TO]->(b) DELETE r")
+        result = await tx.run("""
+            UNWIND $rows AS row
+            MATCH (a:Concept {id:row.a}), (b:Concept {id:row.b})
+        """ + mutation, rows=[dict(a=a, b=b, key=f"{a}:{b}") for a, b in sorted(pair_set)])
+        if (await result.consume()).counters.contains_updates:
+            context.graph.changed = True
+            await project_groups(tx, scope)
         return OperationResult(records=[{"equivalence": scope}])

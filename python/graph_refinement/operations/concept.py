@@ -1,42 +1,60 @@
-from graph_refinement.operations.equivalence import delete_equivalence
 from typing import Any, ClassVar
 
 from neo4j import AsyncManagedTransaction
 
 from graph_refinement.core.context import ExecutionContext, OperationResult
 from graph_refinement.core.operation import BaseOperation
-from graph_refinement.cypher import merge_concept
+from graph_refinement.operations.equivalence import delete_equivalence
+
+from ..core.errors import Code, require
+from ..entity_state import Entity, EntityStateManager, StateChange
+from .concept_create import create_concepts
 
 
-class ConceptCreateOperation(BaseOperation):
-    operation: ClassVar[str] = "CONCEPT_CREATE"
-    REQUIRED_FIELDS: ClassVar[tuple[str, ...]] = ("conceptId",)
+class ConceptEditOperation(BaseOperation):
+    operation: ClassVar[str] = "CONCEPT_EDIT"
+    REQUIRED_FIELDS = ("id", "expectedStateId", "stateId", "name", "stateCreatedAt")
+    label: ClassVar[str] = "Concept"
 
     def validate(self, payload):
         self.validate_batch(payload)
 
-    async def execute(
-        self,
-        context: ExecutionContext,
-        tx: AsyncManagedTransaction,
-    ) -> OperationResult:
-        query = f"""
-        UNWIND $itemList AS data
-
-        {merge_concept()}
-
-        RETURN c.id AS conceptId
-        """
-
-        result = await tx.run(
-            query,
-            itemList=context.request.payload["itemList"],
+    async def execute(self, context, tx) -> OperationResult:
+        item_list = context.request.payload["itemList"]
+        active = await tx.run(
+            """
+            UNWIND $ids AS id MATCH (e:Archive|Concept {id:id})
+            WHERE ($kind='Concept' AND e:Concept AND NOT e:Delete)
+               OR ($kind='Archive' AND e:Archive AND NOT e:Trashed)
+            RETURN count(e)
+        """,
+            ids=[item["id"] for item in item_list],
+            kind=self.label,
         )
-        records = await result.data()
-
+        require(
+            (await active.single(strict=True))[0] == len(item_list),
+            Code.ENTITY_STATE_CONFLICT,
+        )
+        await EntityStateManager(context.graph).apply(
+            [
+                StateChange(
+                    Entity(item["id"], self.label),
+                    item["stateId"],
+                    item["name"],
+                    item["stateCreatedAt"],
+                    item["expectedStateId"],
+                )
+                for item in item_list
+            ]
+        )
         return OperationResult(
-            records=records,
+            records=[{self.label.lower() + "Id": item["id"]} for item in item_list]
         )
+
+
+class ArchiveEditOperation(ConceptEditOperation):
+    operation = "ARCHIVE_EDIT"
+    label = "Archive"
 
 
 class ConceptDeleteOperation(BaseOperation):
@@ -51,11 +69,15 @@ class ConceptDeleteOperation(BaseOperation):
         context: ExecutionContext,
         tx: AsyncManagedTransaction,
     ) -> OperationResult:
-        await delete_equivalence(tx, [row["conceptId"] for row in context.request.payload["itemList"]])
+        context.graph.changed = True
+        await delete_equivalence(
+            tx, [row["conceptId"] for row in context.request.payload["itemList"]]
+        )
         query = """
         UNWIND $itemList AS data
 
         MATCH (concept:Concept {id: data.conceptId})
+        WHERE NOT concept:Delete
         SET concept:Delete
 
         RETURN concept.id AS conceptId
@@ -68,19 +90,17 @@ class ConceptDeleteOperation(BaseOperation):
 
         records = await result.data()
 
+        if len(records) != len(context.request.payload["itemList"]):
+            raise ValueError("Concept unavailable")
         return OperationResult(records=records)
 
 
 class ConceptAssociationOperation(BaseOperation):
     operation: ClassVar[str] = "CONCEPT_ASSOCIATION"
-    REQUIRED_FIELDS: ClassVar[tuple[str, ...]] = (
-        "conceptPool",
-        "taskList",
-    )
+    REQUIRED_FIELDS = ("changeList",)
 
     def validate(self, payload: dict[str, Any]) -> None:
-        if "changeList" not in payload:
-            return super().validate(payload)
+        super().validate(payload)
         if not payload["changeList"]:
             raise ValueError("Empty changeList")
         archive_set = set()
@@ -96,23 +116,19 @@ class ConceptAssociationOperation(BaseOperation):
             archive_set.add(change["archiveId"])
 
     async def apply_changes(
-        self, tx: AsyncManagedTransaction, change_list: list[dict[str, Any]]
+        self, context: ExecutionContext, change_list: list[dict[str, Any]]
     ) -> OperationResult:
         # The pipeline holds the root revision lock throughout this transaction.
         # A missing endpoint must roll back *all* writes, including the revision.
-        result = await tx.run(
+        result = await context.graph.transaction.run(
             """
             UNWIND $changeList AS change
             MATCH (a:Archive {id: change.archiveId})
-            WHERE EXISTS {
-                MATCH (p)-[r:CONTAINS]->(a)
-                WHERE (p:Archive OR (p:Root AND p.singletonKey = 'ROOT'))
-                    AND r.deletedAt IS NULL
-            }
+            WHERE NOT a:Trashed
             UNWIND [id IN change.addConceptIdList | {id: id, add: true}]
                  + [id IN change.removeConceptIdList | {id: id, add: false}] AS edit
             MATCH (c:Concept {id: edit.id})
-            WHERE NOT c:Delete
+            WHERE NOT c:Delete AND EXISTS { MATCH (c)-[h:HAS_STATE]->(:EntityState) WHERE h.validToRevision IS NULL }
             OPTIONAL MATCH (a)-[rel:HAS_CONCEPT]->(c)
             WITH a, c, edit, collect(rel) AS existingList
             FOREACH (_ IN CASE WHEN edit.add THEN [1] ELSE [] END |
@@ -124,6 +140,7 @@ class ConceptAssociationOperation(BaseOperation):
             changeList=change_list,
         )
         record = await result.single(strict=True)
+        context.graph.changed |= (await result.consume()).counters.contains_updates
         concept_list = [
             concept_id
             for change in change_list
@@ -142,76 +159,7 @@ class ConceptAssociationOperation(BaseOperation):
         context: ExecutionContext,
         tx: AsyncManagedTransaction,
     ) -> OperationResult:
-        if "changeList" in context.request.payload:
-            return await self.apply_changes(tx, context.request.payload["changeList"])
-
-        query = f"""
-        WITH $payload AS group
-
-        FOREACH (data IN coalesce(group.conceptPool, []) |
-            {merge_concept()}
-        )
-
-        WITH group
-
-        UNWIND coalesce(group.taskList, []) AS association
-
-        MATCH (target)
-        WHERE (target:Archive OR target:Concept)
-            AND target.id = association.targetId
-
-        UNWIND coalesce(association.conceptIdList, []) AS conceptId
-
-        MATCH (concept:Concept {{id: conceptId}})
-        MERGE (target)-[:HAS_CONCEPT]->(concept)
-
-        RETURN count(*) AS associationCount
-        """
-
-        result = await tx.run(
-            query,
-            payload=context.request.payload,
-        )
-        record = await result.single()
-
-        return OperationResult(
-            records=[record.data()] if record else [],
-        )
-
-
-class ConceptAssociationRemoveOperation(BaseOperation):
-    operation: ClassVar[str] = "CONCEPT_ASSOCIATION_REMOVE"
-    REQUIRED_FIELDS: ClassVar[tuple[str, ...]] = (
-        "targetId",
-        "conceptIdList",
-    )
-
-    async def execute(
-        self,
-        context: ExecutionContext,
-        tx: AsyncManagedTransaction,
-    ) -> OperationResult:
-        query = """
-        UNWIND $itemList AS data
-
-        MATCH (target:Archive {id: data.targetId})
-        
-        UNWIND data.conceptIdList AS conceptId
-        MATCH (concept:Concept {id: conceptId})
-        MATCH (target)-[relationship:HAS_CONCEPT]->(concept)
-        DELETE relationship
-
-        RETURN count(relationship) AS removedCount
-        """
-
-        result = await tx.run(
-            query,
-            itemList=context.request.payload["itemList"],
-        )
-
-        records = await result.data()
-
-        return OperationResult(records=records)
+        return await self.apply_changes(context, context.request.payload["changeList"])
 
 
 class ConceptPairOperation(BaseOperation):
@@ -232,7 +180,8 @@ class ConceptPairOperation(BaseOperation):
                 raise ValueError("Missing conceptPairList")
 
             if "removeValueIdList" in target_task and (
-                not target_task.get("retireStatementId") or not target_task["removeValueIdList"]
+                not target_task.get("retireStatementId")
+                or not target_task["removeValueIdList"]
             ):
                 raise ValueError("Missing Statement version or VALUE list")
 
@@ -258,7 +207,9 @@ class ConceptPairOperation(BaseOperation):
         # merge against the current graph, including earlier tasks in this batch.
         add_map: dict[str, set[str]] = {}
         for pair in task["conceptPairList"]:
-            add_map.setdefault(pair["keyConceptId"], set()).update(pair["valueConceptIdList"])
+            add_map.setdefault(pair["keyConceptId"], set()).update(
+                pair["valueConceptIdList"]
+            )
 
         previous_id = task.get("retireStatementId")
         result = await tx.run(
@@ -295,10 +246,14 @@ class ConceptPairOperation(BaseOperation):
         pair_list = []
         for key_id, add_set in add_map.items():
             current_set = current_map.get(key_id, set())
-            retained_set = current_set - remove_set if key_id == remove_key else current_set
+            retained_set = (
+                current_set - remove_set if key_id == remove_key else current_set
+            )
             next_set = retained_set | add_set
             if next_set != current_set:
-                pair_list.append({"keyConceptId": key_id, "valueConceptIdList": sorted(next_set)})
+                pair_list.append(
+                    {"keyConceptId": key_id, "valueConceptIdList": sorted(next_set)}
+                )
         return pair_list
 
     async def execute(
@@ -309,51 +264,25 @@ class ConceptPairOperation(BaseOperation):
         payload = context.request.payload
         intent_outbox_id = context.request.intent_outbox_id
 
-        # A retry must not reapply a delta to a newer version or reuse its IDs.
-        concept_id_list = [
-            task["targetId"] for task in payload["taskList"] if task.get("targetType") == "CONCEPT"
-        ]
-        if concept_id_list:
-            result = await tx.run(
-                """
-                MATCH (c:Concept)-[:WITH]->(s:Statement)
-                WHERE c.id IN $conceptIdList AND
-                    (s.createdByOperationId = $operationId OR s.supersededByOperationId = $operationId)
-                RETURN s.id AS statementId LIMIT 1
-                """,
-                conceptIdList=concept_id_list,
-                operationId=intent_outbox_id,
-            )
-            if record := await result.single():
-                return OperationResult(records=[record.data()])
-
-        # Create or update Concepts
-        concept_query = f"""
-        UNWIND $conceptPool AS data
-
-        {merge_concept()}
-        """
-
-        await tx.run(
-            concept_query,
-            conceptPool=payload["conceptPool"],
-        )
+        # The pipeline has already checked this intent for replay.
+        if payload["conceptPool"]:
+            await create_concepts(context.graph, payload["conceptPool"])
 
         statement_query = """
-        MATCH (target)
-        WHERE ((target:Archive AND $targetType IS NULL)
+        MATCH (target)-[targetState:HAS_STATE]->(:EntityState)
+        WHERE ((target:Archive AND $targetType IS NULL AND NOT target:Trashed)
                 OR (target:Concept AND $targetType = 'CONCEPT' AND NOT target:Delete))
-            AND target.id = $targetId
+            AND target.id = $targetId AND targetState.validToRevision IS NULL
 
-        MATCH (keyConcept:Concept {id: $keyConceptId})
-        WHERE NOT keyConcept:Delete
+        MATCH (keyConcept:Concept {id: $keyConceptId})-[kh:HAS_STATE]->(keyState:EntityState)
+        WHERE NOT keyConcept:Delete AND kh.validToRevision IS NULL
 
-        OPTIONAL MATCH (valueConcept:Concept)
-        WHERE valueConcept.id IN $valueConceptIdList AND NOT valueConcept:Delete
+        OPTIONAL MATCH (valueConcept:Concept)-[vh:HAS_STATE]->(:EntityState)
+        WHERE valueConcept.id IN $valueConceptIdList AND NOT valueConcept:Delete AND vh.validToRevision IS NULL
 
         WITH
             target,
-            keyConcept,
+            keyConcept, keyState,
             collect(valueConcept) AS valueList
 
         WHERE size(valueList) = size($valueConceptIdList)
@@ -369,7 +298,7 @@ class ConceptPairOperation(BaseOperation):
 
         WITH
             target,
-            keyConcept,
+            keyConcept, keyState,
             valueList,
             collect(previous) AS previousList
 
@@ -386,7 +315,7 @@ class ConceptPairOperation(BaseOperation):
                 statement.createdTime = datetime(),
                 statement.validFrom = datetime(),
                 statement.createdByOperationId = $intentOutboxId,
-                statement.type = keyConcept.name
+                statement.type = keyState.name
 
             MERGE (target)-[:WITH]->(statement)
             MERGE (statement)-[:ABOUT_KEY]->(keyConcept)
@@ -398,7 +327,7 @@ class ConceptPairOperation(BaseOperation):
         RETURN CASE WHEN size(valueList) > 0 THEN $statementId ELSE previousList[0].id END AS statementId
         """
 
-        records: list[dict[str, Any]] = []
+        records = [{"conceptId": item["conceptId"]} for item in payload["conceptPool"]]
 
         for target_index, target_task in enumerate(payload["taskList"]):
             target_id = target_task["targetId"]
@@ -427,6 +356,9 @@ class ConceptPairOperation(BaseOperation):
                         "Target or Concept may not exist."
                     )
 
+                context.graph.changed |= (
+                    await result.consume()
+                ).counters.contains_updates
                 records.append(record.data())
 
         return OperationResult(records=records)

@@ -4,14 +4,18 @@ import argparse
 import shutil
 import stat
 import sys
+import unicodedata
 import zipfile
 from pathlib import Path, PurePosixPath
-
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     import rarfile
 
+MAX_DEPTH = 64
+MAX_PATH_BYTES = 4096
+MAX_ZIP_RATIO = 200
+MAX_ZIP_MEMORY = 512 * 1024**2
 MAX_MEMBERS = 10_000
 MAX_TOTAL_SIZE = 10 * 1024**3  # 10 GiB
 MAX_FILE_SIZE = 2 * 1024**3  # 2 GiB
@@ -126,6 +130,33 @@ def validate_rar_member(info: rarfile.RarInfo) -> tuple[str, bool, int]:
     return relative_path, is_dir, info.file_size
 
 
+def validate_upload_zip(archive: zipfile.ZipFile) -> None:
+    # Include implicit directories in the output budget before creating paths.
+    if len(archive.filelist) > MAX_MEMBERS:
+        fail("Too many ZIP members")
+    path_map: dict[str, str] = {}
+    for info in archive.filelist:
+        if info.orig_filename != info.filename:
+            fail("Invalid ZIP name")
+        relative, is_dir, size = validate_zip_member(info)
+        if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+            fail("Unsupported ZIP compression")
+        if not is_dir and size > MAX_ZIP_RATIO * info.compress_size:
+            fail("ZIP compression ratio exceeds limit")
+        parts = relative.split("/")
+        if len(parts) > MAX_DEPTH or len(relative.encode()) > MAX_PATH_BYTES:
+            fail("ZIP path exceeds limit")
+        for index, part in enumerate(parts, 1):
+            if any(ord(char) < 32 for char in part) or part.endswith((" ", ".")):
+                fail("Invalid ZIP path component")
+            prefix = "/".join(parts[:index])
+            key = unicodedata.normalize("NFC", prefix).casefold()
+            if path_map.setdefault(key, prefix) != prefix:
+                fail("Conflicting ZIP directory names")
+            if len(path_map) > MAX_MEMBERS:
+                fail("Too many ZIP output nodes")
+
+
 def prepare_members(archive, archive_type: str):
     if archive_type == ".zip":
         raw_members = archive.infolist()
@@ -164,9 +195,8 @@ def prepare_members(archive, archive_type: str):
 
         member_list.append((info, relative_path, is_dir, file_size))
 
-    # Reject file/directory prefix conflicts, e.g. a file named "a"
-    # alongside another member named "a/b.txt".
-    for _, relative_path, is_dir, _ in member_list:
+    # All entries are indexed. Checking ancestors catches either insertion order.
+    for _, relative_path, _, _ in member_list:
         parts = relative_path.split("/")
 
         for index in range(1, len(parts)):
@@ -174,12 +204,6 @@ def prepare_members(archive, archive_type: str):
 
             if seen_paths.get(parent_key) is False:
                 fail(f"File is used as a parent directory: {relative_path!r}")
-
-        if not is_dir:
-            child_prefix = relative_path.casefold() + "/"
-
-            if any(key.startswith(child_prefix) for key in seen_paths):
-                fail(f"File conflicts with a directory: {relative_path!r}")
 
     return member_list
 
@@ -234,7 +258,9 @@ def extract_members(archive, member_list, output_dir: Path) -> None:
                 )
 
 
-def extract_archive(archive_path: Path, output_dir: Path) -> None:
+def extract_archive(
+    archive_path: Path, output_dir: Path, upload_zip: bool = False
+) -> None:
     archive_path = archive_path.resolve(strict=True)
     output_dir = output_dir.resolve(strict=False)
 
@@ -244,7 +270,7 @@ def extract_archive(archive_path: Path, output_dir: Path) -> None:
     if archive_path == output_dir or archive_path.is_relative_to(output_dir):
         fail("Archive must not be inside the extraction output directory")
 
-    extension = archive_path.suffix.lower()
+    extension = ".zip" if upload_zip else archive_path.suffix.lower()
 
     if extension not in (".zip", ".rar"):
         fail(f"Unsupported archive type: {extension or 'unknown'}")
@@ -261,6 +287,8 @@ def extract_archive(archive_path: Path, output_dir: Path) -> None:
     try:
         if extension == ".zip":
             with zipfile.ZipFile(archive_path, "r") as archive:
+                if upload_zip:
+                    validate_upload_zip(archive)
                 member_list = prepare_members(archive, extension)
                 extract_members(archive, member_list, output_dir)
         else:
@@ -285,13 +313,25 @@ def main() -> int:
     parser.add_argument("archive_path", type=Path)
     parser.add_argument("output_dir", type=Path)
     parser.add_argument("--max-bytes", type=int)
+    parser.add_argument("--upload-zip", action="store_true")
     args = parser.parse_args()
+    if args.upload_zip and sys.platform.startswith("linux"):
+        # zipfile loads the central directory before member validation.
+        import resource
+
+        _, hard = resource.getrlimit(resource.RLIMIT_AS)
+        limit = (
+            MAX_ZIP_MEMORY
+            if hard == resource.RLIM_INFINITY
+            else min(hard, MAX_ZIP_MEMORY)
+        )
+        resource.setrlimit(resource.RLIMIT_AS, (limit, hard))
     global MAX_TOTAL_SIZE
     if args.max_bytes is not None:
         MAX_TOTAL_SIZE = min(MAX_TOTAL_SIZE, args.max_bytes)
 
     try:
-        extract_archive(args.archive_path, args.output_dir)
+        extract_archive(args.archive_path, args.output_dir, args.upload_zip)
         print('{"success": true}')
         return 0
 
