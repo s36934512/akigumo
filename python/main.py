@@ -1,6 +1,6 @@
 import asyncio
 
-from graph_refinement.core.worker import GraphRefinementWorker
+from graph_refinement.worker import GraphRefinementWorker
 
 
 def main() -> None:

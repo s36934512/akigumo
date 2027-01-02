@@ -5,9 +5,9 @@ from uuid import uuid4
 
 from neo4j import AsyncManagedTransaction
 
-from .core.context import GraphContext
-from .core.errors import Code, GraphError, require
-from .core.revision import lock_graph
+from ..core.context import GraphContext
+from ..core.errors import Code, GraphError, require
+from ..core.revision import lock_graph
 
 
 async def resolve_scope(tx: AsyncManagedTransaction, seed_list: list[str]) -> list[str]:

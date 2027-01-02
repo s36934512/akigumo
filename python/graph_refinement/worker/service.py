@@ -7,12 +7,13 @@ from infrastructure.message_queue.publisher import ResultPublisher
 from infrastructure.message_queue.redis import RedisConnection
 from infrastructure.message_queue.worker import BatchWorker
 
-from graph_refinement.batch_processor import BatchProcessor
 from graph_refinement.bootstrap import (
     create_pipeline,
     initialize_root,
 )
 from graph_refinement.core.config import config
+
+from .batch_processor import BatchProcessor
 
 
 class GraphRefinementWorker:

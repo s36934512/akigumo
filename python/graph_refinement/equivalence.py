@@ -3,12 +3,13 @@
 import argparse
 import asyncio
 
+from infrastructure.database.neo4j import Neo4jClient
+
 from graph_refinement.bootstrap import initialize_root
 from graph_refinement.core.context import GraphContext, GraphOperation, Row, new_id
 from graph_refinement.core.errors import Code, require
 from graph_refinement.core.transaction import GraphTransaction
-from graph_refinement.equivalence_projection import maintain_projection
-from infrastructure.database.neo4j import Neo4jClient
+from graph_refinement.ontology.equivalence import maintain_projection
 
 
 async def rebuild_equivalence(ctx: GraphContext) -> Row:

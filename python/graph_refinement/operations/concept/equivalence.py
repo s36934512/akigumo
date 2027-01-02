@@ -1,7 +1,7 @@
 from ...core.context import ExecutionContext, OperationResult
 from ...core.errors import Code, require
 from ...core.operation import BaseOperation
-from ...equivalence_projection import update_equivalence
+from ...ontology.equivalence import update_equivalence
 from ..inputs import ids, rows
 
 
