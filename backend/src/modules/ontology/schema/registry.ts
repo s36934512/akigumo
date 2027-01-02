@@ -5,7 +5,7 @@ import { JsonValueSchema } from "#app/shared/schema/json.js";
 export const ConceptRegistrySchema = z.object({
     name: z.string().regex(/\S/),
     description: z.string().optional(),
-    metadata: z.json().optional(),
+    metadata: JsonValueSchema.optional(),
 });
 
 export type ConceptRegistry = z.infer<typeof ConceptRegistrySchema>;
@@ -28,3 +28,14 @@ export const ConceptRegistryWithTemporaryIdSchema =
 export type ConceptRegistryWithTemporaryId = z.infer<
     typeof ConceptRegistryWithTemporaryIdSchema
 >;
+
+export const ExistingConceptSchema = z.strictObject({
+    id: z.uuid().toLowerCase(),
+});
+
+export const ConceptReferenceSchema = z.union([
+    ExistingConceptSchema,
+    ConceptRegistrySchema,
+]);
+
+export type ConceptReference = z.infer<typeof ConceptReferenceSchema>;

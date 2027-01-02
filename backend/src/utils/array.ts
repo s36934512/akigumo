@@ -1,3 +1,3 @@
-export function uniqueArray<T>(items: T[]): T[] {
-    return [...new Set(items)];
+export function uniqueArray<T>(values: readonly T[]): T[] {
+    return [...new Set(values)];
 }
