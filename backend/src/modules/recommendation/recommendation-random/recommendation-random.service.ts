@@ -2,7 +2,7 @@ import { z } from "zod";
 import { Prisma } from "#app/generated/prisma/client.js";
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
-import { hydrateArchiveList } from "#app/modules/archive/archive-query/list-archive/list-archive.service.js";
+import { getArchiveListById } from "#app/modules/archive/archive-by-id/archive-by-id.service.js";
 import type { ArchiveParent } from "#app/modules/archive/schema/index.js";
 import { candidateQuery } from "./recommendation-random.cypher.js";
 import type { Recommendation } from "./recommendation-random.schema.js";
@@ -10,6 +10,7 @@ import type { Recommendation } from "./recommendation-random.schema.js";
 const CandidateSchema = z.object({
     id: z.uuid(),
     placement: z.object({
+        placementId: z.uuid(),
         parentId: z.uuid().nullable(),
         position: z.string(),
     }),
@@ -51,7 +52,7 @@ export async function recommendRandom({
         const idList = batchList.map((item) => Prisma.sql`${item.id}::uuid`);
         const eligibleList = await prisma.$queryRaw<
             { id: string }[]
-        >`SELECT a.id FROM archive a WHERE a.id IN (${Prisma.join(idList)}) ${condition}`;
+        >`SELECT a.id FROM unnest(ARRAY[${Prisma.join(idList)}]) AS a(id) WHERE TRUE ${condition}`;
         const eligibleSet = new Set(eligibleList.map((item) => item.id));
         for (const item of batchList) {
             if (!eligibleSet.has(item.id)) continue;
@@ -67,7 +68,7 @@ export async function recommendRandom({
     const session = driver.session({ database: "neo4j", fetchSize: 512 });
     try {
         const result = session.run(candidateQuery, {
-            collectionId: scope.type === "COLLECTION" ? scope.id : null,
+            parentId: scope.type === "ARCHIVE" ? scope.id : null,
             conceptId: scope.type === "CONCEPT" ? scope.id : null,
         });
         for await (const row of result) {
@@ -82,24 +83,33 @@ export async function recommendRandom({
         const j = Math.floor(Math.random() * (i + 1));
         [sampleList[i], sampleList[j]] = [sampleList[j], sampleList[i]];
     }
-    const structureList = sampleList.map(({ id, placement, currentFileId }) => {
-        const parent: ArchiveParent = placement.parentId
-            ? { type: "ARCHIVE", archiveId: placement.parentId }
-            : { type: "ROOT" };
-        return {
-            id,
-            parent,
-            currentFileId,
-            position: placement.position,
-            deletedAt: null,
-            deletionId: null,
-        };
-    });
+
+    const detailList = await getArchiveListById(
+        sampleList.map(({ id }) => ({ archiveId: id })),
+    );
+    const detailMap = new Map(
+        detailList.map((item) => [item.archive.id, item]),
+    );
     return {
-        archiveList: await hydrateArchiveList(structureList, {
-            currentFile: true,
-            conceptList: false,
-            conceptCount: false,
+        archiveList: sampleList.flatMap(({ id, placement }) => {
+            const detail = detailMap.get(id);
+            const parent: ArchiveParent = placement.parentId
+                ? { type: "ARCHIVE", archiveId: placement.parentId }
+                : { type: "ROOT" };
+            return detail
+                ? [
+                      {
+                          archive: detail.archive,
+                          currentFileId: detail.currentFileId,
+                          currentFileFormat: detail.currentFileFormat,
+                          placement: {
+                              placementId: placement.placementId,
+                              position: placement.position,
+                              parent,
+                          },
+                      },
+                  ]
+                : [];
         }),
     };
 }

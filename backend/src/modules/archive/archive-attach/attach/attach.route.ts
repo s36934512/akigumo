@@ -7,6 +7,7 @@ import { RequestSchema, ResponseSchema } from "./attach.schema.js";
 export const route = createRoute({
     method: "post",
     path: "/archive/attach",
+    tags: ["Archive"],
     summary: "將既有 Archive 附加至 Parent",
     description: "將所有子項目加入每個 Parent，保留原有位置。",
     request: {

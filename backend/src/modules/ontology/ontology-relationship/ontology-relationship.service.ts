@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { driver } from "#app/infrastructure/database/neo4j.js";
-import { prisma } from "#app/infrastructure/database/prisma.js";
+import { findConcept } from "../ontology-resolver/ontology-resolver.repository.js";
+import { getArchiveListById } from "../../archive/archive-by-id/archive-by-id.service.js";
 import { resolveEquivalentConceptIdList } from "#app/modules/ontology/ontology-equivalence/read/read.service.js";
 
 import {
@@ -128,27 +129,13 @@ export function collectOntologyEntityReference(
 /**
  * Find Domain Entities using collected Entity references.
  */
+
 export async function findOntologyEntity(reference: OntologyEntityReference) {
-    const [conceptList, archiveList] = await Promise.all([
-        prisma.concept.findMany({
-            where: {
-                id: {
-                    in: reference.conceptIdList,
-                },
-            },
-        }),
-
-        prisma.archive.findMany({
-            where: {
-                id: {
-                    in: reference.archiveIdList,
-                },
-            },
-        }),
+    const [conceptList, detailList] = await Promise.all([
+        findConcept(reference.conceptIdList),
+        getArchiveListById(
+            reference.archiveIdList.map((archiveId) => ({ archiveId })),
+        ),
     ]);
-
-    return {
-        conceptList,
-        archiveList,
-    };
+    return { conceptList, archiveList: detailList.map((item) => item.archive) };
 }

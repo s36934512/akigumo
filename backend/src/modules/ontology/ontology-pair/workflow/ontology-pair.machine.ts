@@ -3,7 +3,10 @@ import { assign, setup } from "xstate";
 import { createSyncIntentOutbox } from "#app/modules/graph/graph-sync/index.js";
 
 import { machineActions } from "./ontology-pair.logic.js";
-import type { MachineContext, MachineEvents } from "./ontology-pair.workflow-schema.js";
+import type {
+    MachineContext,
+    MachineEvents,
+} from "./ontology-pair.workflow-schema.js";
 
 export const WORKFLOW_TYPE = "ONTOLOGY_PAIR_FLOW_V1";
 
@@ -33,7 +36,7 @@ export const machine = setup({
             }
 
             return {
-                nextIntent: createSyncIntentOutbox("concept-pair", {
+                nextIntent: createSyncIntentOutbox("ontology-pair", {
                     conceptPool: context.conceptPool,
                     pairAssociationList: context.pairAssociationList.map(
                         (task) => ({ ...task, targetType: "CONCEPT" }),

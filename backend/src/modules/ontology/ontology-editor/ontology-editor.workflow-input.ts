@@ -1,3 +1,4 @@
+import { EditListSchema } from "#app/modules/graph/graph-sync/concept-edit/concept-edit.task.js";
 import { z } from "zod";
 
 import { defineEventContract } from "#app/contracts/index.js";
@@ -12,9 +13,9 @@ export const ontologyEditorProcessor = defineProcessor(
     ONTOLOGY_EDITOR,
     OntologyEditorSchema.array(),
     async (input) => {
-        const conceptIdList = await updateConceptList(input.payload);
+        const editList = await updateConceptList(input.payload);
 
-        return { conceptIdList };
+        return { editList };
     },
 );
 
@@ -22,7 +23,7 @@ export const OntologyEditorEvent = defineEventContract(ONTOLOGY_EDITOR, [
     {
         code: "SUCCEEDED",
         dataSchema: z.object({
-            conceptIdList: z.uuid().array(),
+            editList: EditListSchema,
         }),
     },
 ]);

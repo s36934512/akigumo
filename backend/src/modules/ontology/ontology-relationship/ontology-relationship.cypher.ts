@@ -1,5 +1,10 @@
+import { isVisibleArchive } from "../../graph/cypher/archive.js";
+import {
+    isVisibleConcept,
+    isVisibleStatement,
+} from "../../graph/cypher/concept.js";
 export const cypherQuery = `
-    MATCH (concept:Concept) WHERE concept.id IN $conceptIdList
+    MATCH (concept:Concept) WHERE concept.id IN $conceptIdList AND ${isVisibleConcept("concept", "cs")}
 
     CALL (concept) {
         OPTIONAL MATCH (concept)-[:WITH]->(subjectStatement:Statement)
@@ -24,10 +29,10 @@ export const cypherQuery = `
         UNWIND statementList AS statement
 
         WITH DISTINCT statement
-        WHERE statement IS NOT NULL AND statement.validTo IS NULL AND NOT statement:Delete
+        WHERE statement IS NOT NULL AND ${isVisibleStatement("statement", { key: "k", keyState: "ks", value: "v", valueState: "vs" })}
 
         OPTIONAL MATCH (subjectEntity)-[:WITH]->(statement)
-        WHERE subjectEntity:Concept OR subjectEntity:Archive
+        WHERE (subjectEntity:Concept AND ${isVisibleConcept("subjectEntity", "ss")}) OR (subjectEntity:Archive AND ${isVisibleArchive("subjectEntity", "parent", "edge")})
 
         WITH
             statement,
@@ -46,7 +51,7 @@ export const cypherQuery = `
 
         WHERE size(subjectEntityList) > 0
 
-        OPTIONAL MATCH (statement)-[:WITH]->(valueConcept:Concept)
+        OPTIONAL MATCH (statement)-[:WITH]->(valueConcept:Concept) WHERE ${isVisibleConcept("valueConcept", "vc")}
 
         WITH
             statement,
@@ -80,7 +85,7 @@ export const cypherQuery = `
 
     CALL (concept) {
         OPTIONAL MATCH (concept)-[relationship]-(relatedEntity)
-        WHERE relatedEntity:Concept OR relatedEntity:Archive
+        WHERE (relatedEntity:Concept AND ${isVisibleConcept("relatedEntity", "rs")}) OR (relatedEntity:Archive AND ${isVisibleArchive("relatedEntity", "parent", "edge")})
 
         RETURN collect(
             DISTINCT CASE
@@ -114,7 +119,7 @@ export const cypherQuery = `
     }
 
     CALL (concept) {
-        OPTIONAL MATCH (concept)-[:HAS_CONCEPT]-(archive:Archive)
+        OPTIONAL MATCH (concept)-[:HAS_CONCEPT]-(archive:Archive) WHERE ${isVisibleArchive("archive", "p", "r")}
 
         RETURN collect(DISTINCT archive.id) AS archiveIdList
     }

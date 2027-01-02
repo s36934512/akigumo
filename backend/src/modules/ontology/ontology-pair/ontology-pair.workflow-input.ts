@@ -1,11 +1,9 @@
+import { ConceptCreatePayloadSchema } from "#app/modules/ontology/concept-create/concept-create.schema.js";
 import { z } from "zod";
 
 import { defineEventContract } from "#app/contracts/index.js";
 import { defineProcessor } from "#app/kernel/index.js";
-import {
-    ConceptPairAssociationSchema,
-    ConceptRegistryWithIdSchema,
-} from "#app/modules/ontology/schema/index.js";
+import { ConceptPairAssociationSchema } from "#app/modules/ontology/schema/index.js";
 
 import { OntologyPairSchema } from "./ontology-pair.schema.js";
 import { prepareConceptPair } from "./ontology-pair.preparation.js";
@@ -21,9 +19,9 @@ export const ontologyPairProcessor = defineProcessor(
             input.payload,
         );
 
-        if (conceptPool.length) await createConceptBatch(conceptPool);
+        const itemList = await createConceptBatch(conceptPool);
 
-        return { conceptPool, pairAssociationList };
+        return { conceptPool: itemList, pairAssociationList };
     },
 );
 
@@ -31,7 +29,8 @@ export const OntologyPairEvent = defineEventContract(ONTOLOGY_PAIR, [
     {
         code: "SUCCEEDED",
         dataSchema: z.object({
-            conceptPool: ConceptRegistryWithIdSchema.array(),
+            conceptPool:
+                ConceptCreatePayloadSchema.shape.itemList.element.array(),
             pairAssociationList: ConceptPairAssociationSchema.array(),
         }),
     },

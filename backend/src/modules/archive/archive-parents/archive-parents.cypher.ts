@@ -3,6 +3,7 @@ import {
     isActivePlacement,
 } from "#app/modules/graph/cypher/archive.js";
 import { isActiveNode } from "#app/modules/graph/cypher/node.js";
+import { isCurrentState } from "#app/modules/graph/cypher/state.js";
 
 export const getArchiveParentsCypher = `
     MATCH (child:Archive {id: $archiveId})<-[r:CONTAINS]-(parent)
@@ -24,13 +25,12 @@ export const getArchiveParentsCypher = `
             AND ${isActiveNode("parent")}
 
         MATCH (parent)-[h:HAS_STATE]->(state:EntityState)
-        WHERE h.validToRevision IS NULL
+        WHERE ${isCurrentState("h")}
 
         RETURN {
             type: "ARCHIVE",
             archiveId: parent.id,
-            name: state.name,
-            archiveType: "ARCHIVE"
+            name: state.name
         } AS result
     }
 

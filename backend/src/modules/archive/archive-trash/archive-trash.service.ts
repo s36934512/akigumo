@@ -2,15 +2,16 @@ import { prisma } from "#app/infrastructure/database/prisma.js";
 import type { PaginationQuery } from "#app/shared/schema/index.js";
 import { uniqueArray } from "#app/utils/array.js";
 
+import { getArchiveListById } from "../archive-by-id/archive-by-id.service.js";
+import {
+    getActiveDeletionIdList,
+    getArchiveDeletionCount,
+    getTrashChildrenFromGraph,
+} from "./archive-trash.graph-repository.js";
 import {
     QueryArchiveTrashTypeSchema,
     type TrashChildrenQuery,
 } from "./archive-trash.schema.js";
-import {
-    getArchiveDeletionCount,
-    getArchiveGraphInfo,
-    getTrashChildrenFromGraph,
-} from "./archive-trash.graph-repository.js";
 
 const activeDeletionWhere = {
     restoredAt: null,
@@ -21,10 +22,14 @@ const activeDeletionWhere = {
 export async function getTrashRootList(payload: PaginationQuery) {
     const { page, pageSize } = payload;
 
+    const where = {
+        ...activeDeletionWhere,
+        id: { in: await getActiveDeletionIdList() },
+    };
     const [deletionList, total] = await prisma.$transaction([
         prisma.archiveDeletion.findMany({
-            where: activeDeletionWhere,
-            orderBy: { deletedAt: "desc" },
+            where,
+            orderBy: [{ deletedAt: "desc" }, { id: "desc" }],
             skip: (page - 1) * pageSize,
             take: pageSize,
             select: {
@@ -43,7 +48,7 @@ export async function getTrashRootList(payload: PaginationQuery) {
             },
         }),
         prisma.archiveDeletion.count({
-            where: activeDeletionWhere,
+            where,
         }),
     ]);
 
@@ -55,31 +60,21 @@ export async function getTrashRootList(payload: PaginationQuery) {
 
     const deletionIdList = deletionList.map((deletion) => deletion.id);
 
-    const [archiveList, archiveGraphInfoList, affectedArchiveCountList] =
-        await Promise.all([
-            archiveIdList.length > 0
-                ? prisma.archive.findMany({
-                      where: {
-                          id: { in: archiveIdList },
-                      },
-                  })
-                : Promise.resolve([]),
+    const [archiveGraphInfoList, affectedArchiveCountList] = await Promise.all([
+        archiveIdList.length > 0
+            ? getArchiveListById(
+                  archiveIdList.map((archiveId) => ({ archiveId })),
+                  true,
+              )
+            : Promise.resolve([]),
 
-            archiveIdList.length > 0
-                ? getArchiveGraphInfo(archiveIdList)
-                : Promise.resolve([]),
-
-            deletionIdList.length > 0
-                ? getArchiveDeletionCount(deletionIdList)
-                : Promise.resolve([]),
-        ]);
-
-    const archiveMap = new Map(
-        archiveList.map((archive) => [archive.id, archive]),
-    );
+        deletionIdList.length > 0
+            ? getArchiveDeletionCount(deletionIdList)
+            : Promise.resolve([]),
+    ]);
 
     const archiveGraphInfoMap = new Map(
-        archiveGraphInfoList.map((item) => [item.archiveId, item]),
+        archiveGraphInfoList.map((item) => [item.archive.id, item]),
     );
 
     const affectedArchiveCountMap = new Map(
@@ -91,17 +86,18 @@ export async function getTrashRootList(payload: PaginationQuery) {
 
     const resultList = deletionList.map((deletion) => {
         const selectedArchiveList = deletion.itemList.map(({ archiveId }) => {
-            const archive = archiveMap.get(archiveId);
             const graphInfo = archiveGraphInfoMap.get(archiveId);
 
-            if (!archive || !graphInfo) {
+            if (!graphInfo) {
                 throw new Error(`Archive data is missing: ${archiveId}`);
             }
 
             return {
-                archive,
+                archive: graphInfo.archive,
                 currentFileId: graphInfo.currentFileId,
-                conceptList: graphInfo.conceptList,
+                conceptList: graphInfo.conceptList.map(
+                    ({ conceptId, type }) => ({ conceptId, type }),
+                ),
             };
         });
 
@@ -183,38 +179,29 @@ export async function getTrashChildren(payload: TrashChildrenQuery) {
         pageSize,
     );
 
-    const [archiveList, archiveGraphInfoList] =
-        archiveIdList.length > 0
-            ? await Promise.all([
-                  prisma.archive.findMany({
-                      where: {
-                          id: { in: archiveIdList },
-                      },
-                  }),
-                  getArchiveGraphInfo(archiveIdList),
-              ])
-            : [[], []];
-
-    const archiveMap = new Map(
-        archiveList.map((archive) => [archive.id, archive]),
+    const archiveGraphInfoList = await getArchiveListById(
+        archiveIdList.map((archiveId) => ({ archiveId })),
+        true,
     );
 
     const archiveGraphInfoMap = new Map(
-        archiveGraphInfoList.map((item) => [item.archiveId, item]),
+        archiveGraphInfoList.map((item) => [item.archive.id, item]),
     );
 
     const archiveItemList = archiveIdList.map((archiveId) => {
-        const archive = archiveMap.get(archiveId);
         const graphInfo = archiveGraphInfoMap.get(archiveId);
 
-        if (!archive || !graphInfo) {
+        if (!graphInfo) {
             throw new Error(`Archive data is missing: ${archiveId}`);
         }
 
         return {
-            archive,
+            archive: graphInfo.archive,
             currentFileId: graphInfo.currentFileId,
-            conceptList: graphInfo.conceptList,
+            conceptList: graphInfo.conceptList.map(({ conceptId, type }) => ({
+                conceptId,
+                type,
+            })),
         };
     });
 

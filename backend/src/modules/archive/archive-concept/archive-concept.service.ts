@@ -1,25 +1,21 @@
 import { HTTPException } from "hono/http-exception";
 
+import type { Prisma } from "#app/generated/prisma/client.js";
 import { driver } from "#app/infrastructure/database/neo4j.js";
-import { isVisibleArchive } from "#app/modules/graph/cypher/archive.js";
-import { isVisibleConcept } from "#app/modules/graph/cypher/concept.js";
+import { prisma } from "#app/infrastructure/database/prisma.js";
+import type { ConceptRegistryWithId } from "#app/modules/ontology/schema/index.js";
+import { createEntityState } from "#app/shared/entity-state.js";
 import { uniqueArray } from "#app/utils/array.js";
+import { publishWorkflowInTransaction } from "#app/workflow/index.js";
+
+import { visibleEndpointsCypher } from "./archive-concept.cypher.js";
 
 export async function assertVisibleEndpoints(
     archiveIdList: string[],
     conceptIdList: string[],
 ) {
     const { records } = await driver.executeQuery(
-        `
-        RETURN all(id IN $archiveIdList WHERE EXISTS {
-            MATCH (a:Archive {id: id})-[h:HAS_STATE]->(:EntityState)
-            WHERE ${isVisibleArchive("a", "p", "r")}
-                AND h.validToRevision IS NULL
-        }) AND all(id IN $conceptIdList WHERE EXISTS {
-            MATCH (c:Concept {id: id})
-            WHERE ${isVisibleConcept("c", "s")}
-        }) AS available
-        `,
+        visibleEndpointsCypher,
         {
             archiveIdList: uniqueArray(archiveIdList),
             conceptIdList: uniqueArray(conceptIdList),
@@ -32,4 +28,39 @@ export async function assertVisibleEndpoints(
             message: "ARCHIVE_OR_CONCEPT_UNAVAILABLE",
         });
     }
+}
+
+export async function publishConceptWorkflow(
+    workflowType: string,
+    operation: string,
+    conceptList: ConceptRegistryWithId[],
+    archiveIdList: string[],
+    conceptIdList: string[],
+    graph: Prisma.InputJsonValue,
+) {
+    const createdSet = new Set(conceptList.map((c) => c.id));
+    await assertVisibleEndpoints(
+        archiveIdList,
+        conceptIdList.filter((id) => !createdSet.has(id)),
+    );
+
+    return prisma.$transaction(async (tx) => {
+        const itemList = [];
+
+        for (const { id, ...concept } of conceptList) {
+            itemList.push({
+                conceptId: id,
+                ...(await createEntityState(tx, concept)),
+            });
+        }
+
+        return publishWorkflowInTransaction(tx, {
+            workflowType,
+            operation,
+            payload: {
+                graph,
+                itemList,
+            },
+        });
+    });
 }

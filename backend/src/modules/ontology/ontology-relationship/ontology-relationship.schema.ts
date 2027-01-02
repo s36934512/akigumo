@@ -1,3 +1,5 @@
+import { ConceptSchema } from "../ontology-query/ontology-query.schema.js";
+import { ArchiveSchema } from "../../archive/schema/archive.schema.js";
 import { z } from "@hono/zod-openapi";
 
 export const EntityTypeSchema = z.enum(["CONCEPT", "ARCHIVE"]);
@@ -25,23 +27,16 @@ export const RelationshipSchema = z.object({
     propertyMap: z.record(z.string(), z.unknown()),
 });
 
-const EntitySchema = z
-    .object({
-        id: z.string(),
-        name: z.string().optional(),
-    })
-    .catchall(z.unknown());
-
 export const OntologyRelationshipSchema = z.object({
     includeEquivalent: z.boolean().optional(),
-    conceptId: z.string(),
+    conceptId: z.uuid(),
 });
 
 export type OntologyRelationship = z.infer<typeof OntologyRelationshipSchema>;
 
 export const OntologyRelationshipResponseSchema = z.object({
-    conceptList: EntitySchema.array(),
-    archiveList: EntitySchema.array(),
+    conceptList: ConceptSchema.array(),
+    archiveList: ArchiveSchema.array(),
     statementList: StatementSchema.array(),
     relationshipList: RelationshipSchema.array(),
 });

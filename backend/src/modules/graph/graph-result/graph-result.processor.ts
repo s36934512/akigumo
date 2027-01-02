@@ -1,3 +1,5 @@
+import { prisma } from "#app/infrastructure/database/prisma.js";
+import { enqueueBatch } from "#app/infrastructure/search-sync/repository/search-sync-outbox-repository.js";
 import { z } from "zod";
 import { GraphOperationResultPayloadSchema } from "#app/contracts/index.js";
 import { AssociationChangeSchema } from "#app/infrastructure/sse/event.js";
@@ -15,6 +17,38 @@ export const graphOperationResultProcessor = defineProcessor(
         if (result.status === "FAILURE") {
             throw new NonRetryableError(result.error.message, result.error);
         }
+
+        const archiveSet = new Set<string>();
+        const conceptSet = new Set<string>();
+        for (const record of result.execution.records) {
+            const reference = z
+                .object({
+                    archiveId: z.uuid().nullish(),
+                    endArchiveId: z.uuid().nullish(),
+                    archiveIdList: z.uuid().array().optional(),
+                    conceptId: z.uuid().nullish(),
+                })
+                .parse(record);
+            for (const id of [
+                reference.archiveId,
+                reference.endArchiveId,
+                ...(reference.archiveIdList ?? []),
+            ])
+                if (id) archiveSet.add(id);
+            if (reference.conceptId) conceptSet.add(reference.conceptId);
+        }
+        await enqueueBatch(prisma, [
+            ...Array.from(archiveSet, (entityId) => ({
+                entityId,
+                entityType: "ARCHIVE" as const,
+                operation: "UPSERT" as const,
+            })),
+            ...Array.from(conceptSet, (entityId) => ({
+                entityId,
+                entityType: "CONCEPT" as const,
+                operation: "UPSERT" as const,
+            })),
+        ]);
 
         const association = AssociationChangeSchema.safeParse(
             result.execution.records[0]?.association,

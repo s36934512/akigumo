@@ -2,7 +2,7 @@ import { pathToFileURL } from "node:url";
 import { z } from "zod";
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { closeDatabase } from "#app/infrastructure/database/prisma.js";
-import { isWorkCollectionOrSeries } from "#app/modules/graph/cypher/archive.js";
+
 import { getArchiveCoverCandidates } from "#app/modules/archive/archive-cover/archive-cover.service.js";
 
 // Run offline after draining Graph Sync. Existing groups only need the initialisation marker.
@@ -14,7 +14,7 @@ export async function backfillArchiveCover(apply = false) {
         const page = await driver.executeQuery(
             `
             MATCH (owner:Archive)
-            WHERE ${isWorkCollectionOrSeries("owner")}
+            WHERE owner:Archive AND NOT owner:FileContainer
               AND owner.id > $cursor AND owner._coverInitialized IS NULL
             RETURN owner.id AS id, EXISTS { (owner)-[:COVER]->() } AS configured
             ORDER BY id LIMIT 200

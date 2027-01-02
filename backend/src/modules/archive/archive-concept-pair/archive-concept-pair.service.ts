@@ -1,24 +1,28 @@
-import { prisma } from "#app/infrastructure/database/prisma.js";
-import { enqueueBatch } from "#app/infrastructure/search-sync/repository/search-sync-outbox-repository.js";
-import type { ConceptRegistryWithId } from "#app/modules/ontology/schema/index.js";
-import { toPrismaJson } from "#app/shared/lib/prisma-json.js";
+import { publishConceptWorkflow } from "../archive-concept/archive-concept.service.js";
 
-export async function createConceptBatch(conceptList: ConceptRegistryWithId[]) {
-    await prisma.$transaction(async (tx) => {
-        await tx.concept.createMany({
-            data: conceptList.map((concept) => ({
-                ...concept,
-                metadata: toPrismaJson(concept.metadata),
-            })),
-        });
+import { prepareArchiveConceptPair } from "./archive-concept-pair.preparation.js";
+import type { ArchiveConceptPair } from "./archive-concept-pair.schema.js";
+import { ARCHIVE_CONCEPT_PAIR } from "./archive-concept-pair.workflow-input.js";
+import { WORKFLOW_TYPE } from "./workflow/archive-concept-pair.machine.js";
 
-        await enqueueBatch(
-            tx,
-            conceptList.map((concept) => ({
-                entityType: "CONCEPT",
-                entityId: concept.id,
-                operation: "UPSERT",
-            })),
-        );
-    });
+export async function publishArchiveConceptPair(input: ArchiveConceptPair[]) {
+    const { conceptList, taskList } = prepareArchiveConceptPair(input);
+
+    const archiveIdList = taskList.map((item) => item.targetId);
+
+    const conceptIdList = taskList.flatMap((item) =>
+        item.conceptPairList.flatMap((pair) => [
+            pair.keyConceptId,
+            ...pair.valueConceptIdList,
+        ]),
+    );
+
+    return publishConceptWorkflow(
+        WORKFLOW_TYPE,
+        ARCHIVE_CONCEPT_PAIR,
+        conceptList,
+        archiveIdList,
+        conceptIdList,
+        { taskList },
+    );
 }

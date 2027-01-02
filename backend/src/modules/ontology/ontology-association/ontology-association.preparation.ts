@@ -6,7 +6,7 @@ import type {
     ConceptRegistryWithId,
     ConceptRegistryWithTemporaryId,
 } from "#app/modules/ontology/schema/index.js";
-import { normalizeValue } from "#app/utils/object.js";
+import { canonicalizeValue } from "#app/utils/object.js";
 
 import type { OntologyAssociation } from "./ontology-association.schema.js";
 
@@ -40,7 +40,7 @@ function buildConceptPool(normalizedInput: NormalizedInput) {
         // 移除臨時的 temporaryId 後計算雜湊
         const conceptDataWithoutId = _.omit(concept, ["temporaryId"]);
         const hash = uuidv5(
-            JSON.stringify(normalizeValue(conceptDataWithoutId)),
+            JSON.stringify(canonicalizeValue(conceptDataWithoutId)),
             ONTOLOGY_NAMESPACE,
         );
 

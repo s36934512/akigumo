@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import type { ArchiveParent } from "#app/modules/archive/schema/index.js";
 import type { CursorDirection } from "#app/shared/cursor/index.js";
+import { findEntityStateMap } from "#app/shared/entity-state.repository.js";
 import { uniqueArray } from "#app/utils/array.js";
 
 import { findFileFormatMap } from "../../file-format.js";
@@ -11,7 +12,6 @@ import {
     type ArchiveStructure,
     findArchiveStructure,
 } from "./list-archive.graph-repository.js";
-import { findEntityStateByIdList } from "./list-archive.repository.js";
 import type { ListArchiveQuery } from "./list-archive.request-schema.js";
 import type { ListArchiveResultSchema } from "./list-archive.response-schema.js";
 
@@ -89,7 +89,7 @@ export async function hydrateArchiveList(
         return [];
     }
 
-    const stateIdList = uniqueArray(structureList.map((item) => item.stateId));
+    const stateIdList = structureList.map((item) => item.stateId);
 
     const fileIdList = uniqueArray(
         structureList
@@ -97,15 +97,13 @@ export async function hydrateArchiveList(
             .filter((id): id is string => id !== null),
     );
 
-    const [stateList, formatMap] = await Promise.all([
-        findEntityStateByIdList(stateIdList),
+    const [stateMap, formatMap] = await Promise.all([
+        findEntityStateMap(stateIdList),
 
         include.currentFileFormat && fileIdList.length > 0
             ? findFileFormatMap(fileIdList)
             : undefined,
     ]);
-
-    const stateMap = new Map(stateList.map((state) => [state.id, state]));
 
     return structureList.map((item) => {
         const state = stateMap.get(item.stateId);

@@ -5,6 +5,7 @@ import {
     matchDirectConcept,
     matchStatementConcept,
 } from "#app/modules/graph/cypher/concept.js";
+import { isCurrentState } from "#app/modules/graph/cypher/state.js";
 
 export const query = `
     UNWIND $conceptIdList AS conceptId
@@ -43,7 +44,7 @@ export const query = `
         UNWIND pageNodeList AS a
 
         OPTIONAL MATCH (a)-[h:HAS_STATE]->(state:EntityState)
-        WHERE h.validToRevision IS NULL
+        WHERE ${isCurrentState("h")}
 
         WITH a, collect(state.id) AS stateIdList
         ORDER BY a.id

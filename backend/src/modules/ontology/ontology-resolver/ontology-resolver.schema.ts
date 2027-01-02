@@ -45,7 +45,6 @@ const rootQuerySchema = z.object({
     operation: z.literal("ROOT"),
     isolated: PaginationQuerySchema,
     keyOnly: PaginationQuerySchema,
-    showDeleted: z.boolean().default(false),
 });
 
 const neighborsQuerySchema = z.object({
@@ -54,7 +53,6 @@ const neighborsQuerySchema = z.object({
     includeEquivalent: z.boolean().optional(),
     limit: z.number().int().positive().max(100).default(30),
     cursor: z.string().optional(),
-    showDeleted: z.boolean().default(false),
 });
 
 export const OntologyResolverSchema = z.discriminatedUnion("operation", [

@@ -10,16 +10,16 @@ import { capabilityList as ontologyCapabilityList } from "#app/modules/ontology/
 import { capability as planCapability } from "#app/modules/plan/index.js";
 import { capability as preparationCapability } from "#app/modules/preparation/index.js";
 import { capabilityList as recommendationCapabilityList } from "#app/modules/recommendation/index.js";
-
+import { capability as searchCapability } from "#app/modules/search/index.js";
 import { createStagingCapability } from "#app/modules/staging/index.js";
-// import { capability as searchCapability } from "#app/modules/search/index.js";
-// import { capabilityList as statisticsCapabilityList } from "#app/modules/statistics/index.js";
-import { rawCapability } from "#app/modules/system/archive/index.js";
+import { capabilityList as statisticsCapabilityList } from "#app/modules/statistics/index.js";
+import { capability as rawCapability } from "#app/modules/system/archive/index.js";
 import { capability as uploadCapability } from "#app/modules/upload/index.js";
 import {
     registerWorkflow,
     type WorkflowDefinition,
 } from "#app/workflow/index.js";
+
 import { stagingLifecycle } from "./staging-lifecycle.js";
 
 type ModuleCapability = {
@@ -34,12 +34,12 @@ const capabilityList: ModuleCapability[] = [
     uploadCapability,
     preparationCapability,
     planCapability,
-    // ...activityCapabilityList,
+    ...activityCapabilityList,
     ...graphCapabilityList,
-    // ...ontologyCapabilityList,
-    // ...recommendationCapabilityList,
-    // searchCapability,
-    // ...statisticsCapabilityList,
+    ...ontologyCapabilityList,
+    ...recommendationCapabilityList,
+    searchCapability,
+    ...statisticsCapabilityList,
     rawCapability,
 ];
 

@@ -6,6 +6,8 @@ import {
     ArchiveSchema,
 } from "#app/modules/archive/schema/index.js";
 
+import { ConceptSchema } from "../../ontology/ontology-query/ontology-query.schema.js";
+
 export const ArchiveByIdSchema = z.strictObject({
     archiveId: z.uuid().toLowerCase(),
 });
@@ -13,6 +15,8 @@ export const ArchiveByIdSchema = z.strictObject({
 export type ArchiveById = z.infer<typeof ArchiveByIdSchema>;
 
 export const ArchiveByIdResponseSchema = z.object({
+    stateId: z.uuid(),
+
     archive: ArchiveSchema,
 
     currentFileId: z.uuid().nullable(),
@@ -27,7 +31,9 @@ export const ArchiveByIdResponseSchema = z.object({
         .array()
         .optional(),
 
-    conceptList: ArchiveConceptReferenceSchema.array(),
+    conceptList: ArchiveConceptReferenceSchema.extend({
+        concept: ConceptSchema,
+    }).array(),
 });
 
 export const RequestSchema = ArchiveByIdSchema;

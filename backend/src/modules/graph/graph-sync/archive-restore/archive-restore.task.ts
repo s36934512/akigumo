@@ -11,12 +11,12 @@ const ArchiveRestoreCommandSchema = z.object({
     excludedArchiveIdList: z.uuid().array(),
 });
 
-export const archiveRestoreTask = defineGraphSyncTask({
-    name: "archive-restore",
-    schema: ArchiveRestoreCommandSchema.array(),
-    execute: async (payload) => {
+export const archiveRestoreTask = defineGraphSyncTask(
+    "archive-restore",
+    ArchiveRestoreCommandSchema.array(),
+    async (payload) => {
         return buildGraphOperation("ARCHIVE_RESTORE", {
             itemList: payload,
         });
     },
-});
+);

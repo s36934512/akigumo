@@ -31,7 +31,6 @@ function getPaginationResult(pagination: PaginationQuery, total: number) {
 
 async function getRootCategoryStructure(
     pagination: PaginationQuery,
-    showDeleted: boolean,
     query: string,
     countQuery: string,
 ) {
@@ -40,11 +39,10 @@ async function getRootCategoryStructure(
             query,
             {
                 ...getPaginationParams(pagination),
-                showDeleted,
             },
             { database: "neo4j" },
         ),
-        driver.executeQuery(countQuery, { showDeleted }, { database: "neo4j" }),
+        driver.executeQuery(countQuery, {}, { database: "neo4j" }),
     ]);
 
     const conceptIdList = recordResult.records.map(
@@ -60,18 +58,16 @@ async function getRootCategoryStructure(
 }
 
 export async function getRootStructure(input: RootInput) {
-    const { isolated, keyOnly, showDeleted } = input;
+    const { isolated, keyOnly } = input;
 
     const [isolatedStructure, keyOnlyStructure] = await Promise.all([
         getRootCategoryStructure(
             isolated,
-            showDeleted,
             getIsolatedConceptListCypher,
             countIsolatedConceptCypher,
         ),
         getRootCategoryStructure(
             keyOnly,
-            showDeleted,
             getKeyOnlyConceptListCypher,
             countKeyOnlyConceptCypher,
         ),

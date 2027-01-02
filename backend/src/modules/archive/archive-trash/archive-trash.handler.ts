@@ -2,9 +2,9 @@ import { createRouter } from "#app/infrastructure/http/router.js";
 
 import { assertNever } from "#app/utils/assert-never.js";
 
-import { getTrashChildren, getTrashRootList } from "./archive-trash.service.js";
 import { route } from "./archive-trash.route.js";
 import { QueryArchiveTrashTypeSchema } from "./archive-trash.schema.js";
+import { getTrashChildren, getTrashRootList } from "./archive-trash.service.js";
 
 export const archiveTrashRouter = createRouter().openapi(route, async (c) => {
     const payload = c.req.valid("json");

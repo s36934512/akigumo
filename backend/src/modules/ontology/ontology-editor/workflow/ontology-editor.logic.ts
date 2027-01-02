@@ -10,7 +10,7 @@ export const machineActions = {
         assertEvent(event, OntologyEditorEvent.SUCCEEDED);
 
         return {
-            conceptIdList: event.data.conceptIdList,
+            editList: event.data.editList,
         };
     },
 

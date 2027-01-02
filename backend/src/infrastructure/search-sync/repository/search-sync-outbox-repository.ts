@@ -17,6 +17,7 @@ type ProcessingIdentity = {
 };
 
 type ClaimBatchInput = {
+    entityType?: SearchSyncEntityType;
     limit: number;
 };
 
@@ -45,6 +46,7 @@ export type ClaimedSearchSyncOutbox = {
 };
 
 export async function claimBatch({
+    entityType,
     limit,
 }: ClaimBatchInput): Promise<ClaimedSearchSyncOutbox[]> {
     if (!Number.isSafeInteger(limit) || limit <= 0) {
@@ -57,6 +59,7 @@ export async function claimBatch({
             FROM search_sync_outbox AS current
             WHERE
                 current.status = 'PENDING'
+                AND (${entityType ?? null}::text IS NULL OR current.entity_type::text = ${entityType ?? null})
                 AND current.scheduled_at <= NOW()
 
                 AND NOT EXISTS (

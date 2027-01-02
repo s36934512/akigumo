@@ -10,9 +10,7 @@ export const route = createRoute({
     responses: {
         200: {
             content: {
-                "application/json": {
-                    schema: StatisticsOverviewSchema,
-                },
+                "application/json": { schema: StatisticsOverviewSchema },
             },
             description: "成功取得統計總覽",
         },

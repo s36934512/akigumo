@@ -10,7 +10,7 @@ import { WorkflowResponseSchema } from "#app/shared/schema/index.js";
 export const RequestSchema = EntityStateInputSchema.extend({
     parentList: ArchiveParentSchema.array()
         .min(1)
-        .default([{ type: "ROOT" }]),
+        .openapi({ description: "至少一個 Parent" }),
 }).refine(
     ({ parentList }) =>
         new Set(

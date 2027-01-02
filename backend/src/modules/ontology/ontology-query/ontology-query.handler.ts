@@ -1,7 +1,7 @@
 import { createRouter } from "#app/infrastructure/http/router.js";
 
-import { queryConcept } from "./ontology-query.service.js";
 import { route } from "./ontology-query.route.js";
+import { queryConcept } from "./ontology-query.service.js";
 
 export const ontologyQueryRouter = createRouter().openapi(route, async (c) => {
     const payload = c.req.valid("json");

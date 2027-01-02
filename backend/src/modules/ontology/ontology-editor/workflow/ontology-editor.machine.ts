@@ -3,7 +3,10 @@ import { assign, setup } from "xstate";
 import { createSyncIntentOutbox } from "#app/modules/graph/graph-sync/index.js";
 
 import { machineActions } from "./ontology-editor.logic.js";
-import type { MachineContext, MachineEvents } from "./ontology-editor.workflow-schema.js";
+import type {
+    MachineContext,
+    MachineEvents,
+} from "./ontology-editor.workflow-schema.js";
 
 export const WORKFLOW_TYPE = "ONTOLOGY_EDITOR_FLOW_V1";
 
@@ -14,7 +17,7 @@ export const machine = setup({
     },
     guards: {
         hasGraphSyncData: ({ context }) =>
-            context.conceptIdList !== null && context.conceptIdList.length > 0,
+            context.editList !== null && context.editList.length > 0,
     },
     actions: {
         handleEditSuccess: assign(machineActions.handleEditSuccess),
@@ -22,17 +25,14 @@ export const machine = setup({
         handleFailure: assign(machineActions.handleFailure),
 
         prepareGraphSyncIntent: assign(({ context }) => {
-            const conceptIdList = context.conceptIdList;
+            const editList = context.editList;
 
-            if (!conceptIdList?.length) {
+            if (!editList?.length) {
                 return { nextIntent: undefined };
             }
 
             return {
-                nextIntent: createSyncIntentOutbox(
-                    "concept-registry",
-                    conceptIdList,
-                ),
+                nextIntent: createSyncIntentOutbox("concept-edit", editList),
             };
         }),
 
@@ -50,7 +50,7 @@ export const machine = setup({
     context: {
         error: null,
         nextIntent: null,
-        conceptIdList: null,
+        editList: null,
     },
     states: {
         SAVING_CONCEPT: {

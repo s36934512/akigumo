@@ -11,7 +11,7 @@ export const RecommendationSchema = z.object({
     ]),
     scope: z.discriminatedUnion("type", [
         z.object({ type: z.literal("ALL") }),
-        z.object({ type: z.literal("COLLECTION"), id: z.uuid() }),
+        z.object({ type: z.literal("ARCHIVE"), id: z.uuid() }),
         z.object({ type: z.literal("CONCEPT"), id: z.uuid() }),
     ]),
     limit: z.int().min(1).max(100),

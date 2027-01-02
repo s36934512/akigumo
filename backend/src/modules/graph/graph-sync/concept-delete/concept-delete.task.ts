@@ -5,10 +5,10 @@ import { defineGraphSyncTask } from "../graph-sync.task.js";
 
 const PayloadSchema = z.uuid().array().min(1);
 
-export const conceptDeleteTask = defineGraphSyncTask({
-    name: "concept-delete",
-    schema: PayloadSchema,
-    execute: async (payload) => {
+export const conceptDeleteTask = defineGraphSyncTask(
+    "concept-delete",
+    PayloadSchema,
+    async (payload) => {
         const task = payload.map((concept) => {
             return {
                 conceptId: concept,
@@ -19,4 +19,4 @@ export const conceptDeleteTask = defineGraphSyncTask({
             itemList: task,
         });
     },
-});
+);

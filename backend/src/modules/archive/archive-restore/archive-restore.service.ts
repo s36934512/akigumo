@@ -32,7 +32,7 @@ export async function restoreArchiveDeletion(itemList: ArchiveRestore[]) {
             });
 
             if (!deletion || deletion.itemList.length === 0) {
-                continue;
+                throw new Error("ARCHIVE_DELETION_UNAVAILABLE");
             }
 
             commandList.push({

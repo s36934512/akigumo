@@ -3,14 +3,10 @@ import { ArchiveReorderSchema } from "#app/modules/archive/archive-reorder/archi
 import { buildGraphOperation } from "../graph-sync.operation.js";
 import { defineGraphSyncTask } from "../graph-sync.task.js";
 
-export const archiveReorderTask = defineGraphSyncTask({
-    name: "archive-reorder",
-    schema: ArchiveReorderSchema,
-    execute: async ({
-        parent,
-        orderedArchiveIdList,
-        expectedCollectionRevision,
-    }) => {
+export const archiveReorderTask = defineGraphSyncTask(
+    "archive-reorder",
+    ArchiveReorderSchema,
+    async ({ parent, orderedArchiveIdList, expectedCollectionRevision }) => {
         return buildGraphOperation("CONTAINS_POSITION", {
             action: "REORDER_BATCH",
             parentType: parent.type,
@@ -21,4 +17,4 @@ export const archiveReorderTask = defineGraphSyncTask({
             expectedCollectionRevision,
         });
     },
-});
+);

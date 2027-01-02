@@ -3,9 +3,10 @@ import neo4j from "neo4j-driver";
 import { z } from "zod";
 
 import { driver } from "#app/infrastructure/database/neo4j.js";
-import { findEntityStateByIdList } from "#app/modules/archive/archive-query/list-archive/list-archive.repository.js";
 import { findFileFormatMap } from "#app/modules/archive/file-format.js";
 import { isVisibleConcept } from "#app/modules/graph/cypher/concept.js";
+import { isCurrentState } from "#app/modules/graph/cypher/state.js";
+import { findEntityStateMap } from "#app/shared/entity-state.repository.js";
 
 import { searchArchive } from "../index/archive/archive-index.service.js";
 import { searchConcept } from "../index/ontology/ontology-index.service.js";
@@ -42,7 +43,7 @@ const conceptQuery = `
     MATCH (c:Concept {id: conceptId})
         -[h:HAS_STATE]->(state:EntityState)
     WHERE ${isVisibleConcept("c", "ch")}
-        AND h.validToRevision IS NULL
+        AND ${isCurrentState("h")}
 
     RETURN
         c.id AS conceptId,
@@ -161,11 +162,9 @@ async function resolveConceptMap(rankMap: Map<string, number>) {
         });
     }
 
-    const stateList = await findEntityStateByIdList(
+    const stateMap = await findEntityStateMap(
         referenceList.map((item) => item.stateId),
     );
-
-    const stateMap = new Map(stateList.map((state) => [state.id, state]));
 
     const rankedList = [...rankMap.entries()].flatMap(([conceptId, rank]) => {
         const reference = referenceMap.get(conceptId);
@@ -259,8 +258,8 @@ async function buildArchiveGroup(
         });
     }
 
-    const [stateList, formatMap] = await Promise.all([
-        findEntityStateByIdList(rowList.map((item) => item.stateId)),
+    const [stateMap, formatMap] = await Promise.all([
+        findEntityStateMap(rowList.map((item) => item.stateId)),
 
         findFileFormatMap(
             rowList.flatMap((item) =>
@@ -268,8 +267,6 @@ async function buildArchiveGroup(
             ),
         ),
     ]);
-
-    const stateMap = new Map(stateList.map((state) => [state.id, state]));
 
     const rankedList = rowList.flatMap((item) => {
         const {

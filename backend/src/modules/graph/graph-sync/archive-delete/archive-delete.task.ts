@@ -7,10 +7,10 @@ import { defineGraphSyncTask } from "../graph-sync.task.js";
 
 const PayloadSchema = z.uuid();
 
-export const archiveDeleteTask = defineGraphSyncTask({
-    name: "archive-delete",
-    schema: PayloadSchema,
-    execute: async (deletionId) => {
+export const archiveDeleteTask = defineGraphSyncTask(
+    "archive-delete",
+    PayloadSchema,
+    async (deletionId) => {
         const deletion = await prisma.archiveDeletion.findUniqueOrThrow({
             where: {
                 id: deletionId,
@@ -35,4 +35,4 @@ export const archiveDeleteTask = defineGraphSyncTask({
             archiveIdList: deletion.itemList.map(({ archiveId }) => archiveId),
         });
     },
-});
+);

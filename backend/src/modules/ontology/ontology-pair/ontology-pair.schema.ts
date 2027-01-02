@@ -53,6 +53,6 @@ export const OntologyPairSchema = z
 
 export type OntologyPair = z.infer<typeof OntologyPairSchema>;
 
-export const RequestSchema = OntologyPairSchema.array();
+export const RequestSchema = OntologyPairSchema.array().min(1);
 
 export const ResponseSchema = WorkflowResponseSchema;

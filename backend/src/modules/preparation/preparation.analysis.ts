@@ -6,7 +6,7 @@ import { ext } from "#app/infrastructure/storage/paths.js";
 import {
     analyzeMetadata,
     calculateChecksum,
-} from "#app/modules/archive/archive-integration/index.js";
+} from "#app/infrastructure/storage/file-analysis.js";
 
 const signatureBytes = 8192;
 

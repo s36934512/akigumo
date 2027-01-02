@@ -1,9 +1,13 @@
-import { prisma } from "#app/infrastructure/database/prisma.js";
-
+import { findConceptList } from "../ontology-query/list-concept/list-concept.repository.js";
 export async function findConcept(conceptIdList: string[]) {
-    return prisma.concept.findMany({
-        where: {
-            id: { in: conceptIdList },
-        },
-    });
+    if (!conceptIdList.length) return [];
+    return (
+        await findConceptList({
+            conceptIdList,
+            search: "",
+            page: 1,
+            pageSize: conceptIdList.length,
+            sort: [],
+        })
+    ).conceptList;
 }

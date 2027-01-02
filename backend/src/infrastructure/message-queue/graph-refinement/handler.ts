@@ -1,7 +1,7 @@
 import type { GraphOperationResult } from "#app/contracts/graph-refinement.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { GRAPH_OPERATION_RESULT } from "#app/modules/graph/graph-result/index.js";
-import type { OutboxCreateInput } from "#generated/prisma/models.js";
+import type { OutboxCreateManyInput } from "#generated/prisma/models.js";
 
 import type { RedisGraphRefinementConsumer } from "./consumer.js";
 
@@ -12,7 +12,7 @@ export class GraphRefinementResultWorker {
         await this.consumer.run(async (result: GraphOperationResult) => {
             const outbox = this.toGraphResultProcessorOutbox(result);
 
-            await prisma.outbox.create({ data: outbox });
+            await prisma.outbox.createMany({ data: [outbox], skipDuplicates: true });
         });
     }
 
@@ -22,7 +22,7 @@ export class GraphRefinementResultWorker {
 
     private toGraphResultProcessorOutbox(
         result: GraphOperationResult,
-    ): OutboxCreateInput {
+    ): OutboxCreateManyInput {
         return {
             workflowId: result.workflowId,
             sourceOutboxId: result.intentOutboxId,

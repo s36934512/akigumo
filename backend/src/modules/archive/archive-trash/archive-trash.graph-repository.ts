@@ -4,10 +4,8 @@ import { z } from "zod";
 import { driver } from "#app/infrastructure/database/neo4j.js";
 import { normalizeNeo4jInteger } from "#app/utils/neo4j.js";
 
-import { ConceptListSchema } from "./archive-trash.schema.js";
 import {
     getArchiveDeletionCountCypher,
-    getArchiveGraphInfoCypher,
     getTrashChildrenCypher,
 } from "./archive-trash.cypher.js";
 
@@ -32,24 +30,6 @@ export async function getArchiveDeletionCount(deletionIdList: string[]) {
             .int()
             .nonnegative()
             .parse(normalizeNeo4jInteger(record.get("affectedArchiveCount"))),
-    }));
-}
-
-export async function getArchiveGraphInfo(archiveIdList: string[]) {
-    if (archiveIdList.length === 0) {
-        return [];
-    }
-
-    const { records } = await driver.executeQuery(
-        getArchiveGraphInfoCypher,
-        { archiveIdList },
-        { database: "neo4j" },
-    );
-
-    return records.map((record) => ({
-        archiveId: z.uuid().parse(record.get("archiveId")),
-        currentFileId: z.uuid().nullable().parse(record.get("currentFileId")),
-        conceptList: ConceptListSchema.parse(record.get("conceptList")),
     }));
 }
 
@@ -87,4 +67,17 @@ export async function getTrashChildrenFromGraph(
             .nonnegative()
             .parse(normalizeNeo4jInteger(record.get("total"))),
     };
+}
+
+export async function getActiveDeletionIdList() {
+    const { records } = await driver.executeQuery(
+        `
+ MATCH ()-[r:CONTAINS]->(:Archive)
+ WHERE r.deletedAt IS NOT NULL AND r.validToRevision IS NULL AND r.deletionId IS NOT NULL
+ RETURN DISTINCT r.deletionId AS id
+ `,
+        {},
+        { database: "neo4j" },
+    );
+    return records.map((row) => z.uuid().parse(row.get("id")));
 }

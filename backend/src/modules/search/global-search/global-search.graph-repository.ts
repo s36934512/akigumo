@@ -10,6 +10,8 @@ import {
     matchDirectConcept,
     matchStatementConcept,
 } from "#app/modules/graph/cypher/concept.js";
+import { isActiveRelationship } from "#app/modules/graph/cypher/relationship.js";
+import { hasCurrentState, isCurrentState } from "#app/modules/graph/cypher/state.js";
 
 const visibleArchive = isVisibleArchive("a", "parent", "placement");
 
@@ -44,10 +46,7 @@ const query = `
 
         WITH a, rank
         WHERE ${visibleArchive}
-            AND EXISTS {
-                MATCH (a)-[h:HAS_STATE]->(:EntityState)
-                WHERE h.validToRevision IS NULL
-            }
+            AND ${hasCurrentState("a", "h")}
 
         WITH DISTINCT a.id AS id, rank
         RETURN id, min(rank) AS bestRank
@@ -67,14 +66,13 @@ const query = `
     MATCH (a:Archive {id: archiveId})
         -[h:HAS_STATE]->(state:EntityState)
     WHERE ${visibleArchive}
-        AND h.validToRevision IS NULL
+        AND ${isCurrentState("h")}
 
     CALL (a) {
         OPTIONAL MATCH (a)-[cover:COVER]->(target:Archive:FileContainer)
         WHERE NOT a:FileContainer
             AND ${isVisibleArchive("target", "owner", "edge")}
-            AND cover.validToRevision IS NULL
-            AND cover.deletedAt IS NULL
+            AND ${isActiveRelationship("cover")}
 
         WITH target, cover
         ORDER BY cover.position, target.id
@@ -90,8 +88,7 @@ const query = `
         END AS container
 
     OPTIONAL MATCH (container)-[display:DISPLAY_AS]->(f:File)
-    WHERE display.validToRevision IS NULL
-        AND display.deletedAt IS NULL
+    WHERE ${isActiveRelationship("display")}
 
     RETURN
         a.id AS archiveId,

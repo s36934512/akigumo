@@ -1,20 +1,20 @@
 import { z } from "zod";
 
 import { defineEventContract } from "#app/contracts/index.js";
-import { prisma } from "#app/infrastructure/database/prisma.js";
 import { defineProcessor } from "#app/kernel/index.js";
 import { buildGraphOperation } from "#app/modules/graph/graph-sync/graph-sync.operation.js";
 import { defineGraphSyncTask } from "#app/modules/graph/graph-sync/graph-sync.task.js";
 import { ConceptCreatePayloadSchema } from "#app/modules/ontology/concept-create/concept-create.schema.js";
 import type { ConceptRegistryWithId } from "#app/modules/ontology/schema/index.js";
-import { createEntityState } from "#app/shared/entity-state.js";
-import { publishWorkflowInTransaction } from "#app/workflow/index.js";
 
 import {
     type ArchiveConceptChange,
     ArchiveConceptChangePayloadSchema,
 } from "./archive-concept.schema.js";
-import { assertVisibleEndpoints } from "./archive-concept.service.js";
+import {
+    assertVisibleEndpoints,
+    publishConceptWorkflow,
+} from "./archive-concept.service.js";
 
 export const ARCHIVE_CONCEPT = "ARCHIVE_CONCEPT";
 
@@ -32,40 +32,22 @@ export async function publishArchiveConcept(
         changeList,
     });
 
-    const newConceptIdSet = new Set(conceptList.map((item) => item.id));
-
     const archiveIdList = graph.changeList.map((item) => item.archiveId);
 
-    const conceptIdList = graph.changeList
-        .flatMap((item) => [
-            ...item.addConceptIdList,
-            ...item.removeConceptIdList,
-        ])
-        .filter((id) => !newConceptIdSet.has(id));
+    const conceptIdList = graph.changeList.flatMap((item) => [
+        ...item.addConceptIdList,
+        ...item.removeConceptIdList,
+    ]);
 
-    await assertVisibleEndpoints(archiveIdList, conceptIdList);
-
-    return prisma.$transaction(async (tx) => {
-        const itemList = [];
-
-        for (const { id, ...concept } of conceptList) {
-            itemList.push({
-                conceptId: id,
-                ...(await createEntityState(tx, concept)),
-            });
-        }
-
-        return publishWorkflowInTransaction(tx, {
-            workflowType,
-            operation: ARCHIVE_CONCEPT,
-            payload: {
-                graph,
-                itemList,
-            },
-        });
-    });
+    return publishConceptWorkflow(
+        workflowType,
+        ARCHIVE_CONCEPT,
+        conceptList,
+        archiveIdList,
+        conceptIdList,
+        graph,
+    );
 }
-
 export const archiveConceptProcessor = defineProcessor(
     ARCHIVE_CONCEPT,
     WorkflowPayloadSchema,

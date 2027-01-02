@@ -1,6 +1,7 @@
 import { createRoute } from "@hono/zod-openapi";
-
 import { RequestSchema, ResponseSchema } from "./archive-cover.schema.js";
+import { ArchiveCoverInputSchema } from "../../graph/graph-sync/archive-cover/archive-cover.task.js";
+import { WorkflowResponseSchema } from "#app/shared/schema/index.js";
 
 export const route = createRoute({
     method: "post",
@@ -26,5 +27,25 @@ export const route = createRoute({
         },
         400: { description: "請求格式錯誤" },
         404: { description: "找不到指定的 Archive" },
+    },
+});
+
+export const updateRoute = createRoute({
+    method: "post",
+    path: "/archive/cover/update",
+    tags: ["Archive"],
+    request: {
+        body: {
+            required: true,
+            content: {
+                "application/json": { schema: ArchiveCoverInputSchema },
+            },
+        },
+    },
+    responses: {
+        202: {
+            description: "更新封面",
+            content: { "application/json": { schema: WorkflowResponseSchema } },
+        },
     },
 });

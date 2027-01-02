@@ -5,6 +5,7 @@ import { driver } from "#app/infrastructure/database/neo4j.js";
 import { prisma } from "#app/infrastructure/database/prisma.js";
 import { isVisibleArchive } from "#app/modules/graph/cypher/archive.js";
 import { isVisibleConcept } from "#app/modules/graph/cypher/concept.js";
+import { isCurrentState } from "#app/modules/graph/cypher/state.js";
 
 import { toArchiveSearchDocument } from "../index/archive/archive-index.document.js";
 import {
@@ -38,7 +39,7 @@ async function syncArchive(id: string): Promise<void> {
         `
         MATCH (a:Archive {id:$id})-[h:HAS_STATE]->(s:EntityState)
         WHERE ${isVisibleArchive("a", "parent", "placement")}
-            AND h.validToRevision IS NULL
+            AND ${isCurrentState("h")}
 
         RETURN
             s.id AS stateId,
@@ -84,7 +85,7 @@ async function syncConcept(id: string): Promise<void> {
         `
         MATCH (c:Concept {id:$id})-[h:HAS_STATE]->(s:EntityState)
         WHERE ${isVisibleConcept("c", "currentState")}
-            AND h.validToRevision IS NULL
+            AND ${isCurrentState("h")}
 
         RETURN
             s.id AS stateId,

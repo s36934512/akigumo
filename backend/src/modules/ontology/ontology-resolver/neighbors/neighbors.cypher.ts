@@ -1,10 +1,10 @@
 import {
-    isCurrentStatement,
-    isVisibleNode,
+    isVisibleStatement,
+    isVisibleConcept,
 } from "#app/modules/graph/cypher/concept.js";
 
 export const getNeighborsCypher = `
-    MATCH (c:Concept) WHERE c.id IN $conceptIdList AND ${isVisibleNode("c")}
+    MATCH (c:Concept) WHERE c.id IN $conceptIdList AND ${isVisibleConcept("c", "cState")}
 
     CALL (c) {
         MATCH (c)-[:WITH]->(s:Statement)
@@ -22,7 +22,7 @@ export const getNeighborsCypher = `
     }
 
     WITH DISTINCT s
-    WHERE ${isCurrentStatement("s")}
+    WHERE ${isVisibleStatement("s", { key: "k", keyState: "ks", value: "v", valueState: "vs" })}
 
     WITH
         s,
@@ -61,11 +61,11 @@ export const getNeighborsCypher = `
 export const getStatementParticipantCypher = `
     MATCH (s:Statement)
     WHERE s.id IN $statementIdList
-        AND ${isCurrentStatement("s")}
+        AND ${isVisibleStatement("s", { key: "k", keyState: "ks", value: "v", valueState: "vs" })}
 
     CALL (s) {
         MATCH (subject:Concept)-[:WITH]->(s)
-        WHERE ${isVisibleNode("subject")}
+        WHERE ${isVisibleConcept("subject", "subjectState")}
 
         RETURN
             subject.id AS conceptId,
@@ -74,7 +74,7 @@ export const getStatementParticipantCypher = `
         UNION
 
         MATCH (s)-[:WITH]->(value:Concept)
-        WHERE ${isVisibleNode("value")}
+        WHERE ${isVisibleConcept("value", "valueState")}
 
         RETURN
             value.id AS conceptId,
@@ -83,7 +83,7 @@ export const getStatementParticipantCypher = `
         UNION
 
         MATCH (s)-[:ABOUT_KEY]->(key:Concept)
-        WHERE ${isVisibleNode("key")}
+        WHERE ${isVisibleConcept("key", "keyState")}
 
         RETURN
             key.id AS conceptId,

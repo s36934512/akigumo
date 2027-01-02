@@ -1,7 +1,5 @@
 import { assign, setup } from "xstate";
-
-import { createSyncIntentOutbox } from "#app/modules/graph/graph-sync/index.js";
-
+import { GraphOperationSuccessResultsSchema } from "#app/contracts/index.js";
 import { machineActions } from "./archive-concept-pair.logic.js";
 import type {
     MachineContext,
@@ -9,99 +7,64 @@ import type {
 } from "./archive-concept-pair.workflow-schema.js";
 
 export const WORKFLOW_TYPE = "ARCHIVE_CONCEPT_PAIR_FLOW_V1";
-
 export const machine = setup({
-    types: {
-        context: {} as MachineContext,
-        events: {} as MachineEvents,
-    },
-    guards: {
-        hasGraphSyncData: ({ context }) => {
-            if (
-                context.conceptPool === null ||
-                context.pairAssociationList === null
-            ) {
-                return false;
-            }
-
-            return true;
-        },
-    },
+    types: { context: {} as MachineContext, events: {} as MachineEvents },
     actions: {
-        handlePairSuccess: assign(machineActions.handlePairSuccess),
-
-        prepareGraphSyncIntent: assign(({ context }) => {
-            if (
-                context.conceptPool === null ||
-                context.pairAssociationList === null
-            ) {
-                return { nextIntent: undefined };
-            }
-
-            return {
-                nextIntent: createSyncIntentOutbox("concept-pair", {
-                    conceptPool: context.conceptPool,
-                    pairAssociationList: context.pairAssociationList,
-                }),
-            };
-        }),
-
+        receiveRequest: assign(machineActions.receiveRequest),
+        prepareCreation: assign(machineActions.prepareCreation),
+        prepareGraphSync: assign(machineActions.prepareGraphSync),
+        prepareSearch: assign(machineActions.prepareSearch),
+        clearNextIntent: assign({ nextIntent: null }),
         handleFailure: assign(machineActions.handleFailure),
-
-        clearNextIntent: assign({ nextIntent: undefined }),
     },
 }).createMachine({
-    id: "ontologyPair",
-    initial: "INDEXING",
+    id: "archiveConceptPair",
+    initial: "RECEIVING_REQUEST",
+    context: { error: null, nextIntent: null, request: null },
     on: {
-        "*": {
-            target: ".FAILED",
-            actions: "handleFailure",
-        },
-    },
-    context: {
-        error: null,
-        nextIntent: null,
-        conceptPool: null,
-        pairAssociationList: null,
+        GRAPH_INTENT_CREATED_SUCCEEDED: { actions: "clearNextIntent" },
+        "*": { target: ".FAILED", actions: "handleFailure" },
     },
     states: {
-        INDEXING: {
+        RECEIVING_REQUEST: {
             on: {
                 ARCHIVE_CONCEPT_PAIR_SUCCEEDED: [
                     {
-                        actions: ["handlePairSuccess"],
+                        guard: ({ event }) => event.data.itemList.length > 0,
+                        target: "CREATING_CONCEPTS",
+                        actions: "receiveRequest",
                     },
+                    { target: "SYNCING_GRAPH", actions: "receiveRequest" },
                 ],
             },
-
-            always: {
-                guard: "hasGraphSyncData",
-                target: "SYNCING_GRAPH",
-                actions: "prepareGraphSyncIntent",
-            },
         },
-
-        SYNCING_GRAPH: {
+        CREATING_CONCEPTS: {
+            entry: "prepareCreation",
             on: {
-                GRAPH_INTENT_CREATED_SUCCEEDED: {
-                    actions: "clearNextIntent",
-                },
-
                 GRAPH_OPERATION_RESULT_SUCCEEDED: {
-                    target: "SUCCESS",
+                    guard: ({ event }) =>
+                        GraphOperationSuccessResultsSchema.safeParse(event.data)
+                            .success,
+                    target: "SYNCING_GRAPH",
                 },
             },
         },
-
-        SUCCESS: {
-            entry: "clearNextIntent",
-            type: "final",
+        SYNCING_GRAPH: {
+            entry: "prepareGraphSync",
+            on: {
+                GRAPH_OPERATION_RESULT_SUCCEEDED: {
+                    guard: ({ event }) =>
+                        GraphOperationSuccessResultsSchema.safeParse(event.data)
+                            .success,
+                    target: "QUEUEING_SEARCH",
+                },
+            },
         },
-
-        FAILED: {
-            entry: "clearNextIntent",
-            type: "final",
+        QUEUEING_SEARCH: {
+            entry: "prepareSearch",
+            on: { ARCHIVE_CONCEPT_PAIR_SEARCH_SUCCEEDED: "SUCCESS" },
         },
+        SUCCESS: { entry: "clearNextIntent", type: "final" },
+        FAILED: { entry: "clearNextIntent", type: "final" },
     },
 });

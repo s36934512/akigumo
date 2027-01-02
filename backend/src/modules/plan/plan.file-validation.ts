@@ -1,7 +1,7 @@
 import { lstat } from "node:fs/promises";
 
 import { prisma } from "#app/infrastructure/database/prisma.js";
-import { calculateChecksum } from "#app/modules/archive/archive-integration/index.js";
+import { calculateChecksum } from "#app/infrastructure/storage/file-analysis.js";
 import { loadSourceChain } from "#app/modules/staging/index.js";
 
 import type { FilePlanItem } from "./plan.payload.schema.js";

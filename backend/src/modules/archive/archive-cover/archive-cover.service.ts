@@ -23,6 +23,7 @@ async function getImageSet(imageList: ArchiveCoverImage[]) {
         where: {
             id: { in: fileIdList },
             deletedAt: null,
+            storageStatus: "AVAILABLE",
             mimeType: { startsWith: "image/" },
         },
         select: { id: true },

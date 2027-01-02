@@ -13,14 +13,14 @@ const payloadSchema = z.object({
         .min(1),
 });
 
-export const conceptAssociationRemoveTask = defineGraphSyncTask({
-    name: "concept-association-remove",
-    schema: payloadSchema,
-    execute: async (payload) => {
-        const { request } = payload;
+// export const conceptAssociationRemoveTask = defineGraphSyncTask({
+    // name: "concept-association-remove",
+    // schema: payloadSchema,
+    // execute: async (payload) => {
+        // const { request } = payload;
 
-        return buildGraphOperation("CONCEPT_ASSOCIATION_REMOVE", {
-            itemList: request,
-        });
-    },
-});
+        // return buildGraphOperation("CONCEPT_ASSOCIATION_REMOVE", {
+            // itemList: request,
+        // });
+    // },
+// });

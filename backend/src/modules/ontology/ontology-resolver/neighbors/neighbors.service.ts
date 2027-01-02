@@ -47,14 +47,14 @@ function parseStatementCursor(cursor?: string) {
 }
 
 export async function getNeighborsStructure(input: NeighborsInput) {
-    const { conceptId, limit, cursor, showDeleted } = input;
+    const { conceptId, limit, cursor } = input;
 
     const conceptIdList = input.includeEquivalent
         ? await resolveEquivalentConceptIdList([conceptId])
         : [conceptId];
     const prefix = input.includeEquivalent
         ? `${createHash("sha256")
-              .update(JSON.stringify([conceptId, showDeleted, conceptIdList]))
+              .update(JSON.stringify([conceptId, conceptIdList]))
               .digest("hex")}.`
         : "";
     if (
@@ -68,7 +68,6 @@ export async function getNeighborsStructure(input: NeighborsInput) {
         getNeighborsCypher,
         {
             conceptIdList,
-            showDeleted,
             limitPlusOne: neo4j.int(limit + 1),
             ...cursorParams,
         },
@@ -95,7 +94,6 @@ export async function getNeighborsStructure(input: NeighborsInput) {
             getStatementParticipantCypher,
             {
                 statementIdList: currentStatementIdList,
-                showDeleted,
             },
             { database: "neo4j" },
         );

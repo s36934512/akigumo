@@ -1,41 +1,67 @@
 import { z } from "@hono/zod-openapi";
 
-import { ConceptRegistryOpenapiSchema } from "#app/modules/ontology/schema/index.js";
+import {
+    ConceptReferenceSchema,
+    ConceptRegistrySchema,
+    ExistingConceptSchema,
+} from "#app/modules/ontology/schema/registry.js";
 import { WorkflowResponseSchema } from "#app/shared/schema/index.js";
 
-const ExistingConceptSchema = z.strictObject({
-    id: z.uuid(),
-});
+const PairSchema = z
+    .strictObject({
+        statement: z.union([
+            ExistingConceptSchema,
+            ConceptRegistrySchema.pick({ name: true }).strict(),
+        ]),
+        value: ConceptReferenceSchema.array(),
+    })
+    .refine(
+        (item) => item.value.length > 0 || "id" in item.statement,
+        "移除時必須指定現有鍵",
+    );
 
-const NewStatementSchema = z.strictObject({
-    name: z.string().trim().min(1),
-});
+export const ArchiveConceptPairSchema = z
+    .strictObject({
+        targetId: z
+            .uuid()
+            .toLowerCase()
+            .openapi({ description: "目標 Archive" }),
+        pairList: PairSchema.array().min(1),
+    })
+    .superRefine(({ pairList }, ctx) => {
+        const removalMap = new Map<string, boolean>();
 
-const StatementInputSchema = z.union([
-    ExistingConceptSchema,
-    NewStatementSchema,
-]);
+        for (const [index, pair] of pairList.entries()) {
+            if (!("id" in pair.statement)) {
+                continue;
+            }
 
-const ConceptInputSchema = z.union([
-    ExistingConceptSchema,
-    ConceptRegistryOpenapiSchema,
-]);
+            const remove = pair.value.length === 0;
+            const keyConceptId = pair.statement.id;
 
-const ArchiveConceptPairItemSchema = z.object({
-    statement: StatementInputSchema,
-    value: ConceptInputSchema.array().min(1),
-});
+            if (
+                removalMap.has(keyConceptId) &&
+                removalMap.get(keyConceptId) !== remove
+            ) {
+                ctx.addIssue({
+                    code: "custom",
+                    path: ["pairList", index],
+                    message: "同一鍵不可同時移除及設定值",
+                });
+            }
 
-export const ArchiveConceptPairSchema = z.object({
-    targetId: z.uuid().openapi({
-        description: "目標 Concept",
-        example: "01a05759-5fea-766a-87ee-ca68fb72a6ca",
-    }),
-    pairList: ArchiveConceptPairItemSchema.array(),
-});
+            removalMap.set(keyConceptId, remove);
+        }
+    });
 
 export type ArchiveConceptPair = z.infer<typeof ArchiveConceptPairSchema>;
 
-export const RequestSchema = ArchiveConceptPairSchema.array();
+export const RequestSchema = ArchiveConceptPairSchema.array()
+    .min(1)
+    .refine(
+        (list) =>
+            new Set(list.map((item) => item.targetId)).size === list.length,
+        "Archive 不可重複",
+    );
 
 export const ResponseSchema = WorkflowResponseSchema;

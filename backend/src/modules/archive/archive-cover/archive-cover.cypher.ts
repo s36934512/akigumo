@@ -3,6 +3,8 @@ import {
     isVisibleArchive,
 } from "#app/modules/graph/cypher/archive.js";
 import { isActiveNode } from "#app/modules/graph/cypher/node.js";
+import { isActiveRelationship } from "#app/modules/graph/cypher/relationship.js";
+import { isCurrentState } from "#app/modules/graph/cypher/state.js";
 
 const ownerMatch = `
     MATCH (owner:Archive {id:$archiveId})
@@ -12,11 +14,10 @@ const ownerMatch = `
 
 const imageMatch = `
     MATCH (container)-[h:HAS_STATE]->(state:EntityState)
-    WHERE h.validToRevision IS NULL
+    WHERE ${isCurrentState("h")}
 
     MATCH (container)-[display:DISPLAY_AS]->(file:File)
-    WHERE display.validToRevision IS NULL
-        AND display.deletedAt IS NULL
+    WHERE ${isActiveRelationship("display")}
 `;
 
 const imageProjection = `
@@ -32,8 +33,7 @@ export const readCover = `
 
     RETURN COLLECT {
         MATCH (owner)-[cover:COVER]->(container:Archive:FileContainer)
-        WHERE cover.validToRevision IS NULL
-            AND cover.deletedAt IS NULL
+        WHERE ${isActiveRelationship("cover")}
             AND ${isVisibleArchive("container", "containerParent", "containerPlacement")}
 
         ${imageMatch}

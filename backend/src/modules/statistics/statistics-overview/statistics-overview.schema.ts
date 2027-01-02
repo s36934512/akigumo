@@ -1,9 +1,6 @@
 import { z } from "@hono/zod-openapi";
 
-import { ArchiveTypeSchema } from "#app/generated/zod/schemas/index.js";
-
 const ArchiveTypeStatisticSchema = z.object({
-    type: ArchiveTypeSchema,
     count: z.int().nonnegative(),
 });
 
@@ -14,25 +11,11 @@ const MimeTypeStatisticSchema = z.object({
 });
 
 export const StatisticsOverviewSchema = z.object({
-    archive: z.object({
-        total: z.int().nonnegative(),
-        deleted: z.int().nonnegative(),
-        byType: ArchiveTypeStatisticSchema.array(),
-    }),
+    archive: z.object({}),
 
-    file: z.object({
-        total: z.int().nonnegative(),
-        deleted: z.int().nonnegative(),
-        totalSize: z.string(),
-        byMimeType: MimeTypeStatisticSchema.array(),
-    }),
+    file: z.object({}),
 
-    concept: z.object({
-        total: z.int().nonnegative(),
-        deleted: z.int().nonnegative(),
-        verified: z.int().nonnegative(),
-        unverified: z.int().nonnegative(),
-    }),
+    concept: z.object({}),
 });
 
 export type StatisticsOverview = z.infer<typeof StatisticsOverviewSchema>;
