@@ -65,7 +65,35 @@ async def replay_result(
     tx: AsyncManagedTransaction, operation: GraphOperation, digest: str
 ) -> Row | None:
     """Only a missing operation permits a new mutation."""
-    operation_id = operation.operation_id
+    require(isinstance(digest, str) and bool(digest), Code.INVALID_OPERATION)
+    return await _read_result(
+        tx, operation.operation_id, operation.operation_type, expected_digest=digest
+    )
+
+
+async def previous_result(ctx: GraphContext, operation_id: str, kind: str) -> Row:
+    """Read a required dependency by ID and type without replaying its request."""
+    require(
+        operation_id != ctx.operation_id,
+        Code.OPERATION_CONFLICT,
+        operationId=operation_id,
+    )
+    receipt = await _read_result(
+        ctx.transaction, operation_id, kind, expected_digest=None
+    )
+    if receipt is None:
+        raise GraphError(Code.OPERATION_CONFLICT, operationId=operation_id)
+    return receipt
+
+
+async def _read_result(
+    tx: AsyncManagedTransaction,
+    operation_id: str,
+    operation_type: str,
+    *,
+    expected_digest: str | None,
+) -> Row | None:
+    """Load one receipt. Only replay has an independent payload digest to compare."""
     result = await tx.run(
         """
         MATCH (op:GraphOperation {operationId: $id})
@@ -95,7 +123,8 @@ async def replay_result(
         and type(total) is int
         and total == len(part_list)
         and isinstance(header["kind"], str)
-        and isinstance(header["digest"], str),
+        and isinstance(header["digest"], str)
+        and bool(header["digest"]),
         Code.GRAPH_INVARIANT_VIOLATION,
         operationId=operation_id,
     )
@@ -103,7 +132,8 @@ async def replay_result(
         raise GraphError(Code.GRAPH_INVARIANT_VIOLATION, operationId=operation_id)
 
     require(
-        header["kind"] == operation.operation_type and header["digest"] == digest,
+        header["kind"] == operation_type
+        and (expected_digest is None or header["digest"] == expected_digest),
         Code.OPERATION_CONFLICT,
         operationId=operation_id,
     )
@@ -120,7 +150,7 @@ async def replay_result(
         )
 
     body = "".join(part["body"] for part in part_list)
-    return _decode_result(body, operation_id, operation.operation_type, revision)
+    return _decode_result(body, operation_id, operation_type, revision)
 
 
 async def save_result(ctx: GraphContext, result: Row, revision: int) -> Row:

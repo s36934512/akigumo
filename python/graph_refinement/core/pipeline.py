@@ -1,9 +1,5 @@
-import asyncio
-from typing import Final
-
 from infrastructure.database.neo4j import Neo4jClient
 
-from ..operations.equivalence import ScopeChanged
 from .context import (
     ExecutionContext,
     GraphContext,
@@ -12,12 +8,9 @@ from .context import (
     OperationResult,
     Row,
 )
-from .errors import Code, GraphError, require
+from .errors import Code, require
 from .registry import OperationRegistry
 from .transaction import GraphTransaction
-
-_MAX_SCOPE_ATTEMPTS: Final = 6
-_INITIAL_RETRY_DELAY_SECONDS: Final = 0.01
 
 
 def _validate_output(records: object, metadata: object, operation_id: str) -> None:
@@ -55,8 +48,17 @@ class Pipeline:
         self.operation_registry = operation_registry
 
     async def execute(self, request: OperationRequest) -> OperationResult:
+        require(isinstance(request.payload, dict), Code.INVALID_OPERATION)
+        payload_id = request.payload.get("operationId")
+        if payload_id is not None:
+            require(
+                isinstance(payload_id, str)
+                and payload_id
+                and request.operation_id in (None, payload_id),
+                Code.INVALID_OPERATION,
+            )
         command = GraphOperation(
-            operation_id=request.operation_id or request.intent_outbox_id,
+            operation_id=request.operation_id or payload_id or request.intent_outbox_id,
             operation_type=request.operation,
             payload={"operationVersion": request.version, "payload": request.payload},
             expected_revision=request.expected_revision,
@@ -67,20 +69,10 @@ class Pipeline:
             operation = self.operation_registry.get(request.operation, request.version)
             operation.validate(request.payload)
             context = ExecutionContext(request=request, graph=ctx)
-            result = await operation.execute(context, ctx.transaction)
+            result = await operation.execute(context)
             _validate_output(result.records, result.metadata, ctx.operation_id)
             return {"records": result.records, "metadata": result.metadata}
 
-        attempt = 1
-        while True:
-            try:
-                result = await self.transaction.execute(command, execute_operation)
-            except ScopeChanged as error:
-                if attempt >= _MAX_SCOPE_ATTEMPTS:
-                    raise GraphError(Code.GRAPH_UNAVAILABLE) from error
-
-                # Retry the entire transaction after releasing its locks.
-                await asyncio.sleep(_INITIAL_RETRY_DELAY_SECONDS * 2 ** (attempt - 1))
-                attempt += 1
-            else:
-                return _to_operation_result(result)
+        return _to_operation_result(
+            await self.transaction.execute(command, execute_operation)
+        )

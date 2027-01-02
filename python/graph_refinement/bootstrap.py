@@ -5,15 +5,7 @@ from infrastructure.database.neo4j import Neo4jClient
 from .core.errors import Code, require
 from .core.pipeline import Pipeline
 from .core.registry import OperationRegistry
-from .operations import (
-    ArchiveEditOperation,
-    ConceptAssociationOperation,
-    ConceptCreateOperation,
-    ConceptDeleteOperation,
-    ConceptEditOperation,
-    ConceptEquivalenceOperation,
-    ConceptPairOperation,
-)
+from .operations import OPERATION_TYPES
 from .relationship import Relation
 
 _NODE_KEYS: Final[tuple[tuple[LiteralString, LiteralString], ...]] = (
@@ -25,7 +17,7 @@ _NODE_KEYS: Final[tuple[tuple[LiteralString, LiteralString], ...]] = (
     ("File", "id"),
     ("GraphOperation", "operationId"),
     ("EquivalenceGroup", "id"),
-    ("EquivalenceGate", "id"),
+    ("Statement", "id"),
 )
 
 _RELATIONSHIP_KEYS: Final[tuple[tuple[LiteralString, LiteralString], ...]] = (
@@ -36,6 +28,7 @@ _RELATIONSHIP_KEYS: Final[tuple[tuple[LiteralString, LiteralString], ...]] = (
 
 
 async def _ensure_schema(client: Neo4jClient) -> None:
+    """Ensure node constraints, relationship constraints and lookup indexes."""
     for label, field in _NODE_KEYS:
         await client.execute_write_query(
             f"CREATE CONSTRAINT IF NOT EXISTS FOR (n:{label}) "
@@ -68,25 +61,30 @@ async def initialize_root(client: Neo4jClient) -> None:
         """
         MERGE (root:Root {singletonKey: 'ROOT'})
         ON CREATE SET root._globalRevision = 0
+
         MERGE (:TrashRoot {singletonKey: 'TRASH'})
+
         RETURN root._globalRevision AS revision
         """
     )
-    require(len(row_list) == 1, Code.GRAPH_INVARIANT_VIOLATION)
+
+    require(
+        len(row_list) == 1,
+        Code.GRAPH_INVARIANT_VIOLATION,
+    )
+
     revision = row_list[0].get("revision")
-    require(type(revision) is int and revision >= 0, Code.GRAPH_INVARIANT_VIOLATION)
+
+    require(
+        type(revision) is int and revision >= 0,
+        Code.GRAPH_INVARIANT_VIOLATION,
+    )
 
 
 def create_pipeline(neo4j_client: Neo4jClient) -> Pipeline:
-    registry = OperationRegistry(
-        [
-            ConceptAssociationOperation(),
-            ConceptCreateOperation(),
-            ArchiveEditOperation(),
-            ConceptEditOperation(),
-            ConceptDeleteOperation(),
-            ConceptEquivalenceOperation(),
-            ConceptPairOperation(),
-        ]
+    registry = OperationRegistry(operation_type() for operation_type in OPERATION_TYPES)
+
+    return Pipeline(
+        neo4j_client=neo4j_client,
+        operation_registry=registry,
     )
-    return Pipeline(neo4j_client, registry)

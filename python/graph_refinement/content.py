@@ -26,11 +26,17 @@ class Content:
 
     @classmethod
     def from_publish(cls, item: Row) -> Self:
+        check_id(item.get("fileId"), Code.FILE_NOT_FOUND)
         resource = item.get("resource")
         if resource is None:
             return cls(file_id=item["fileId"])
 
-        require(isinstance(resource, dict), Code.CONTENT_VERSION_CONFLICT)
+        require(
+            isinstance(resource, dict)
+            and resource.get("manifestId")
+            and resource.get("path"),
+            Code.CONTENT_VERSION_CONFLICT,
+        )
         return cls(
             file_id=item["fileId"],
             manifest_id=resource.get("manifestId"),
@@ -68,7 +74,6 @@ class ContentChange:
         check_id(self.restore_version_id, Code.CONTENT_VERSION_CONFLICT)
         require(
             self.content is None
-            and self.expected_version_id is not None
             and self.restore_version_id != self.expected_version_id,
             Code.CONTENT_VERSION_CONFLICT,
             archiveId=self.archive_id,
@@ -167,6 +172,24 @@ class ContentRepository:
             return
 
         previous_list = [item for item in batch if item["previous"] is not None]
+        await self.archive_current(previous_list)
+        await self.ctx.write(
+            """
+            UNWIND $batch AS item
+            MATCH (a:Archive:FileContainer {id: item.archiveId})
+            WHERE NOT EXISTS { MATCH (a)-[:DISPLAY_AS]->() }
+            MERGE (f:File {id: item.fileId})
+            CREATE (a)-[r:DISPLAY_AS]->(f)
+            SET r = item.version
+            SET r.manifestId = item.manifestId,
+                r.resourcePath = item.resourcePath
+            RETURN count(r)
+            """,
+            batch,
+            Code.CONTENT_VERSION_CONFLICT,
+        )
+
+    async def archive_current(self, previous_list: list[Row]) -> None:
         if previous_list:
             await self.ctx.write(
                 """
@@ -184,22 +207,6 @@ class ContentRepository:
                 previous_list,
                 Code.CONTENT_VERSION_CONFLICT,
             )
-
-        await self.ctx.write(
-            """
-            UNWIND $batch AS item
-            MATCH (a:Archive:FileContainer {id: item.archiveId})
-            WHERE NOT EXISTS { MATCH (a)-[:DISPLAY_AS]->() }
-            MERGE (f:File {id: item.fileId})
-            CREATE (a)-[r:DISPLAY_AS]->(f)
-            SET r = item.version
-            SET r.manifestId = item.manifestId,
-                r.resourcePath = item.resourcePath
-            RETURN count(r)
-            """,
-            batch,
-            Code.CONTENT_VERSION_CONFLICT,
-        )
 
     async def remove_history(self, batch: list[Row]) -> None:
         if not batch:
@@ -347,6 +354,31 @@ class ContentVersionManager:
 
         await self.repo.publish(batch)
         return result_list
+
+    async def clear_current(
+        self, removal_list: list[RemoveContentVersion]
+    ) -> list[Row]:
+        id_set = {item.archive_id for item in removal_list}
+        require(len(id_set) == len(removal_list), Code.CONTENT_VERSION_CONFLICT)
+        current_map = await self.repo.read(id_set, set())
+        batch = []
+        for item in removal_list:
+            current = current_map[item.archive_id]
+            require(
+                current and current[0]["versionId"] == item.version_id,
+                Code.CONTENT_VERSION_CONFLICT,
+                archiveId=item.archive_id,
+            )
+            batch.append({"archiveId": item.archive_id, "previous": item.version_id})
+        await self.repo.archive_current(batch)
+        return [
+            {
+                "archiveId": r["archiveId"],
+                "previousVersionId": r["previous"],
+                "versionId": None,
+            }
+            for r in batch
+        ]
 
     async def remove_versions(
         self, removal_list: list[RemoveContentVersion]

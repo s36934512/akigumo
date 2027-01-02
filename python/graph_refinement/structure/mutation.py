@@ -111,6 +111,13 @@ class StructureMutation:
             plan.content_changes,
         )
 
+        require(
+            {c.archive_id for c in plan.content_clears}.isdisjoint(
+                c.archive_id for c in plan.content_changes
+            ),
+            Code.CONTENT_VERSION_CONFLICT,
+        )
+        content_list.extend(await self.content.clear_current(plan.content_clears))
         content_set = {item["archiveId"] for item in content_list}
 
         removal_set = {item["archiveId"] for item in removal_list}

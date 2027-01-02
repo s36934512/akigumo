@@ -47,6 +47,7 @@ class StructureMutationPlan:
 
     state_changes: list[StateChange] = field(default_factory=list)
     content_changes: list[ContentChange] = field(default_factory=list)
+    content_clears: list[RemoveContentVersion] = field(default_factory=list)
     content_removals: list[RemoveContentVersion] = field(default_factory=list)
 
     cover_changes: list[CoverChange] = field(default_factory=list)
